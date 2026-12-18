@@ -1,17 +1,17 @@
 //! Scratch catalog and actual painted sidebar rows; no files or renderer inputs from a user library.
 use std::time::Duration;
 
-use lightcraft_catalog::{Op, Photo, Source};
+use snipelight_catalog::{Op, Photo, Source};
 use serde_json::json;
 
-use crate::{LightcraftApp, Services, headless::Headless};
+use crate::{SnipeLightApp, Services, headless::Headless};
 
 const SHORT: usize = 317;
 const LONG: usize = 1_234;
 const TIMEOUT: Duration = Duration::from_secs(8);
 
 fn fixture(width: f32) -> (Headless, u64, u64) {
-    let mut session = lightcraft_engine::Session::new();
+    let mut session = snipelight_engine::Session::new();
     let mut photo_ids = Vec::new();
     for i in 0..(SHORT + LONG) {
         let id = session.catalog.alloc_photo_id();
@@ -27,7 +27,7 @@ fn fixture(width: f32) -> (Headless, u64, u64) {
     command("album.addPhotos", json!({"id":short,"ids":&photo_ids[..SHORT]}));
     command("album.addPhotos", json!({"id":long,"ids":&photo_ids[SHORT..]}));
     command("library.source", json!({"kind":"album","id":long}));
-    let mut app = LightcraftApp::new(session, Services { png: None, local_places: Some(Vec::new()), ..Default::default() });
+    let mut app = SnipeLightApp::new(session, Services { png: None, local_places: Some(Vec::new()), ..Default::default() });
     app.ui.settings.gpu = false;
     app.ui.show_counts = true;
     let mut h = Headless::new(app, [1100.0, 960.0], 2.0);
@@ -149,12 +149,12 @@ fn a_dialog_does_not_change_the_narrow_sidebar_count_room() {
 
 #[test]
 fn a_folded_keyword_header_paints_its_full_four_digit_count() {
-    let mut session = lightcraft_engine::Session::new();
+    let mut session = snipelight_engine::Session::new();
     let id = session.catalog.alloc_photo_id();
     let mut photo = Photo::new(id, Source::Demo { scene: 1 }, "Fixture.jpg", "JPEG", 8, 6, "2026-03-14T10:00:00Z");
     photo.meta.keywords = (0..LONG).map(|i| format!("Fixture {i:04}")).collect();
     session.catalog.apply(Op::AddPhoto { photo: Box::new(photo) }).unwrap();
-    let mut app = LightcraftApp::new(session, Services { png: None, local_places: Some(Vec::new()), ..Default::default() });
+    let mut app = SnipeLightApp::new(session, Services { png: None, local_places: Some(Vec::new()), ..Default::default() });
     app.ui.settings.gpu = false;
     app.ui.show_counts = true;
     app.ui.sidebar.toggle_collapsed(crate::sidebar::SidebarSection::Keywords);

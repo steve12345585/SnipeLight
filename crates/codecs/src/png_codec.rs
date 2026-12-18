@@ -3,7 +3,7 @@
 use crate::convert::{Buf, Meta, Model, Raw, check_size, finish};
 use crate::space::{NamedSpace, SourceSpace, SpaceOrigin, Trc};
 use crate::{DecodeOptions, Decoded, Error, Format, Result};
-use lightcraft_color::{Mat3, RgbSpace, Xy};
+use snipelight_color::{Mat3, RgbSpace, Xy};
 
 const F: Format = Format::Png;
 
@@ -36,7 +36,7 @@ pub(crate) fn decode(bytes: &[u8], opts: &DecodeOptions) -> Result<Decoded> {
     check_size(F, w as u64, h as u64, opts)?;
     // the file's bit depth, before HDR samples are made float below
     let file_bits = if img.sample_type() == craft_image_codecs::SampleType::U8 { 8 } else { 16 };
-    // PQ or HLG (an HDR PNG, LightCraft's own HDR export among them): decoded to linear light as
+    // PQ or HLG (an HDR PNG, SnipeLight's own HDR export among them): decoded to linear light as
     // the shared decoders do for AVIF (1.0 = BT.2408's 203 cd/m² white, highlights above it), its
     // `cICP` then naming linear light on its primaries. An `iCCP` beside it described the encoded
     // samples, not linear light: it is dropped (PNG's own rule: `cICP` wins over `iCCP`). Gray is

@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 
 use crate::headless::Headless;
 use crate::state::Dialog;
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 const T: Duration = Duration::from_secs(20);
 const SETTLE: Duration = Duration::from_secs(120);
@@ -54,7 +54,7 @@ fn action_focused(h: &Headless, widget: &str) -> bool {
 }
 
 fn keywords() -> Headless {
-    let app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() });
+    let app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services { png: None, ..Default::default() });
     let mut h = Headless::new(app, [1400.0, 1000.0], 1.0);
     ask(&mut h, "ui.set", json!({"view": "photoGrid", "right": "keywords"}));
     for name in ["Seam boundary A", "Seam boundary Z"] {
@@ -188,11 +188,11 @@ fn focused_widget(h: &Headless) -> Option<String> {
 
 /// Sixty keywords, filtered down to them, in a window that shows about twenty rows.
 fn long_list() -> Headless {
-    let mut session = lightcraft_engine::Session::with_demo();
+    let mut session = snipelight_engine::Session::with_demo();
     for n in 0..60 {
         session.execute("keyword.create", &json!({"name": format!("Seam long {n:02}")})).expect("fixture keyword");
     }
-    let app = LightcraftApp::new(session, Services { png: None, ..Default::default() });
+    let app = SnipeLightApp::new(session, Services { png: None, ..Default::default() });
     let mut h = Headless::new(app, [1400.0, 760.0], 1.0);
     ask(&mut h, "ui.set", json!({"view": "photoGrid", "right": "keywords"}));
     ask(&mut h, "engine.execute", json!({"command": "library.select", "params": {"ids": []}}));

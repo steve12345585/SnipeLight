@@ -1,10 +1,10 @@
 //! Issue #1765: deterministic correspondences isolate verification from feature detection.
 //! These are original procedural fixtures, not the reporter's waterfall photos.
 
-use lightcraft_geom::{Homography, Point};
-use lightcraft_merge::features::{Features, Keypoint, match_features};
-use lightcraft_merge::pano::camera::match_pairs;
-use lightcraft_merge::ransac::{Model, Rng, ransac};
+use snipelight_geom::{Homography, Point};
+use snipelight_merge::features::{Features, Keypoint, match_features};
+use snipelight_merge::pano::camera::match_pairs;
+use snipelight_merge::ransac::{Model, Rng, ransac};
 
 fn correspondences(n: usize, inliers: usize, seed: u64, h: Homography) -> [Features; 2] {
     let mut rng = Rng::new(seed);
@@ -22,7 +22,7 @@ fn correspondences(n: usize, inliers: usize, seed: u64, h: Homography) -> [Featu
     [a, b]
 }
 
-fn fit(f: &[Features; 2]) -> Option<lightcraft_merge::ransac::Fit> {
+fn fit(f: &[Features; 2]) -> Option<snipelight_merge::ransac::Fit> {
     let matches = match_features(&f[0], &f[1], 0.8);
     assert_eq!(matches.len(), f[0].len());
     let points = |side: usize| -> Vec<Point> {
@@ -45,7 +45,7 @@ fn moving_scene_regime_is_rejected_despite_a_recovered_homography() {
         let recovered = fit(&f).expect("RANSAC recovers the known transform");
         assert!(recovered.rms < 0.001);
         for p in [Point::new(100.0, 100.0), Point::new(700.0, 500.0)] {
-            assert!(lightcraft_merge::ransac::transfer_error2(&recovered.h, p, h.apply(p)) < 0.001);
+            assert!(snipelight_merge::ransac::transfer_error2(&recovered.h, p, h.apply(p)) < 0.001);
         }
         // Keep the conservative gate until a policy distinguishes this from a coherent moving
         // object or a repeated patch. Lowering only the fraction does not establish that.
@@ -108,7 +108,7 @@ fn translated_camera_with_multiple_depths_does_not_establish_a_panorama() {
 
 #[test]
 fn diagnostics_keep_rejected_and_unmatched_pairs_in_input_order() {
-    use lightcraft_merge::pano::camera::{PairStatus, match_pairs_with_diagnostics};
+    use snipelight_merge::pano::camera::{PairStatus, match_pairs_with_diagnostics};
     let h = Homography([1.0, 0.0, 23.0, 0.0, 1.0, 7.0, 0.0, 0.0, 1.0]);
     let [a, b] = correspondences(104, 31, 1765, h);
     let (pairs, diagnostics) = match_pairs_with_diagnostics(&[a, b, Features::default()], &[1.0; 3]);
@@ -125,7 +125,7 @@ fn diagnostics_keep_rejected_and_unmatched_pairs_in_input_order() {
 
 #[test]
 fn diagnostics_are_bounded_without_skipping_late_matches() {
-    use lightcraft_merge::pano::{
+    use snipelight_merge::pano::{
         MAX_FRAMES,
         camera::{MAX_PAIR_DIAGNOSTICS, PairMatch, match_pairs_with_diagnostics},
     };

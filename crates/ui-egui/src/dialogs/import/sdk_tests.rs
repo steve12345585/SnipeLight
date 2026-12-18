@@ -9,8 +9,8 @@ use std::time::Duration;
 use super::ImportDialog;
 use crate::headless::{Headless, HeadlessView};
 use crate::state::{Dialog, ViewMode};
-use crate::{LightcraftApp, Services};
-use lightcraft_engine::import::ImportCandidate;
+use crate::{SnipeLightApp, Services};
+use snipelight_engine::import::ImportCandidate;
 use serde_json::{Value, json};
 
 const T: Duration = Duration::from_secs(30);
@@ -22,13 +22,13 @@ struct Review {
 }
 impl Review {
     fn new(size: [f32; 2]) -> Self {
-        let dir = std::env::temp_dir().join(format!("lc-sdk-import-{}-{}", std::process::id(), lightcraft_preview::next_tick()));
+        let dir = std::env::temp_dir().join(format!("lc-sdk-import-{}-{}", std::process::id(), snipelight_preview::next_tick()));
         std::fs::create_dir_all(&dir).unwrap();
         let mut originals = Vec::new();
         let mut candidates = Vec::new();
         for i in 0..4u8 {
-            let image = lightcraft_raster::Rgba8 { width: 24, height: 16, data: vec![[i * 53, 81, 19, 255]; 24 * 16] };
-            let bytes = lightcraft_codecs::encode_png(&lightcraft_codecs::EncodeImage::rgba8(&image), &Default::default()).unwrap();
+            let image = snipelight_raster::Rgba8 { width: 24, height: 16, data: vec![[i * 53, 81, 19, 255]; 24 * 16] };
+            let bytes = snipelight_codecs::encode_png(&snipelight_codecs::EncodeImage::rgba8(&image), &Default::default()).unwrap();
             let name = format!("source-{i}.png");
             let path = dir.join(&name);
             std::fs::write(&path, &bytes).unwrap();
@@ -46,7 +46,7 @@ impl Review {
         // Duplicate and unreadable identities must not become selectable through Check All.
         candidates[2].duplicate = Some("content".into());
         candidates[3].error = Some("fixture unreadable".into());
-        let mut app = LightcraftApp::new(lightcraft_engine::Session::new().with_fs(), Services { png: None, ..Default::default() });
+        let mut app = SnipeLightApp::new(snipelight_engine::Session::new().with_fs(), Services { png: None, ..Default::default() });
         app.ui.view = ViewMode::PhotoGrid;
         app.ui.dialog = Some(Dialog::Import { opts: Box::new(ImportDialog::new(candidates)) });
         let mut h = Headless::new(app, size, 1.0);
@@ -197,7 +197,7 @@ fn sdk_import_confirmation_imports_selected_identity_exactly_once() {
     assert_eq!(r.h.app.session.catalog.len(), 1);
     let photo = r.h.app.session.catalog.photos().next().unwrap();
     assert_eq!(photo.file_name, "source-1.png");
-    assert_eq!(photo.source, lightcraft_catalog::Source::File { path: selected[0].clone() });
+    assert_eq!(photo.source, snipelight_catalog::Source::File { path: selected[0].clone() });
     assert_eq!(photo.meta.keywords, vec!["confirmed"]);
     assert_eq!(r.h.app.session.undo.len(), undo + 1);
     let revision = r.h.app.session.catalog.revision;
@@ -214,8 +214,8 @@ fn sdk_import_confirmation_imports_selected_identity_exactly_once() {
 fn sdk_import_measure_preserves_draft_registry_and_never_starts_preview_or_picker() {
     let count = Arc::new(AtomicUsize::new(0));
     let picked = count.clone();
-    let mut app = LightcraftApp::new(
-        lightcraft_engine::Session::new().with_fs(),
+    let mut app = SnipeLightApp::new(
+        snipelight_engine::Session::new().with_fs(),
         Services {
             pick_folder: Some(Box::new(move || {
                 picked.fetch_add(1, Ordering::SeqCst);

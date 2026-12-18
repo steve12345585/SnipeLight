@@ -1,7 +1,7 @@
 //! Tests of track drawing: simplification error and end points, antimeridian cuts, poles, hostile
 //! points, clipping, and the cost of a big track.
 
-use lightcraft_geom::Point;
+use snipelight_geom::Point;
 
 use super::mercator::{LatLon, Viewport};
 use super::track::{TOLERANCE_PX, TrackShape};
@@ -195,7 +195,7 @@ fn deep_zoom_lines_are_clipped_to_the_view() {
     }
 }
 
-/// The cost of a big track (2 million points): `cargo test -p lightcraft-engine --lib --release big_track
+/// The cost of a big track (2 million points): `cargo test -p snipelight-engine --lib --release big_track
 /// -- --ignored --nocapture`.
 #[test]
 #[ignore]

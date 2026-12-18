@@ -4,8 +4,8 @@
 
 use std::sync::Arc;
 
-use lightcraft_develop::{DevelopSettings, Process, ProcessVersion, WbMode, controls};
-use lightcraft_raster::Rgb32f;
+use snipelight_develop::{DevelopSettings, Process, ProcessVersion, WbMode, controls};
+use snipelight_raster::Rgb32f;
 
 use crate::proraw::{PRORAW_TONE_KNOTS, ProRawTone};
 use crate::tone::CameraTone;
@@ -23,7 +23,7 @@ fn proraw_info() -> SourceInfo {
 }
 
 fn scene() -> Rgb32f {
-    lightcraft_scenes::demo_library()[0].render(240, 160)
+    snipelight_scenes::demo_library()[0].render(240, 160)
 }
 
 fn edited(process: Process) -> DevelopSettings {
@@ -96,7 +96,7 @@ fn v17_keeps_checked_white_balance_and_v9_fallback() {
 fn proraw_hdr_midtones_match_the_sdr_render() {
     let info = proraw_info();
     let src =
-        lightcraft_scenes::demo_library().iter().find(|s| s.kind == lightcraft_scenes::Kind::OceanSunset).map_or_else(scene, |s| s.render(240, 160));
+        snipelight_scenes::demo_library().iter().find(|s| s.kind == snipelight_scenes::Kind::OceanSunset).map_or_else(scene, |s| s.render(240, 160));
     let render_at = |s: &DevelopSettings, depth| {
         let req = RenderRequest { depth, ..RenderRequest::fit(240, 240) };
         match render(&src, &info, s, &req).deep.map(|d| d.samples) {
@@ -133,7 +133,7 @@ fn proraw_highlights_and_shadows_at_depth_match_the_whole_render() {
 /// here a uniform 8× gain, which lifts the whole frame's neighbourhood by three stops.
 #[test]
 fn proraw_window_neighbourhood_has_the_camera_local_tone() {
-    use lightcraft_raw::gaintable::{GainTableMap, SourcePlacement};
+    use snipelight_raw::gaintable::{GainTableMap, SourcePlacement};
     let map = GainTableMap {
         points_v: 1,
         points_h: 1,
@@ -146,7 +146,7 @@ fn proraw_window_neighbourhood_has_the_camera_local_tone() {
         gamma: 1.0,
         gains: vec![8.0, 8.0],
     };
-    let placement = SourcePlacement { rect: [0.0, 0.0, 1.0, 1.0], orientation: lightcraft_geom::Orientation::Normal };
+    let placement = SourcePlacement { rect: [0.0, 0.0, 1.0, 1.0], orientation: snipelight_geom::Orientation::Normal };
     let info = SourceInfo { local_tone: Some(Arc::new(crate::local_tone::LocalTone { map, placement })), ..proraw_info() };
     let mut s = DevelopSettings::default();
     s.profile.camera_local_tone = true;

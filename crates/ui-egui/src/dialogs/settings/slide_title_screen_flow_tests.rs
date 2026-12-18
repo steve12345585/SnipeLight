@@ -4,8 +4,8 @@
 use super::*;
 use crate::headless::HeadlessView;
 use egui::{Event, Key, Modifiers, PointerButton, Rect};
-use lightcraft_catalog::{MemStore, Op, Photo, Source};
-use lightcraft_engine::{Selection, Session, library::LibraryStores};
+use snipelight_catalog::{MemStore, Op, Photo, Source};
+use snipelight_engine::{Selection, Session, library::LibraryStores};
 
 #[derive(Clone, Copy, Debug)]
 enum Presentation {
@@ -51,7 +51,7 @@ fn other(title: Title) -> Title {
 }
 
 struct Fixture {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     files: MemStore,
     presentation: Presentation,
@@ -92,7 +92,7 @@ impl Fixture {
             .unwrap();
         s.slide_overlays.identity_plate.text = "Studio identity".into();
         assert!(s.slide_overlays.identity_plate.image.is_empty());
-        let app = LightcraftApp::new(s, crate::Services { local_places: Some(vec![]), png: None, ..Default::default() });
+        let app = SnipeLightApp::new(s, crate::Services { local_places: Some(vec![]), png: None, ..Default::default() });
         let ctx = egui::Context::default();
         crate::theme::install_fonts(&ctx);
         crate::theme::apply(&ctx);
@@ -440,7 +440,7 @@ fn title_screen_unicode_text_reaches_engine_validation_without_an_editor_limit_o
         assert_eq!(f.app.session.journal.len(), j);
         f.key(Key::Enter);
         f.assert_command(j, Title::Intro, json!({"text":typed}));
-        let expected: String = typed.chars().take(lightcraft_engine::slide_overlay::TEXT_MAX_CHARS).collect();
+        let expected: String = typed.chars().take(snipelight_engine::slide_overlay::TEXT_MAX_CHARS).collect();
         assert_eq!(f.screen(Title::Intro)["text"], expected);
         assert_eq!(f.document(), document);
         assert_eq!(f.screen(Title::Ending), ending);

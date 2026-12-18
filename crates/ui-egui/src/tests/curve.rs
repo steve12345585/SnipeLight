@@ -5,19 +5,19 @@ use std::time::Duration;
 use serde_json::json;
 
 use crate::headless::Headless;
-use crate::{LightcraftApp, Services};
-use lightcraft_pipeline::ParametricCurve;
+use crate::{SnipeLightApp, Services};
+use snipelight_pipeline::ParametricCurve;
 
 const T: Duration = Duration::from_secs(20);
 
 /// Detail view with the Edit panel's Curve flyout open on `channel`.
 fn curve_open(channel: &str) -> Headless {
-    curve_open_with(lightcraft_engine::Session::with_demo(), channel)
+    curve_open_with(snipelight_engine::Session::with_demo(), channel)
 }
 
-fn curve_open_with(session: lightcraft_engine::Session, channel: &str) -> Headless {
+fn curve_open_with(session: snipelight_engine::Session, channel: &str) -> Headless {
     let services = Services { png: None, ..Default::default() };
-    let app = LightcraftApp::new(session, services);
+    let app = SnipeLightApp::new(session, services);
     let mut h = Headless::new(app, [1200.0, 1400.0], 1.0);
     let r = h.request("ui.set", json!({"view": "detail"}), T);
     assert_eq!(r["ok"], true, "{r}");
@@ -40,12 +40,12 @@ fn exec(h: &mut Headless, command: &str, params: serde_json::Value) -> serde_jso
     r["result"].clone()
 }
 
-fn develop(h: &Headless) -> lightcraft_develop::DevelopSettings {
+fn develop(h: &Headless) -> snipelight_develop::DevelopSettings {
     let id = h.app.session.active().expect("active photo");
     (*h.app.session.develop_of(id).unwrap_or_default()).clone()
 }
 
-fn pts(v: &[lightcraft_geom::Point]) -> Vec<(f64, f64)> {
+fn pts(v: &[snipelight_geom::Point]) -> Vec<(f64, f64)> {
     v.iter().map(|p| (p.x, p.y)).collect()
 }
 
@@ -122,7 +122,7 @@ fn reset_button_resets_every_curve() {
     h.step();
     click_widget(&mut h, "button:curveReset", 1);
     let c = develop(&h).curve;
-    assert_eq!(c, lightcraft_develop::ToneCurve::default());
+    assert_eq!(c, snipelight_develop::ToneCurve::default());
 }
 
 #[test]
@@ -259,8 +259,8 @@ fn a_point_is_not_added_on_top_of_another() {
 /// The settings the parametric graph is drawn from: two neighbouring regions pushed opposite ways,
 /// where the raw sum of their bumps folds back on itself before the renderer's running maximum
 /// straightens it out.
-fn folded_regions() -> lightcraft_develop::ToneCurve {
-    lightcraft_develop::ToneCurve { shadows: 90.0, darks: -80.0, lights: -70.0, highlights: 60.0, ..Default::default() }
+fn folded_regions() -> snipelight_develop::ToneCurve {
+    snipelight_develop::ToneCurve { shadows: 90.0, darks: -80.0, lights: -70.0, highlights: 60.0, ..Default::default() }
 }
 
 /// The bare sum of the four region bumps is not monotone, so the drawn curve needs the renderer's
@@ -378,7 +378,7 @@ fn reset_clears_the_sliders_and_the_graph_together() {
     let undo_before = h.app.session.undo.len();
     click_widget(&mut h, "button:curveReset", 1);
     let c = develop(&h).curve;
-    assert_eq!(c, lightcraft_develop::ToneCurve::default(), "Reset puts every slider and split back: {c:?}");
+    assert_eq!(c, snipelight_develop::ToneCurve::default(), "Reset puts every slider and split back: {c:?}");
     let flat = painted_tone(&mut h, MID);
     assert!((flat - MID).abs() < 0.02, "and the graph is the diagonal again: {flat}");
     assert_eq!(h.app.session.undo.len(), undo_before + 1, "Reset is one undo step");
@@ -393,7 +393,7 @@ fn undo_restores_the_slider_and_the_graph_together() {
     let bent = painted_tone(&mut h, MID);
     assert!(bent > MID + 0.02, "the graph is bent: {bent}");
     click_widget(&mut h, "button:curveReset", 1);
-    assert_eq!(develop(&h).curve, lightcraft_develop::ToneCurve::default(), "reset first");
+    assert_eq!(develop(&h).curve, snipelight_develop::ToneCurve::default(), "reset first");
     exec(&mut h, "edit.undo", json!({}));
     let c = develop(&h).curve;
     assert_eq!(c.lights, 60.0, "Undo brings the slider back: {c:?}");
@@ -401,7 +401,7 @@ fn undo_restores_the_slider_and_the_graph_together() {
     assert!(again > MID + 0.02, "and the graph is bent with it, not left flat: {again}");
     // redo puts the diagonal back, and the graph follows that too
     exec(&mut h, "edit.redo", json!({}));
-    assert_eq!(develop(&h).curve, lightcraft_develop::ToneCurve::default(), "redo restores the reset");
+    assert_eq!(develop(&h).curve, snipelight_develop::ToneCurve::default(), "redo restores the reset");
     let flat = painted_tone(&mut h, MID);
     assert!((flat - MID).abs() < 0.02, "the graph is flat with the sliders: {flat}");
 }
@@ -430,7 +430,7 @@ fn one_graph_drag_that_moves_several_regions_is_one_undo_step() {
 }
 
 /// The screen point where a drag should grab the curve: graph fraction `fx`, on the line itself.
-fn on_curve(r: [f32; 4], c: &lightcraft_develop::ToneCurve, fx: f32) -> [f32; 2] {
+fn on_curve(r: [f32; 4], c: &snipelight_develop::ToneCurve, fx: f32) -> [f32; 2] {
     let y = ParametricCurve::new(c).at(fx as f64);
     [r[0] + fx * r[2], r[1] + (1.0 - y as f32) * r[3]]
 }
@@ -585,7 +585,7 @@ fn hovering_the_line_names_the_region_it_would_move() {
 /// cannot reach saturates rather than jumping.
 #[test]
 fn a_curve_level_and_its_amount_are_inverses() {
-    let c = lightcraft_develop::ToneCurve { shadows: 20.0, lights: 40.0, ..Default::default() };
+    let c = snipelight_develop::ToneCurve { shadows: 20.0, lights: 40.0, ..Default::default() };
     let model = ParametricCurve::new(&c);
     for region in 0..4 {
         let centre = model.region_x(region);
@@ -608,7 +608,7 @@ fn a_curve_level_and_its_amount_are_inverses() {
 /// drag anywhere on the line moves exactly one slider and the one the pointer is over.
 #[test]
 fn the_four_regions_tile_the_graph() {
-    let model = ParametricCurve::new(&lightcraft_develop::ToneCurve::default());
+    let model = ParametricCurve::new(&snipelight_develop::ToneCurve::default());
     assert_eq!(model.region_at(0.0), 0, "black is the darkest region");
     assert_eq!(model.region_at(1.0), 3, "white is the lightest");
     assert_eq!(model.region_at(0.2), 0, "below the first split");
@@ -626,22 +626,22 @@ fn the_four_regions_tile_the_graph() {
 /// Keep native decode and render jobs, but bound the fixture's work: settling a whole demo library
 /// also waits for unrelated procedural thumbnails and neighbour previews on slow CI machines.
 fn curve_input_open() -> Headless {
-    use lightcraft_catalog::{Op, Photo, PhotoId, Source};
+    use snipelight_catalog::{Op, Photo, PhotoId, Source};
     use std::sync::Arc;
 
-    let mut session = lightcraft_engine::Session::new();
+    let mut session = snipelight_engine::Session::new();
     let mut files = std::collections::HashMap::new();
     for id in 1..=2 {
         let path = format!("curve-{id}.png");
-        let pixels = lightcraft_raster::Rgba8::from_fn(64, 48, |x, y| [(x * 3 + 20) as u8, (y * 4 + 10) as u8, (id * 60) as u8, 255]);
-        let bytes = lightcraft_codecs::encode_png(&lightcraft_codecs::EncodeImage::rgba8(&pixels), &Default::default()).unwrap();
+        let pixels = snipelight_raster::Rgba8::from_fn(64, 48, |x, y| [(x * 3 + 20) as u8, (y * 4 + 10) as u8, (id * 60) as u8, 255]);
+        let bytes = snipelight_codecs::encode_png(&snipelight_codecs::EncodeImage::rgba8(&pixels), &Default::default()).unwrap();
         files.insert(path.clone(), bytes);
         let photo = Photo::new(PhotoId(id), Source::File { path: path.clone() }, &path, "PNG", 64, 48, "2026-10-22");
         session.catalog.apply(Op::AddPhoto { photo: Box::new(photo) }).unwrap();
     }
     session.media.file_loader = Some(Arc::new(move |path, edge, _| {
         let bytes = files.get(path).ok_or_else(|| format!("unknown curve fixture: {path}"))?;
-        lightcraft_engine::files::load_bytes(bytes, edge)
+        snipelight_engine::files::load_bytes(bytes, edge)
     }));
     session.execute("library.select", &json!({"ids": [1], "active": 1})).unwrap();
     curve_open_with(session, "master")
@@ -701,7 +701,7 @@ fn curve_input_shows_loading_failure_and_no_photo_without_reusing_a_backdrop() {
     open.set(true);
     assert!(h.settle(T));
     assert!(!h.app.renderer.is_pending(Slot::CurveHistogram));
-    assert!(h.app.renderer.failure_of(Slot::CurveHistogram, lightcraft_catalog::PhotoId(2)).is_some());
+    assert!(h.app.renderer.failure_of(Slot::CurveHistogram, snipelight_catalog::PhotoId(2)).is_some());
     assert_eq!(h.app.renderer.curve_histogram.as_ref(), Some(&before), "a failed replacement must not expose the cached backdrop");
     assert!(h.painted_text().iter().any(|t| t == "Input histogram unavailable"));
     assert!(!h.painted_text().iter().any(|t| t == "Sampled input"));
@@ -736,14 +736,14 @@ fn review_unknown_curve_channel_uses_point_input_and_default_stays_parametric() 
 #[test]
 fn an_over_budget_brush_mask_leaves_the_input_histogram_unavailable() {
     use crate::render::Slot;
-    use lightcraft_catalog::PhotoId;
-    use lightcraft_develop::{BrushStroke, Mask, MaskComponent, MaskShape};
+    use snipelight_catalog::PhotoId;
+    use snipelight_develop::{BrushStroke, Mask, MaskComponent, MaskShape};
     let mut h = curve_input_open();
     assert!(h.settle(T), "curve fixture still pending: {:?}", h.app.renderer.pending_slots());
     let before = h.app.renderer.curve_histogram.clone().expect("a real input histogram before the brush");
     // ten far-flung strokes, 640,000 dabs each at 256 px: past the mask's budget of two million
     let far = BrushStroke {
-        points: vec![lightcraft_geom::Point::new(-4000.0, 0.5), lightcraft_geom::Point::new(4000.0, 0.5)],
+        points: vec![snipelight_geom::Point::new(-4000.0, 0.5), snipelight_geom::Point::new(4000.0, 0.5)],
         size: 0.05,
         ..Default::default()
     };

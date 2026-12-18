@@ -1,21 +1,21 @@
 [package]
-name = "lightcraft-merge"
+name = "snipelight-merge"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "LightCraft Photo Merge: HDR merge (align, deghost) and panorama stitching (L3)"
+description = "SnipeLight Photo Merge: HDR merge (align, deghost) and panorama stitching (L3)"
 
 [lints]
 workspace = true
 
 [dependencies]
-lightcraft-geom = { workspace = true }
-lightcraft-color = { workspace = true }
-lightcraft-raster = { workspace = true }
-lightcraft-raw = { workspace = true }
-lightcraft-codecs = { workspace = true }
-lightcraft-meta = { workspace = true }
-lightcraft-scenes = { workspace = true }
+snipelight-geom = { workspace = true }
+snipelight-color = { workspace = true }
+snipelight-raster = { workspace = true }
+snipelight-raw = { workspace = true }
+snipelight-codecs = { workspace = true }
+snipelight-meta = { workspace = true }
+snipelight-scenes = { workspace = true }
 serde = { workspace = true }
 thiserror = { workspace = true }
 rayon = { workspace = true }

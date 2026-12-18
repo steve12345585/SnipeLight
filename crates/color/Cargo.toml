@@ -1,9 +1,9 @@
 [package]
-name = "lightcraft-color"
+name = "snipelight-color"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "LightCraft color (L0)"
+description = "SnipeLight color (L0)"
 
 [lints]
 workspace = true
@@ -11,7 +11,7 @@ workspace = true
 [dependencies]
 craft-color-transform = { workspace = true }
 serde = { workspace = true }
-lightcraft-geom = { workspace = true }
+snipelight-geom = { workspace = true }
 
 [dev-dependencies]
 proptest = { workspace = true }

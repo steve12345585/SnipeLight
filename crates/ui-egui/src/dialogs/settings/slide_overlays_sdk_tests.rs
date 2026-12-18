@@ -3,12 +3,12 @@
 use std::collections::BTreeMap;
 
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect};
-use lightcraft_catalog::MemStore;
-use lightcraft_engine::{Session, library::LibraryStores, slide_overlay::TextOverlay};
+use snipelight_catalog::MemStore;
+use snipelight_engine::{Session, library::LibraryStores, slide_overlay::TextOverlay};
 use serde_json::{Value, json};
 
 use crate::headless::HeadlessView;
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 #[derive(Clone, Copy)]
 enum Probe {
@@ -26,7 +26,7 @@ fn drain(mut out: egui::FullOutput) {
 }
 
 struct Fixture {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     files: MemStore,
     native: bool,
@@ -67,7 +67,7 @@ impl Fixture {
         let mut session = Session::new();
         Self::open(&mut session, files.clone());
         Self::seed(&mut session, count);
-        let app = LightcraftApp::new(session, Services { png: None, local_places: Some(vec![]), ..Default::default() });
+        let app = SnipeLightApp::new(session, Services { png: None, local_places: Some(vec![]), ..Default::default() });
         let ctx = egui::Context::default();
         crate::theme::install_fonts(&ctx);
         crate::theme::apply(&ctx);
@@ -184,7 +184,7 @@ impl Fixture {
         // JSON's f32 serializer writes its shortest round-trip decimal (e.g. watermark 0.2),
         // whereas to_value first widens that f32 to f64 (0.20000000298023224). Compare the
         // exact typed persisted model, not two different JSON Number representations.
-        let saved: lightcraft_engine::slide_overlay::OverlaySettings = serde_json::from_value(self.saved()["slideOverlays"].clone()).unwrap();
+        let saved: snipelight_engine::slide_overlay::OverlaySettings = serde_json::from_value(self.saved()["slideOverlays"].clone()).unwrap();
         assert_eq!(saved, self.app.session.slide_overlays);
     }
     fn untouched(&self) -> Value {
@@ -253,12 +253,12 @@ fn overlays_text_cancel_enter_and_blur_commit_only_the_intended_row() {
         f.key(Key::Enter);
         assert_eq!(f.app.session.slide_overlays.texts[1].text, "");
         assert_eq!(f.journal().len(), 2);
-        let long_text = "🦀".repeat(lightcraft_engine::slide_overlay::TEXT_MAX_CHARS + 17);
+        let long_text = "🦀".repeat(snipelight_engine::slide_overlay::TEXT_MAX_CHARS + 17);
         f.replace("field:slideshowText1", &long_text);
         f.key(Key::Enter);
         assert_eq!(
             f.app.session.slide_overlays.texts[1].text.chars().count(),
-            lightcraft_engine::slide_overlay::TEXT_MAX_CHARS,
+            snipelight_engine::slide_overlay::TEXT_MAX_CHARS,
             "the real command validates/truncates, not an alternate test setter"
         );
         assert_eq!(f.journal().len(), 3);
@@ -275,8 +275,8 @@ fn overlays_placement_and_number_field_commit_exact_units_and_payloads() {
     f.click("button:slideshowText1RelativeTo-1");
     f.enter_number("sliderValue:slideshowText1Opacity", "45");
     f.enter_number("sliderValue:slideshowText1OffsetX", "12.5");
-    assert_eq!(f.app.session.slide_overlays.texts[1].place.anchor, lightcraft_engine::export::Anchor::TopLeft);
-    assert_eq!(f.app.session.slide_overlays.texts[1].place.relative_to, lightcraft_engine::slide_overlay::RelativeTo::Photo);
+    assert_eq!(f.app.session.slide_overlays.texts[1].place.anchor, snipelight_engine::export::Anchor::TopLeft);
+    assert_eq!(f.app.session.slide_overlays.texts[1].place.relative_to, snipelight_engine::slide_overlay::RelativeTo::Photo);
     assert!((f.app.session.slide_overlays.texts[1].opacity - 0.45).abs() < 1e-9);
     assert!((f.app.session.slide_overlays.texts[1].place.offset_x - 0.125).abs() < 1e-9);
     assert_eq!(
@@ -293,7 +293,7 @@ fn overlays_placement_and_number_field_commit_exact_units_and_payloads() {
     assert_eq!(f.untouched(), untouched);
     f.enter_number("sliderValue:slideshowText1Size", "999");
     assert!(
-        (f.app.session.slide_overlays.texts[1].size - lightcraft_engine::slide_overlay::TEXT_SIZE_MAX / 2.0).abs() < 1e-9,
+        (f.app.session.slide_overlays.texts[1].size - snipelight_engine::slide_overlay::TEXT_SIZE_MAX / 2.0).abs() < 1e-9,
         "typed values retain the existing UI range"
     );
     assert_eq!(f.untouched(), untouched);
@@ -324,7 +324,7 @@ fn overlays_slider_preview_saves_once_on_release_and_sdk_escape_restores() {
         f.saved_matches();
         assert_eq!(f.untouched(), before["untouched"]);
         for (target, key, expected_max) in [
-            ("slider:slideshowText0Size", "size", lightcraft_engine::slide_overlay::TEXT_SIZE_MAX / 2.0),
+            ("slider:slideshowText0Size", "size", snipelight_engine::slide_overlay::TEXT_SIZE_MAX / 2.0),
             ("slider:slideshowText0Opacity", "opacity", 1.0),
         ] {
             let commands_before = f.journal().len();
@@ -419,7 +419,7 @@ fn overlays_library_switch_and_external_replacement_retire_unfinished_drafts() {
 #[test]
 fn overlays_limit_hides_add_then_removal_allows_exactly_one_new_row() {
     for native in [false, true] {
-        let mut f = Fixture::new(native, lightcraft_engine::slide_overlay::MAX_TEXTS);
+        let mut f = Fixture::new(native, snipelight_engine::slide_overlay::MAX_TEXTS);
         assert!(f.journal().is_empty(), "passive 16-row initialization must not dispatch; native={native}");
         let before_idle = f.snapshot();
         for _ in 0..3 {
@@ -431,7 +431,7 @@ fn overlays_limit_hides_add_then_removal_allows_exactly_one_new_row() {
         f.click("button:slideshowText8Remove");
         assert!(f.rects.contains_key("button:slideshowAddText"));
         f.click("button:slideshowAddText");
-        assert_eq!(f.app.session.slide_overlays.texts.len(), lightcraft_engine::slide_overlay::MAX_TEXTS);
+        assert_eq!(f.app.session.slide_overlays.texts.len(), snipelight_engine::slide_overlay::MAX_TEXTS);
         assert!(!f.rects.contains_key("button:slideshowAddText"));
         let expected: Vec<_> =
             before.into_iter().enumerate().filter_map(|(i, row)| (i != 8).then_some(row)).chain([TextOverlay::default()]).collect();

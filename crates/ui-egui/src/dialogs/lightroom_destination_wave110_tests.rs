@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 
 use crate::headless::Headless;
 use crate::state::{Dialog, LightroomImport, ViewMode};
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 const T: Duration = Duration::from_secs(20);
 
@@ -22,7 +22,7 @@ fn fixture() -> (Headless, Arc<AtomicUsize>) {
         png: None,
         ..Default::default()
     };
-    let mut app = LightcraftApp::new(lightcraft_engine::Session::new(), services);
+    let mut app = SnipeLightApp::new(snipelight_engine::Session::new(), services);
     app.ui.view = ViewMode::PhotoGrid;
     app.ui.dialog = Some(Dialog::LightroomDestination {
         catalog: "/fixture/Travel.lrcat".into(),

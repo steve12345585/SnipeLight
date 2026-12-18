@@ -6,7 +6,7 @@
 use serde_json::{Value, json};
 
 use crate::headless::Headless;
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 /// Paris ×3, London ×2, New York ×1 on the demo library's first six photos.
 const PLACES: [(f64, f64); 6] =
@@ -14,7 +14,7 @@ const PLACES: [(f64, f64); 6] =
 
 fn demo() -> (Headless, Vec<u64>) {
     let mut h = Headless::new(
-        LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() }),
+        SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services { png: None, ..Default::default() }),
         [1300.0, 1000.0],
         1.0,
     );
@@ -157,7 +157,7 @@ fn visible_on_map_follows_the_view() {
 /// An empty library: every count is 0, nothing breaks.
 #[test]
 fn an_empty_library_counts_nothing() {
-    let mut h = Headless::new(LightcraftApp::new(lightcraft_engine::Session::new(), Services::default()), [900.0, 700.0], 1.0);
+    let mut h = Headless::new(SnipeLightApp::new(snipelight_engine::Session::new(), Services::default()), [900.0, 700.0], 1.0);
     h.app.run("view.map", json!({})).unwrap();
     frames(&mut h, 2);
     for m in ["visible", "tagged", "untagged", "none"] {

@@ -7,7 +7,7 @@ use super::rows::{
     AlbumDrag, MenuAt, ROW_HEIGHT, SectionDrag, SideEvent, SideRow, SideSpec, entry, heading_gutter, host_menu, measuring, rule, side_list,
     tree_label_lead,
 };
-use super::{Icon, LightcraftApp, Rect, SidebarSection, Tokens, icon_button, json, pos2, register, vec2};
+use super::{Icon, SnipeLightApp, Rect, SidebarSection, Tokens, icon_button, json, pos2, register, vec2};
 
 /// Space above a section's header.
 pub(super) const SECTION_GAP: f32 = 10.0;
@@ -19,11 +19,11 @@ pub(super) const SECTION_HEADER: f32 = 34.0;
 /// draws. Every section goes through here, so they all fold, space and announce themselves alike.
 /// `rows`: how many rows the section lists at its top level (a folded header says so).
 pub(super) fn section(
-    app: &mut LightcraftApp,
+    app: &mut SnipeLightApp,
     ui: &mut egui::Ui,
     section: SidebarSection,
     rows: usize,
-    body: impl FnOnce(&mut LightcraftApp, &mut egui::Ui),
+    body: impl FnOnce(&mut SnipeLightApp, &mut egui::Ui),
 ) -> PlacedSection {
     ui.add_space(SECTION_GAP);
     let (_, header) = ui.allocate_space(vec2(ui.available_width(), SECTION_HEADER));
@@ -72,7 +72,7 @@ pub(super) fn visible_right_of(ctx: &egui::Context) -> f32 {
 /// the sidebar (widget `sidebarSectionPinned:<id>`), so it is always clear which section the rows
 /// belong to, and the section can be folded, moved or hidden from anywhere in a long list. The
 /// next section's header pushes it out as it arrives. `view_top`: where the visible part starts.
-pub(super) fn pinned_header(app: &mut LightcraftApp, ui: &mut egui::Ui, placed: &[PlacedSection], view_top: f32) {
+pub(super) fn pinned_header(app: &mut SnipeLightApp, ui: &mut egui::Ui, placed: &[PlacedSection], view_top: f32) {
     let pinned = placed.iter().find(|p| p.open && p.top < view_top && p.bottom > view_top);
     let rect = pinned.map(|p| {
         let top = view_top.min(p.bottom - SECTION_HEADER);
@@ -134,7 +134,7 @@ pub(crate) fn section_drop_before(placed: &[PlacedSection], y: f32) -> Option<Si
 /// The drags of sections and albums are the framework's drag sessions (so Escape and a lost press end
 /// them): the app's own `dragging_section` and `dragging_album` follow the session, which the drop
 /// targets, the auto-scroll and the tests read. Called first thing, before the lists are drawn.
-pub(super) fn adopt_drags(app: &mut LightcraftApp, ui: &egui::Ui) {
+pub(super) fn adopt_drags(app: &mut SnipeLightApp, ui: &egui::Ui) {
     if app.drawing_offscreen {
         return;
     }
@@ -179,7 +179,7 @@ pub(super) fn adopt_drags(app: &mut LightcraftApp, ui: &egui::Ui) {
 
 /// While a section is dragged by its header: a line shows where it would go, releasing over the
 /// sidebar moves it there (`view.sidebarMoveSection`), releasing elsewhere or Esc leaves it.
-pub(super) fn section_drag(app: &mut LightcraftApp, ui: &mut egui::Ui, placed: &[PlacedSection]) {
+pub(super) fn section_drag(app: &mut SnipeLightApp, ui: &mut egui::Ui, placed: &[PlacedSection]) {
     let Some(dragged) = app.ui.dragging_section else { return };
     let (released, pos) = ui.input(|i| (i.pointer.primary_released(), i.pointer.latest_pos()));
     let view = ui.clip_rect();
@@ -213,7 +213,7 @@ pub(super) fn section_drag(app: &mut LightcraftApp, ui: &mut egui::Ui, placed: &
 
 /// A drag that ended anywhere (also outside the sidebar, or with the sidebar closed) is over. The
 /// dragged section's name follows the pointer as the framework's drag ghost.
-pub fn section_drag_feedback(app: &mut LightcraftApp, ctx: &egui::Context) {
+pub fn section_drag_feedback(app: &mut SnipeLightApp, ctx: &egui::Context) {
     if app.ui.dragging_section.is_none() {
         return;
     }
@@ -230,7 +230,7 @@ pub fn section_drag_feedback(app: &mut LightcraftApp, ctx: &egui::Context) {
 /// `header_button`) sits at the visible edge. A folded section says how many rows it holds (`rows`,
 /// with Window ▸ Show Photo Counts). `pinned`: this is the copy kept at the top of the sidebar (see
 /// `pinned_header`). Dragged by its header, a section moves among the others.
-fn section_header(app: &mut LightcraftApp, ui: &mut egui::Ui, section: SidebarSection, r: Rect, rows: usize, pinned: bool) -> HeaderOutcome {
+fn section_header(app: &mut SnipeLightApp, ui: &mut egui::Ui, section: SidebarSection, r: Rect, rows: usize, pinned: bool) -> HeaderOutcome {
     let id = section.id();
     let title = crate::i18n::tr(section.title());
     let widget = if pinned { "sidebarSectionPinned" } else { "sidebarSection" };
@@ -302,9 +302,9 @@ struct HeaderButton {
 /// What a header's button does when clicked.
 enum HeaderAction {
     /// Does it at once (usually: opens a dialog).
-    Run(fn(&mut LightcraftApp, &egui::Context)),
+    Run(fn(&mut SnipeLightApp, &egui::Context)),
     /// Opens a menu with these items.
-    Menu(fn(&mut LightcraftApp, &mut egui::Ui)),
+    Menu(fn(&mut SnipeLightApp, &mut egui::Ui)),
 }
 
 /// The button a section has at the end of its header, if it has one. This is the one place that
@@ -330,7 +330,7 @@ fn header_button_rect(ui: &egui::Ui, header: Rect) -> Rect {
 }
 
 /// Draw `button` at the end of `header` and act on it.
-fn show_header_button(app: &mut LightcraftApp, ui: &mut egui::Ui, header: Rect, button: &HeaderButton, pinned: bool) {
+fn show_header_button(app: &mut SnipeLightApp, ui: &mut egui::Ui, header: Rect, button: &HeaderButton, pinned: bool) {
     let mut hdr =
         ui.new_child(egui::UiBuilder::new().max_rect(header_button_rect(ui, header)).layout(egui::Layout::right_to_left(egui::Align::Center)));
     let resp = icon_button(&mut hdr, button.id, button.icon, vec2(HEADER_BUTTON, HEADER_BUTTON), false, true, button.tooltip);
@@ -352,7 +352,7 @@ fn show_header_button(app: &mut LightcraftApp, ui: &mut egui::Ui, header: Rect, 
 /// Keywords' +: Create Keyword Tag, for a keyword at the usual place for new ones (not inside
 /// whatever is picked in the Keyword List, which may not even be on screen).
 /// Made from here, the keyword is shown here: Keywords opens down to it (`reveal_keyword`).
-fn new_keyword(app: &mut LightcraftApp, _ctx: &egui::Context) {
+fn new_keyword(app: &mut SnipeLightApp, _ctx: &egui::Context) {
     let mut dialog = crate::panels::keyword_list::create_dialog_inside(app, None);
     if let crate::state::Dialog::KeywordTag { reveal, .. } = &mut dialog {
         *reveal = true;
@@ -363,7 +363,7 @@ fn new_keyword(app: &mut LightcraftApp, _ctx: &egui::Context) {
 /// The menu of a section's header (`on`) and of the My Photos title (`None`): hide this section,
 /// show or hide any section, and go back to the usual arrangement. Its items are widgets
 /// `sidebarMenu:hide`, `sidebarMenu:section:<id>` and `sidebarMenu:reset`.
-pub(super) fn sections_menu(app: &mut LightcraftApp, ui: &mut egui::Ui, on: Option<SidebarSection>) {
+pub(super) fn sections_menu(app: &mut SnipeLightApp, ui: &mut egui::Ui, on: Option<SidebarSection>) {
     let mut run = None;
     if let Some(section) = on {
         if entry("sidebar", crate::i18n::tr("Hide This Section")).widget("sidebarMenu:hide").show(ui) {
@@ -395,7 +395,7 @@ pub(super) fn sections_menu(app: &mut LightcraftApp, ui: &mut egui::Ui, on: Opti
 }
 
 /// The menu of Albums' +: Create Album, Smart Album, Folder…
-fn new_album_menu(app: &mut LightcraftApp, ui: &mut egui::Ui) {
+fn new_album_menu(app: &mut SnipeLightApp, ui: &mut egui::Ui) {
     if entry("new-album", crate::i18n::tr("Create Album…")).show(ui) {
         app.ui.dialog = Some(crate::state::Dialog::NewAlbum { name: String::new(), folder: false, parent: None, include_selected: true });
     }
@@ -403,7 +403,7 @@ fn new_album_menu(app: &mut LightcraftApp, ui: &mut egui::Ui) {
         app.ui.dialog = Some(crate::state::Dialog::smart_rules(
             None,
             String::new(),
-            lightcraft_catalog::RuleSet { rules: vec![crate::panels::rules_editor::new_rule()], ..Default::default() },
+            snipelight_catalog::RuleSet { rules: vec![crate::panels::rules_editor::new_rule()], ..Default::default() },
             None,
         ));
     }
@@ -425,7 +425,7 @@ fn new_album_menu(app: &mut LightcraftApp, ui: &mut egui::Ui) {
 /// The My Photos title and, under it, the name of the open library (so nobody edits in the wrong
 /// one, issue #902): a row of the framework's list. Its menu offers the sections' menu too: where
 /// hidden sections come back from.
-pub(super) fn sidebar_title(app: &mut LightcraftApp, ui: &mut egui::Ui) {
+pub(super) fn sidebar_title(app: &mut SnipeLightApp, ui: &mut egui::Ui) {
     let (_, hr) = ui.allocate_space(vec2(ui.available_width(), TITLE_HEIGHT));
     let library = crate::panels::settings::open_library_name(app);
     let mut row = SideRow::new("sidebarTitle", "folder", crate::i18n::tr("My Photos"))
@@ -474,7 +474,7 @@ const TITLE_HEIGHT: f32 = 44.0;
 /// it found gone that are still the library's ([`still_listed`]): a move doesn't bring up a
 /// Missing Photos row that its recount then takes away, moving every row below it twice. Whether
 /// any of them is on a temporary KDE mount is read from those same files, set with the count.
-pub(super) fn missing_count(app: &mut LightcraftApp, ui: &mut egui::Ui) -> (usize, bool) {
+pub(super) fn missing_count(app: &mut SnipeLightApp, ui: &mut egui::Ui) -> (usize, bool) {
     use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::AcqRel, Ordering::Relaxed};
     #[derive(Clone, Default)]
     struct Job {
@@ -500,7 +500,7 @@ pub(super) fn missing_count(app: &mut LightcraftApp, ui: &mut egui::Ui) -> (usiz
         let counted: Vec<&str> = if listed_at == rev {
             gone.iter().map(String::as_str).collect()
         } else {
-            still_listed(&gone, &lightcraft_engine::cmd::missing::candidates(&app.session.catalog))
+            still_listed(&gone, &snipelight_engine::cmd::missing::candidates(&app.session.catalog))
         };
         job.kde_mount.store(counted.iter().any(|p| is_kde_session_mount(p)), Relaxed);
         job.n.store(counted.len(), Relaxed);
@@ -516,7 +516,7 @@ pub(super) fn missing_count(app: &mut LightcraftApp, ui: &mut egui::Ui) -> (usiz
     let fresh = now - job.at < 5.0 && job.rev == rev;
     if !fresh && !running {
         // the same scope as the Missing Photos view: library photos only, never Local browse records
-        let paths = lightcraft_engine::cmd::missing::candidates(&app.session.catalog);
+        let paths = snipelight_engine::cmd::missing::candidates(&app.session.catalog);
         let pending = (job.rev != rev).then(|| super::local::fs_running_counter(ui.ctx()));
         if let Some(p) = &pending
             && !job.owed
@@ -579,7 +579,7 @@ fn kde_session_mount_matches_only_the_runtime_mount_component() {
 }
 
 /// The files a count found `gone` that are still among the library's files (`listed`, as
-/// [`lightcraft_engine::cmd::missing::candidates`] lists them now): one for each photo that still
+/// [`snipelight_engine::cmd::missing::candidates`] lists them now): one for each photo that still
 /// has it.
 fn still_listed<'a>(gone: &'a [String], listed: &[String]) -> Vec<&'a str> {
     let listed: std::collections::HashSet<&str> = listed.iter().map(String::as_str).collect();

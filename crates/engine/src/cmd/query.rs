@@ -2,8 +2,8 @@
 
 use std::collections::HashMap;
 
-use lightcraft_catalog::{Album, AlbumId, Photo, PhotoId};
-use lightcraft_develop::{CONTROLS, controls};
+use snipelight_catalog::{Album, AlbumId, Photo, PhotoId};
+use snipelight_develop::{CONTROLS, controls};
 use serde_json::{Value, json};
 
 use super::{CommandSpec, always, bad, cmd, has_active};
@@ -11,8 +11,8 @@ use crate::{LibrarySource, Session};
 
 pub fn photo_summary(p: &Photo) -> Value {
     let path = match &p.source {
-        lightcraft_catalog::Source::File { path } => Some(path),
-        lightcraft_catalog::Source::Demo { .. } => None,
+        snipelight_catalog::Source::File { path } => Some(path),
+        snipelight_catalog::Source::Demo { .. } => None,
     };
     json!({
         "id": p.id.0,
@@ -39,11 +39,11 @@ pub fn photo_summary(p: &Photo) -> Value {
 }
 
 /// How deep [`album_json`] lists folders inside folders: a catalog that loops (an album inside
-/// itself, which [`lightcraft_catalog::Catalog::repair`] puts right on load) lists no further
+/// itself, which [`snipelight_catalog::Catalog::repair`] puts right on load) lists no further
 /// instead of overflowing the stack.
 const MAX_ALBUM_DEPTH: usize = 64;
 
-fn album_json(a: &Album, all: &[Album], counts: &HashMap<AlbumId, usize>, cat: &lightcraft_catalog::Catalog, depth: usize) -> Value {
+fn album_json(a: &Album, all: &[Album], counts: &HashMap<AlbumId, usize>, cat: &snipelight_catalog::Catalog, depth: usize) -> Value {
     let children: Vec<Value> = if depth < MAX_ALBUM_DEPTH {
         all.iter().filter(|c| c.parent == Some(a.id)).map(|c| album_json(c, all, counts, cat, depth + 1)).collect()
     } else {
@@ -79,7 +79,7 @@ fn photo_arg(s: &Session, p: &Value, c: &str) -> crate::Result<PhotoId> {
 /// What the scope queries (`photo.vectorscope`, `photo.waveform`) are asked for.
 struct ScopeQuery {
     /// The sRGB render they measure, its long edge `size` (64..=2048, 512 unless given).
-    image: lightcraft_raster::Rgba8,
+    image: snipelight_raster::Rgba8,
     /// A point to read, as fractions of the cropped photo's width and height.
     at: Option<[f32; 2]>,
     /// Whether the cell counts are wanted too.
@@ -122,9 +122,9 @@ fn scope_query(s: &mut Session, p: &Value, cmd: &str) -> crate::Result<ScopeQuer
     Ok(ScopeQuery { image: rendered.image, at, cells })
 }
 
-/// `photo.vectorscope`: render the photo small and measure it ([`lightcraft_raster::scope`]).
+/// `photo.vectorscope`: render the photo small and measure it ([`snipelight_raster::scope`]).
 fn vectorscope(s: &mut Session, p: &Value) -> crate::Result<Value> {
-    use lightcraft_raster::scope::{SkinTones, Vectorscope, chroma, color_at, hue_degrees};
+    use snipelight_raster::scope::{SkinTones, Vectorscope, chroma, color_at, hue_degrees};
     const CMD: &str = "photo.vectorscope";
     let ScopeQuery { image, at, cells } = scope_query(s, p, CMD)?;
     let scope = Vectorscope::of_srgb8(&image);
@@ -146,9 +146,9 @@ fn vectorscope(s: &mut Session, p: &Value) -> crate::Result<Value> {
             let unit = rgb.map(|v| f32::from(v) / 255.0);
             json!({
                 "rgb": rgb,
-                "hsl": lightcraft_color::perceptual::rgb_to_hsl(unit),
-                "hsb": lightcraft_color::perceptual::rgb_to_hsv(unit),
-                "lab": lightcraft_color::perceptual::srgb_to_cielab(unit),
+                "hsl": snipelight_color::perceptual::rgb_to_hsl(unit),
+                "hsb": snipelight_color::perceptual::rgb_to_hsv(unit),
+                "lab": snipelight_color::perceptual::srgb_to_cielab(unit),
                 "cb": c[0],
                 "cr": c[1],
                 "hueDegrees": hue_degrees(c),
@@ -163,9 +163,9 @@ fn vectorscope(s: &mut Session, p: &Value) -> crate::Result<Value> {
     Ok(out)
 }
 
-/// `photo.waveform`: render the photo small and measure its luma waveform ([`lightcraft_raster::scope::Waveform`]).
+/// `photo.waveform`: render the photo small and measure its luma waveform ([`snipelight_raster::scope::Waveform`]).
 fn waveform(s: &mut Session, p: &Value) -> crate::Result<Value> {
-    use lightcraft_raster::scope::{Waveform, color_at, luma};
+    use snipelight_raster::scope::{Waveform, color_at, luma};
     const CMD: &str = "photo.waveform";
     let ScopeQuery { image, at, cells } = scope_query(s, p, CMD)?;
     let scope = Waveform::of_srgb8(&image);
@@ -214,8 +214,8 @@ pub fn specs() -> Vec<CommandSpec> {
             Ok(json!({
                 "photos": all.len(),
                 "edited": all.iter().filter(|p| p.is_edited()).count(),
-                "picks": all.iter().filter(|p| p.flag == lightcraft_catalog::Flag::Pick).count(),
-                "rejects": all.iter().filter(|p| p.flag == lightcraft_catalog::Flag::Reject).count(),
+                "picks": all.iter().filter(|p| p.flag == snipelight_catalog::Flag::Pick).count(),
+                "rejects": all.iter().filter(|p| p.flag == snipelight_catalog::Flag::Reject).count(),
                 "deleted": s.catalog.photos().filter(|p| p.deleted).count(),
                 "albums": s.catalog.albums().filter(|a| !a.folder).count(),
                 "byDate": s.catalog.date_groups(),
@@ -224,7 +224,7 @@ pub fn specs() -> Vec<CommandSpec> {
         }),
         cmd!(read "library.state", "Library State", [], None, "{}", always, |s, _| {
             let label = match (s.source, s.library_folder.as_deref()) {
-                (LibrarySource::LibraryFolder, Some(path)) => lightcraft_catalog::folders::folder_label(path),
+                (LibrarySource::LibraryFolder, Some(path)) => snipelight_catalog::folders::folder_label(path),
                 _ => s.source.label(&s.catalog),
             };
             let n = s.visible().len();
@@ -246,7 +246,7 @@ pub fn specs() -> Vec<CommandSpec> {
         cmd!(read "photo.allMetadata", "All Metadata", [], None, "{id?} → {exif: [{group, tag, name, value}], xmp: [{name, value}]} — every EXIF / TIFF / GPS tag of the file and its XMP properties", always, |s, p| {
             let id = photo_arg(s, p, "photo.allMetadata")?;
             let ph = s.catalog.photo(id).ok_or_else(|| super::bad("photo.allMetadata", "no such photo"))?.clone();
-            let lightcraft_catalog::Source::File { path } = &ph.source else {
+            let snipelight_catalog::Source::File { path } = &ph.source else {
                 return Ok(json!({"exif": [], "xmp": [], "note": "a generated demo photo has no file"}));
             };
             let bytes = match &s.media.file_bytes {
@@ -254,17 +254,17 @@ pub fn specs() -> Vec<CommandSpec> {
                 None => std::fs::read(path).map_err(|e| format!("{path}: {e}")),
             }
             .map_err(|e| super::bad("photo.allMetadata", e))?;
-            let exif: Vec<Value> = lightcraft_meta::file_tag_rows(&bytes)
+            let exif: Vec<Value> = snipelight_meta::file_tag_rows(&bytes)
                 .into_iter()
                 .map(|r| json!({"group": r.group, "tag": r.tag, "name": r.name, "value": r.value}))
                 .collect();
             // Keep sidecar precedence; reuse the loaded bytes for embedded XMP.
             let packet = match s.sidecar_lookup(ph.id).find(path) {
                 Some(sc) => std::fs::read_to_string(sc).ok(),
-                None => lightcraft_meta::embedded(&bytes).xmp,
+                None => snipelight_meta::embedded(&bytes).xmp,
             };
             let xmp: Vec<Value> = packet
-                .and_then(|x| lightcraft_meta::parse_xmp(&x).ok())
+                .and_then(|x| snipelight_meta::parse_xmp(&x).ok())
                 .map(|d| d.properties.into_iter().filter(|(k, _)| !k.starts_with("lc:")).map(|(k, v)| json!({"name": k, "value": v.join("; ")})).collect())
                 .unwrap_or_default();
             Ok(json!({"exif": exif, "xmp": xmp}))
@@ -290,7 +290,7 @@ pub fn specs() -> Vec<CommandSpec> {
         cmd!(read "albums.list", "List Albums", [], None, "{}", always, |s, _| {
             let all: Vec<Album> = s.catalog.albums().cloned().collect();
             // every album counted in one pass, so a smart album tested by others is worked out once
-            let counts = lightcraft_catalog::tally::AlbumTally::of(&s.catalog);
+            let counts = snipelight_catalog::tally::AlbumTally::of(&s.catalog);
             Ok(Value::Array(all.iter().filter(|a| a.parent.is_none()).map(|a| album_json(a, &all, counts.counts(), &s.catalog, 0)).collect()))
         }),
         cmd!(read "photo.inspect", "Inspect Photo", [], None, "{id?}", always, |s, p| {
@@ -324,7 +324,7 @@ pub fn specs() -> Vec<CommandSpec> {
         }),
         cmd!(read "develop.controls", "List Develop Controls", [], None, "{section?} — every slider with range, default and current value", always, |s, p| {
             let d = s.active().and_then(|id| s.develop_of(id)).unwrap_or_default();
-            let sec = p.get("section").and_then(|v| serde_json::from_value::<lightcraft_develop::Section>(v.clone()).ok());
+            let sec = p.get("section").and_then(|v| serde_json::from_value::<snipelight_develop::Section>(v.clone()).ok());
             Ok(Value::Array(
                 CONTROLS
                     .iter()
@@ -365,35 +365,35 @@ pub fn specs() -> Vec<CommandSpec> {
                 "versions": ph.versions.iter().map(|v| json!({"name": v.name, "created": v.created})).collect::<Vec<_>>(),
             }))
         }),
-        cmd!(query "app.gpu", "GPU Rendering", [], None, "{enabled?: bool, wait?: bool} — allow/forbid GPU rendering (CPU fallback; LIGHTCRAFT_GPU=0 forbids it for the process); returns {enabled, available, adapter, reason (why the GPU is off), lastFallback (latest render redone on the CPU, and why)}. wait: false never waits for a device still being created (available, adapter and reason are then null and the device is created in the background; with GPU rendering off they say so at once)", always, |_, p| {
+        cmd!(query "app.gpu", "GPU Rendering", [], None, "{enabled?: bool, wait?: bool} — allow/forbid GPU rendering (CPU fallback; SNIPELIGHT_GPU=0 forbids it for the process); returns {enabled, available, adapter, reason (why the GPU is off), lastFallback (latest render redone on the CPU, and why)}. wait: false never waits for a device still being created (available, adapter and reason are then null and the device is created in the background; with GPU rendering off they say so at once)", always, |_, p| {
             if let Some(on) = p.get("enabled").and_then(Value::as_bool) {
-                lightcraft_gpu::set_enabled(on);
+                snipelight_gpu::set_enabled(on);
             }
             // the UI applies the setting on its first frame: it must not wait seconds for the
             // device there (issue #136; `warm_up` creates it off the UI thread)
-            if p.get("wait").and_then(Value::as_bool) == Some(false) && !lightcraft_gpu::ready() {
+            if p.get("wait").and_then(Value::as_bool) == Some(false) && !snipelight_gpu::ready() {
                 // off (preference, environment): known at once, and asking the adapter would
                 // create the device; on: still being created, so nothing is known yet
-                let on = lightcraft_gpu::enabled();
+                let on = snipelight_gpu::enabled();
                 if on {
                     // a caller that never waits still gets an answer later (off the UI thread;
                     // starts at most once)
-                    lightcraft_gpu::warm_up();
+                    snipelight_gpu::warm_up();
                 }
                 return Ok(json!({
                     "enabled": on,
                     "available": if on { Value::Null } else { Value::Bool(false) },
                     "adapter": null,
-                    "reason": if on { None } else { lightcraft_gpu::unavailable_reason() },
-                    "lastFallback": lightcraft_gpu::last_fallback(),
+                    "reason": if on { None } else { snipelight_gpu::unavailable_reason() },
+                    "lastFallback": snipelight_gpu::last_fallback(),
                 }));
             }
             Ok(json!({
-                "enabled": lightcraft_gpu::enabled(),
-                "available": lightcraft_gpu::available(),
-                "adapter": lightcraft_gpu::adapter_name(),
-                "reason": lightcraft_gpu::unavailable_reason(),
-                "lastFallback": lightcraft_gpu::last_fallback(),
+                "enabled": snipelight_gpu::enabled(),
+                "available": snipelight_gpu::available(),
+                "adapter": snipelight_gpu::adapter_name(),
+                "reason": snipelight_gpu::unavailable_reason(),
+                "lastFallback": snipelight_gpu::last_fallback(),
             }))
         }),
         cmd!(read "library.memory", "Memory Usage", [], None, "{} — bytes held by each cache (decoded sources, rendered previews, GPU buffers; heap when instrumented)", always, |s, _| {
@@ -414,14 +414,14 @@ pub fn specs() -> Vec<CommandSpec> {
                     return Err(bad("app.hotPixelLimit", "percent must be a number in 0.001..100"));
                 };
                 // (the default as an `f32` from the app's settings, 0.2000000029…, is the default: its keys stay)
-                let default = lightcraft_raw::HOT_PIXEL_MAX_SHARE;
+                let default = snipelight_raw::HOT_PIXEL_MAX_SHARE;
                 let share = if (percent / 100.0 / default - 1.0).abs() < 1e-6 { default } else { percent / 100.0 };
                 if crate::files::set_hot_pixel_limit(share) {
                     // decoded with the old limit, and their render keys change
                     s.media.clear_sources();
                 }
             }
-            Ok(json!({"percent": crate::files::hot_pixel_limit() * 100.0, "default": lightcraft_raw::HOT_PIXEL_MAX_SHARE * 100.0}))
+            Ok(json!({"percent": crate::files::hot_pixel_limit() * 100.0, "default": snipelight_raw::HOT_PIXEL_MAX_SHARE * 100.0}))
         }),
         cmd!(read "journal.list", "Command Journal", [], None, "{limit?}", always, |s, p| {
             let lim = p.get("limit").and_then(Value::as_u64).unwrap_or(100) as usize;

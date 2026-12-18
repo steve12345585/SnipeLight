@@ -1,5 +1,5 @@
 use super::{
-    Align2, ControlSpec, DevelopSettings, Icon, LightcraftApp, PhotoId, Section, Sense, SliderOut, Tokens, Track, Value, controls, divider, json,
+    Align2, ControlSpec, DevelopSettings, Icon, SnipeLightApp, PhotoId, Section, Sense, SliderOut, Tokens, Track, Value, controls, divider, json,
     pos2, section_header, vec2,
 };
 use crate::state::InteractionOwner;
@@ -10,10 +10,10 @@ use crate::widgets::slider_salted;
 /// which restores the settings from before it without an undo step — unless an edit was committed to the photo
 /// during the drag, which stays and is not restored over.
 pub fn apply_slider_out(
-    app: &mut LightcraftApp,
+    app: &mut SnipeLightApp,
     spec: &ControlSpec,
     out: SliderOut,
-    mut set: impl FnMut(&mut LightcraftApp, f64) -> Result<Value, String>,
+    mut set: impl FnMut(&mut SnipeLightApp, f64) -> Result<Value, String>,
 ) {
     if out.cancelled {
         if app.ui.dragging_control.as_deref() == Some(spec.id) {
@@ -48,17 +48,17 @@ pub fn apply_slider_out(
 
 /// Whether the session's live engine interaction is the one the dragged control's slider began. A drag that
 /// recorded no interaction (`None`) has only its control's id to go on, as before.
-fn owns_live(app: &LightcraftApp) -> bool {
+fn owns_live(app: &SnipeLightApp) -> bool {
     app.ui.dragging_interaction.as_ref().is_none_or(|owner| owner.is_live(&app.session))
 }
 
 /// The drag is over: it owns no engine interaction any more.
-fn release(app: &mut LightcraftApp) {
+fn release(app: &mut SnipeLightApp) {
     app.ui.dragging_control = None;
     app.ui.dragging_interaction = None;
 }
 
-pub(crate) fn control(app: &mut LightcraftApp, ui: &mut egui::Ui, d: &DevelopSettings, id: &str, enabled: bool) {
+pub(crate) fn control(app: &mut SnipeLightApp, ui: &mut egui::Ui, d: &DevelopSettings, id: &str, enabled: bool) {
     let Some(spec) = controls::find(id) else { return };
     let v = controls::get(d, id).unwrap_or(spec.default);
     // a typed draft or a gesture belongs to the photo it began on
@@ -102,10 +102,10 @@ pub(super) fn rel_to_k(r: f64) -> f64 {
 /// The rows of the profile dropdown (a framework menu under the Profile opener): Favorites, Recent, one submenu per
 /// group, then the favourite toggle and Browse…. The framework keeps the menu and each submenu inside the window and
 /// scrolls them when their rows don't fit (issue #2059: a folder of many imported profiles).
-pub(super) fn profile_menu(app: &mut LightcraftApp, ui: &mut egui::Ui, d: &DevelopSettings) {
+pub(super) fn profile_menu(app: &mut SnipeLightApp, ui: &mut egui::Ui, d: &DevelopSettings) {
     use craft::ui::contract::{Props as _, Show as _};
     use craft::ui::menu::{Menu, MenuItem};
-    use lightcraft_engine::presets::{PROFILES, profile_groups};
+    use snipelight_engine::presets::{PROFILES, profile_groups};
     let real = !ui.is_sizing_pass() && !craft::ui::runtime::measure::active(ui.ctx());
     let cur = d.profile.id.as_str();
     // (clicked, hovered)
@@ -220,12 +220,12 @@ pub fn sub_title(ui: &mut egui::Ui, title: &str) {
 }
 
 pub(super) fn section(
-    app: &mut LightcraftApp,
+    app: &mut SnipeLightApp,
     ui: &mut egui::Ui,
     d: &DevelopSettings,
     id: &str,
     title: &str,
-    body: impl FnOnce(&mut LightcraftApp, &mut egui::Ui, &DevelopSettings),
+    body: impl FnOnce(&mut SnipeLightApp, &mut egui::Ui, &DevelopSettings),
 ) {
     use craft::ui::contract::{Props as _, ShowContainer as _};
     use craft::ui::menu::Menu;
@@ -279,11 +279,11 @@ pub(super) fn section(
 /// The Light panel's HDR settings while HDR editing is on (the switch itself is the HDR button
 /// next to B&W): Visualize HDR range and the headroom limit. They slide open and shut with the
 /// histogram's change of layout; another photo shows its own at once.
-pub(super) fn hdr_row(app: &mut LightcraftApp, ui: &mut egui::Ui, d: &DevelopSettings, id: PhotoId) {
+pub(super) fn hdr_row(app: &mut SnipeLightApp, ui: &mut egui::Ui, d: &DevelopSettings, id: PhotoId) {
     super::hdr_flow::drawer(ui, egui::Id::unique(("hdrSettings", id)), d.hdr.enabled, |ui| hdr_settings(app, ui, d));
 }
 
-fn hdr_settings(app: &mut LightcraftApp, ui: &mut egui::Ui, d: &DevelopSettings) {
+fn hdr_settings(app: &mut SnipeLightApp, ui: &mut egui::Ui, d: &DevelopSettings) {
     egui::Frame::NONE.inner_margin(egui::Margin { left: 24, right: 22, top: 4, bottom: 4 }).show(ui, |ui| {
         use craft::behavior::Proposal;
         use craft::ui::choice::Checkbox;
@@ -313,7 +313,7 @@ fn hdr_settings(app: &mut LightcraftApp, ui: &mut egui::Ui, d: &DevelopSettings)
 
 /// Quick Develop (grid with several photos selected): relative steps applied to every selected
 /// photo from its own value.
-pub(super) fn quick_develop(app: &mut LightcraftApp, ui: &mut egui::Ui, n: usize) {
+pub(super) fn quick_develop(app: &mut SnipeLightApp, ui: &mut egui::Ui, n: usize) {
     use std::hash::{Hash as _, Hasher as _};
     // This one workflow needs the old bordered rectangular atom face, not the SDK's
     // square ghost IconButton. Only that face/measurement is local; the supported
@@ -500,7 +500,7 @@ pub(super) fn quick_develop(app: &mut LightcraftApp, ui: &mut egui::Ui, n: usize
 /// The preview-only notice's Reload from Disk: re-read the photo's file (a raw a newer version can
 /// decode, whose drive was offline when the library opened) in the background; a toast says what
 /// came of it once it's done (`crate::reload`).
-pub(crate) fn reload_preview_only(app: &mut LightcraftApp, ctx: &egui::Context, id: PhotoId) {
+pub(crate) fn reload_preview_only(app: &mut SnipeLightApp, ctx: &egui::Context, id: PhotoId) {
     match app.run("photo.reload", json!({"ids": [id.0]})) {
         Err(e) => app.toast_error(ctx, e),
         Ok(r) if r["background"] == true => {}

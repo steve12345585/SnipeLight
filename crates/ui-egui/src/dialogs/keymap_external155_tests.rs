@@ -1,4 +1,4 @@
-use crate::LightcraftApp;
+use crate::SnipeLightApp;
 use crate::headless::Headless;
 use crate::state::{Dialog, ViewMode};
 use serde_json::{Value, json};
@@ -14,7 +14,7 @@ fn ask(h: &mut Headless, method: &str, params: Value) -> Value {
 }
 
 fn editor() -> Headless {
-    let mut app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), crate::Services { png: None, ..Default::default() });
+    let mut app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), crate::Services { png: None, ..Default::default() });
     app.ui.view = ViewMode::PhotoGrid;
     let mut h = Headless::new(app, [1400.0, 1000.0], 1.0);
     ask(&mut h, "engine.execute", json!({"command": "app.shortcuts"}));
@@ -120,7 +120,7 @@ fn keymap_external155_escape_and_reserved_capture_preserve_bindings() {
 #[test]
 fn keymap_external155_measuring_does_not_take_capture_or_register_controls() {
     let ctx = egui::Context::default();
-    let mut app = LightcraftApp::new(lightcraft_engine::Session::new(), crate::Services::default());
+    let mut app = SnipeLightApp::new(snipelight_engine::Session::new(), crate::Services::default());
     app.install_framework(&ctx);
     app.recording_shortcut = Some("view.survey".into());
     let raw = egui::RawInput {

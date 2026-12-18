@@ -308,10 +308,10 @@ impl HdrCurve {
             _ => None,
         }
     }
-    pub(super) fn codec(self) -> lightcraft_codecs::HdrTransfer {
+    pub(super) fn codec(self) -> snipelight_codecs::HdrTransfer {
         match self {
-            Self::Pq => lightcraft_codecs::HdrTransfer::Pq,
-            Self::Hlg => lightcraft_codecs::HdrTransfer::Hlg,
+            Self::Pq => snipelight_codecs::HdrTransfer::Pq,
+            Self::Hlg => snipelight_codecs::HdrTransfer::Hlg,
         }
     }
 }
@@ -328,7 +328,7 @@ pub struct RightsOverride {
     pub copyright: Option<String>,
     /// `Unknown` leaves `xmpRights:Marked` out of the file.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub copyright_status: Option<lightcraft_catalog::CopyrightStatus>,
+    pub copyright_status: Option<snipelight_catalog::CopyrightStatus>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub usage_terms: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -342,7 +342,7 @@ impl RightsOverride {
     }
 
     /// Replace the rights fields of `m` with the ones given here.
-    pub fn apply(&self, m: &mut lightcraft_meta::Metadata) {
+    pub fn apply(&self, m: &mut snipelight_meta::Metadata) {
         let text = |s: &String| (!s.trim().is_empty()).then(|| s.clone());
         if let Some(s) = &self.creator {
             m.artist = text(s);

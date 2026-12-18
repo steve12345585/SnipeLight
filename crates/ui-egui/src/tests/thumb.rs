@@ -7,20 +7,20 @@ use std::{cell::Cell, rc::Rc, time::Duration};
 use craft::ui::runtime::overlay::{OpenFilter, any_open};
 use egui::epaint::Shape;
 use egui::{Color32, Rect};
-use lightcraft_catalog::{ColorLabel, PhotoId};
+use snipelight_catalog::{ColorLabel, PhotoId};
 use serde_json::json;
 
 use crate::headless::{Headless, RenderGate};
 use crate::i18n::Locale;
 use crate::render::Slot;
 use crate::state::ViewMode;
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 const T: Duration = Duration::from_secs(20);
 const SETTLE: Duration = Duration::from_secs(120);
 
 fn demo() -> Headless {
-    let mut app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() });
+    let mut app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services { png: None, ..Default::default() });
     app.ui.view = ViewMode::PhotoGrid;
     Headless::new(app, [1400.0, 900.0], 1.0)
 }
@@ -226,7 +226,7 @@ fn the_preview_pill_keeps_its_word_on_a_short_photo_with_no_marks() {
     let other = first_photos(&mut h, 2)[1];
     run(&mut h, "library.select", json!({"ids": [other.0]}));
     let p = h.app.session.catalog.photo(id).expect("photo").clone();
-    let op = lightcraft_catalog::Op::SetContent {
+    let op = snipelight_catalog::Op::SetContent {
         id,
         width: 1600,
         height: 900,

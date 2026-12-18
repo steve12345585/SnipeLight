@@ -21,13 +21,13 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex, OnceLock, PoisonError};
 use std::time::{Duration, SystemTime};
 
-use lightcraft_catalog::{Photo, PhotoId, Source};
-use lightcraft_denoise::bayer::Layout;
-use lightcraft_denoise::manifest::DenoiserManifest;
-use lightcraft_denoise::run::{Control, Params, TileRunner, denoise_bayer};
-use lightcraft_denoise::{Error as RunError, product};
-use lightcraft_develop::{DenoiseModelPin, DevelopSettings};
-use lightcraft_preview::Hasher128;
+use snipelight_catalog::{Photo, PhotoId, Source};
+use snipelight_denoise::bayer::Layout;
+use snipelight_denoise::manifest::DenoiserManifest;
+use snipelight_denoise::run::{Control, Params, TileRunner, denoise_bayer};
+use snipelight_denoise::{Error as RunError, product};
+use snipelight_develop::{DenoiseModelPin, DevelopSettings};
+use snipelight_preview::Hasher128;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 

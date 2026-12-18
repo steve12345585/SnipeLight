@@ -1,5 +1,5 @@
 //! Per-pass presentation facts only. Genuine input stays in the receiving app body.
-use super::LightcraftApp;
+use super::SnipeLightApp;
 use crate::{control::ClipboardFacts, panels, state::GestureFrame, widgets::WidgetHit};
 use std::sync::{Weak, atomic::AtomicU8};
 
@@ -40,7 +40,7 @@ pub(super) struct Completion {
 }
 impl egui::Plugin for Completion {
     fn debug_name(&self) -> &'static str {
-        "lightcraft.host-completion"
+        "snipelight.host-completion"
     }
     fn on_begin_pass(&mut self, ui: &mut egui::Ui) {
         // This instance belongs to ONE Context. Capture identity before end_pass pops a viewport.
@@ -80,7 +80,7 @@ pub(super) fn install(ctx: &egui::Context) {
         ctx.add_plugin(Completion::default());
     }
 }
-impl LightcraftApp {
+impl SnipeLightApp {
     pub(crate) fn capture_ui_completion(&mut self, ctx: &egui::Context) {
         let Some(plugin) = ctx.plugin_opt::<Completion>() else {
             // Preserve direct legacy callers; native/headless hosts install outside their first pass.
@@ -109,13 +109,13 @@ impl LightcraftApp {
 #[cfg(test)]
 mod tests {
     use super::Completion;
-    use crate::{LightcraftApp, Services};
+    use crate::{SnipeLightApp, Services};
     use std::sync::{
         Arc,
         atomic::{AtomicUsize, Ordering},
     };
-    fn app(ctx: &egui::Context) -> LightcraftApp {
-        let mut app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services::default());
+    fn app(ctx: &egui::Context) -> SnipeLightApp {
+        let mut app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services::default());
         app.install_framework(ctx);
         app.set_simulated_clock(Some(10.0));
         app
@@ -143,7 +143,7 @@ mod tests {
             ctx.run_ui(input, |ui| field(ui, name, text, true)).drop_without_applying_deltas();
         }
     }
-    fn marker(app: &mut LightcraftApp, name: &str) {
+    fn marker(app: &mut SnipeLightApp, name: &str) {
         let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(20.0, 20.0));
         app.next_widgets = vec![(name.into(), rect)];
         app.next_widget_hits = vec![(
@@ -216,7 +216,7 @@ mod tests {
         let (reply, rx) = std::sync::mpsc::channel();
         app.admit_gesture(&ctx, "ui.move".into(), serde_json::json!({"x": 12, "y": 14}), reply).unwrap();
         let deadline = app.pending_gestures[0].deadline_ms;
-        app.loupe_timing.observe(lightcraft_catalog::PhotoId(1), "thumb", 1.0);
+        app.loupe_timing.observe(snipelight_catalog::PhotoId(1), "thumb", 1.0);
         app.loupe_timing.end_frame(1.0);
         ctx.run_ui(raw(), |ui| {
             marker(&mut app, "own");

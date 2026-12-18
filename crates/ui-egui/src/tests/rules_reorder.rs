@@ -5,12 +5,12 @@
 use std::time::Duration;
 
 use egui::{Event, Modifiers, PointerButton, Pos2, Rect, pos2, vec2};
-use lightcraft_catalog::{Rule, RuleSet};
+use snipelight_catalog::{Rule, RuleSet};
 use serde_json::{Value, json};
 
 use crate::dialogs::rules_editor::rules_reorder::grip_id;
 use crate::headless::Headless;
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 const T: Duration = Duration::from_secs(20);
 const SETTLE: Duration = Duration::from_secs(120);
@@ -25,7 +25,7 @@ fn group(rules: Vec<Value>) -> Value {
 
 /// The rule editor of a new smart album holding `rules`, in a window with room for them.
 fn editor(rules: Vec<Value>) -> Headless {
-    let app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() });
+    let app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services { png: None, ..Default::default() });
     let mut h = Headless::new(app, [1200.0, 1000.0], 1.0);
     let r = h.request("engine.execute", json!({"command": "dialog.smartAlbum", "params": {"name": "Order"}}), T);
     assert_eq!(r["ok"], true, "{r}");
@@ -109,8 +109,8 @@ fn release(h: &mut Headless, at: Pos2) {
 
 #[test]
 fn a_saved_no_match_smart_album_keeps_its_filters_until_explicitly_enabled() {
-    use lightcraft_catalog::AlbumId;
-    let app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() });
+    use snipelight_catalog::AlbumId;
+    let app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services { png: None, ..Default::default() });
     let mut h = Headless::new(app, [1200.0, 1000.0], 1.0);
     let ids: Vec<u64> = h.app.session.catalog.photos().map(|photo| photo.id.0).collect();
     h.app.session.execute("photo.rate", &json!({"rating": 0, "ids": ids})).unwrap();
@@ -155,7 +155,7 @@ fn a_saved_no_match_smart_album_keeps_its_filters_until_explicitly_enabled() {
     release(&mut h, toggle);
     let dlg = h.app.ui.dialog.take().unwrap();
     assert_eq!(crate::dialogs::confirm_dialog(&mut h.app, &dlg).unwrap()["count"], 1);
-    assert_eq!(source(&h), lightcraft_catalog::Filter { only_none: false, ..original });
+    assert_eq!(source(&h), snipelight_catalog::Filter { only_none: false, ..original });
 }
 
 /// A whole drag: press the grip of `from`, move to the lower (`after`) or upper half of the row
@@ -595,7 +595,7 @@ fn a_drag_whose_dialog_was_replaced_drops_nothing() {
 /// drag belongs to the dialog it started in.
 #[test]
 fn a_drag_whose_dialog_was_replaced_by_one_with_the_same_rules_drops_nothing() {
-    let app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() });
+    let app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services { png: None, ..Default::default() });
     let mut h = Headless::new(app, [1200.0, 1000.0], 1.0);
     let rules = json!({"ruleSet": {"rules": [rule(1), rule(2), rule(3)]}});
     let r = h.request("engine.execute", json!({"command": "album.createSmart", "params": {"name": "Same", "rules": rules}}), T);

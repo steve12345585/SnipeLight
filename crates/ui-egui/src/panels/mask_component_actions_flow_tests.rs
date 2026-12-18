@@ -3,12 +3,12 @@
 use std::collections::BTreeMap;
 
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect};
-use lightcraft_catalog::PhotoId;
-use lightcraft_develop::{Mask, MaskOp};
+use snipelight_catalog::PhotoId;
+use snipelight_develop::{Mask, MaskOp};
 use serde_json::{Value, json};
 
 use crate::headless::HeadlessView;
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 #[derive(Clone, Copy)]
 enum Probe {
@@ -31,7 +31,7 @@ fn drain(mut output: egui::FullOutput) {
 }
 
 struct Fixture {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     photos: [PhotoId; 2],
     other_mask: u32,
@@ -46,7 +46,7 @@ struct Fixture {
 impl Fixture {
     fn new(count: usize, native: bool) -> Self {
         let mut app =
-            LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, local_places: Some(vec![]), ..Default::default() });
+            SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services { png: None, local_places: Some(vec![]), ..Default::default() });
         let ids: Vec<_> = app.session.visible_cloned().into_iter().take(2).collect();
         let photos = [ids[0], ids[1]];
         app.run("library.select", json!({"ids":[photos[0].0,photos[1].0],"active":photos[0].0})).unwrap();

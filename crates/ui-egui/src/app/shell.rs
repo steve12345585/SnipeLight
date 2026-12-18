@@ -1,4 +1,4 @@
-//! Framework-owned window geometry over LightCraft's live regions.
+//! Framework-owned window geometry over SnipeLight's live regions.
 //!
 //! The shell owns the title/search bar, tool rail and remaining workspace rectangle. The
 //! existing docking workspace is still the only saved panel arrangement; its callbacks own
@@ -10,7 +10,7 @@ use craft::ui::runtime::frame::{FrameInput, set_input};
 use craft::ui::shell::{AppShell, ScreenMode, Slot};
 use std::sync::{Arc, LazyLock};
 
-use super::LightcraftApp;
+use super::SnipeLightApp;
 
 /// Sizes describe existing chrome, not a second persisted layout. Keep one Arc for the SDK's
 /// token cache. Dock widths and resize gestures remain in `UiState::docking`.
@@ -21,7 +21,7 @@ static SIZES: LazyLock<Arc<craft::theme::AppSizes>> =
 /// width/theme/scale entries, while an unchanged extent retains the SDK token-cache identity.
 fn shell_sizes(ctx: &egui::Context) -> Arc<craft::theme::AppSizes> {
     let extent = crate::panels::strip::shell_extent(ctx);
-    let key = egui::Id::unique("lightcraft-shell-sizes");
+    let key = egui::Id::unique("snipelight-shell-sizes");
     ctx.data_mut(|data| {
         if let Some((previous, sizes)) = data.get_temp::<(f32, Arc<craft::theme::AppSizes>)>(key)
             && previous == extent
@@ -36,11 +36,11 @@ fn shell_sizes(ctx: &egui::Context) -> Arc<craft::theme::AppSizes> {
     })
 }
 
-/// Supply presentation values before the runtime's pass hooks. LightCraft retains its own
+/// Supply presentation values before the runtime's pass hooks. SnipeLight retains its own
 /// shortcut dispatcher and panel visibility commands; the framework must not add a Tab toggle.
-pub(super) fn prepare(app: &LightcraftApp, ctx: &egui::Context) {
+pub(super) fn prepare(app: &SnipeLightApp, ctx: &egui::Context) {
     let kind = crate::theme::current(ctx).unwrap_or_else(|| app.ui.settings.theme(app.system_theme(ctx)));
-    // The framework's controls, docks and dialogs in LightCraft's own colours (`theme::framework_theme`).
+    // The framework's controls, docks and dialogs in SnipeLight's own colours (`theme::framework_theme`).
     let mut root = match crate::theme::framework_theme(kind) {
         Some(theme) => RootEnv::new().library_theme(theme),
         None => RootEnv::new(),
@@ -50,20 +50,20 @@ pub(super) fn prepare(app: &LightcraftApp, ctx: &egui::Context) {
     root.scale = Scale::new(ctx.zoom_factor());
     root.tab_toggles_chrome = false;
     let mut input = FrameInput::new(root).commands(crate::shortcuts::framework_commands(&app.ui.settings.keymap));
-    // The framework's own words (menus, tooltips, dialog titles, table headers) in LightCraft's language, for the
+    // The framework's own words (menus, tooltips, dialog titles, table headers) in SnipeLight's language, for the
     // whole window; English keeps the framework's own, with a host that names the app.
     let host = crate::i18n::framework_host(app.ui.language).unwrap_or_else(crate::i18n::english_host);
     input = input.host(host);
     set_input(ctx, input);
 }
 
-pub(super) fn show(app: &mut LightcraftApp, ui: &mut egui::Ui) {
+pub(super) fn show(app: &mut SnipeLightApp, ui: &mut egui::Ui) {
     // The window's shell is never content to measure: a caller's measuring run (a test that measures the whole UI)
     // draws nothing here, so no region registers or claims its id twice in the pass.
     if craft::ui::runtime::measure::active(ui.ctx()) {
         return;
     }
-    // Fullscreen preview and its reveal rules remain LightCraft's existing presentation path.
+    // Fullscreen preview and its reveal rules remain SnipeLight's existing presentation path.
     // A given Standard mode prevents a separate framework-owned screen-mode preference.
     // The migrated shell owns placement, not the spacing of still-unported controls.
     // Reservations use intrinsic frame/content metrics. Running legacy panels to measure would
@@ -86,7 +86,7 @@ pub(super) fn show(app: &mut LightcraftApp, ui: &mut egui::Ui) {
             },
         )
         .end(
-            Slot::new("lightcraft.tools").label(crate::i18n::tr("Tool strip")),
+            Slot::new("snipelight.tools").label(crate::i18n::tr("Tool strip")),
             |_| None,
             |ui, cx, app| {
                 if craft::ui::runtime::measure::active(ui.ctx()) {
@@ -114,7 +114,7 @@ mod intrinsic_shell_tests {
     use crate::headless::HeadlessView;
 
     fn capture(width: f32, scale: f32, zoom: f32, legacy: bool) -> (egui::Rect, Vec<(String, egui::Rect)>) {
-        let mut app = LightcraftApp::new(lightcraft_engine::Session::new(), crate::Services::default());
+        let mut app = SnipeLightApp::new(snipelight_engine::Session::new(), crate::Services::default());
         app.ui.view = crate::state::ViewMode::Detail;
         app.ui.left_panel = true;
         app.ui.right = crate::state::RightPanel::Edit;
@@ -180,7 +180,7 @@ mod intrinsic_shell_tests {
         assert!(Arc::ptr_eq(&a, &b));
     }
     fn capture_side(width: f32, scale: f32, zoom: f32, rtl: bool, adapted: bool) -> (egui::Rect, Vec<(String, egui::Rect, egui::Rect)>) {
-        let mut app = LightcraftApp::new(lightcraft_engine::Session::new(), crate::Services::default());
+        let mut app = SnipeLightApp::new(snipelight_engine::Session::new(), crate::Services::default());
         let mut view = HeadlessView::new();
         view.ctx.set_zoom_factor(zoom);
         let mut body = egui::Rect::NOTHING;
@@ -211,7 +211,7 @@ mod intrinsic_shell_tests {
                         },
                     )
                     .end(
-                        Slot::new("lightcraft.tools"),
+                        Slot::new("snipelight.tools"),
                         |_| None,
                         |ui, cx, app| {
                             if craft::ui::runtime::measure::active(ui.ctx()) {

@@ -7,10 +7,10 @@ use craft::ui::display::Divider;
 use craft::ui::menu::{Menu, MenuItem};
 use craft::ui::value_drag::Slider;
 use egui::{Rect, pos2, vec2};
-use lightcraft_catalog::Flag;
+use snipelight_catalog::Flag;
 use serde_json::json;
 
-use crate::LightcraftApp;
+use crate::SnipeLightApp;
 use crate::icons::{Icon, paint};
 use crate::state::{ViewMode, Zoom};
 use crate::theme::Tokens;
@@ -38,7 +38,7 @@ const ZOOM_MENU: &[(&str, Zoom)] = &[
     ("1600%", Zoom::Percent(1600.0)),
 ];
 
-pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui) {
+pub fn show(app: &mut SnipeLightApp, ui: &mut egui::Ui) {
     let t = Tokens::get(ui.ctx());
     egui::Panel::bottom("bottom_bar")
         .exact_size(t.bottom_bar_h)
@@ -93,7 +93,7 @@ const PILL_W: f32 = 208.0;
 
 /// The rating/flag pill and copy/paste settings, between `from` and `to` (the side groups): the
 /// copy buttons go first when there is no room (they are in the Edit menu too), then the pill.
-fn centre(app: &mut LightcraftApp, ui: &mut egui::Ui, full: Rect, from: f32, to: f32) {
+fn centre(app: &mut SnipeLightApp, ui: &mut egui::Ui, full: Rect, from: f32, to: f32) {
     let t = Tokens::get(ui.ctx());
     let has_clip = app.session.clipboard.is_some();
     let label = crate::i18n::tr(if has_clip { "Paste Edit Settings" } else { "Copy Edit Settings" });
@@ -187,7 +187,7 @@ fn centre(app: &mut LightcraftApp, ui: &mut egui::Ui, full: Rect, from: f32, to:
 
 // A held transfer belongs to its library, active source, ordered selection, view context,
 // clipboard contents and chosen groups. Hash the existing values, not a fabricated UI epoch.
-fn settings_transfer_owner(app: &LightcraftApp) -> egui::Id {
+fn settings_transfer_owner(app: &SnipeLightApp) -> egui::Id {
     egui::Id::unique((
         "lc-bottom-settings-transfer",
         app.session.library_generation(),
@@ -199,7 +199,7 @@ fn settings_transfer_owner(app: &LightcraftApp) -> egui::Id {
     ))
 }
 
-fn settings_transfer_sdk(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, copy_r: Rect, gear_r: Rect, label: &str, can_copy: bool) {
+fn settings_transfer_sdk(app: &mut SnipeLightApp, ui: &mut egui::Ui, t: &Tokens, copy_r: Rect, gear_r: Rect, label: &str, can_copy: bool) {
     let real = !ui.is_sizing_pass() && !craft::ui::runtime::measure::active(ui.ctx());
     let enabled = ui.is_enabled();
     let has_clip = app.session.clipboard.is_some();
@@ -255,7 +255,7 @@ impl craft::ui::primitives::Glyph for SettingsGearGlyph {
     }
 }
 
-// Preserve LightCraft's flag drawings (outlined, or filled for a pick) inside the public SDK
+// Preserve SnipeLight's flag drawings (outlined, or filled for a pick) inside the public SDK
 // IconButton. This glyph has no sensing, event handling, component state or command binding.
 #[derive(craft::ui::contract::MemoProps)]
 struct FlagGlyph {
@@ -269,7 +269,7 @@ impl craft::ui::primitives::Glyph for FlagGlyph {
 }
 
 /// The right-hand group (zoom, view toggles or thumbnail size); returns its left edge.
-fn right_side(app: &mut LightcraftApp, ui: &mut egui::Ui, full: Rect, compact_zoom: bool) -> f32 {
+fn right_side(app: &mut SnipeLightApp, ui: &mut egui::Ui, full: Rect, compact_zoom: bool) -> f32 {
     let mut child = ui.new_child(
         egui::UiBuilder::new()
             .max_rect(Rect::from_min_max(pos2((full.right() - 360.0).max(full.left()), full.top()), full.right_bottom()))
@@ -429,9 +429,9 @@ fn sort_choice(ui: &mut egui::Ui, id: &str, label: &str, checked: bool, enabled:
 
 /// The rows of the Sort menu: what to sort by, direction and date groups. The row that ran is
 /// left in `pick` for the caller to dispatch once the menu is drawn.
-fn sort_rows(app: &LightcraftApp, ui: &mut egui::Ui, enabled: bool, pick: &mut Option<(&'static str, serde_json::Value)>) {
-    use lightcraft_catalog::GroupBy;
-    use lightcraft_catalog::SortKey::*;
+fn sort_rows(app: &SnipeLightApp, ui: &mut egui::Ui, enabled: bool, pick: &mut Option<(&'static str, serde_json::Value)>) {
+    use snipelight_catalog::GroupBy;
+    use snipelight_catalog::SortKey::*;
     let cur = app.session.sort;
     MenuItem::heading(crate::i18n::tr("Sort by")).show(ui);
     for (label, key, k) in [
@@ -487,7 +487,7 @@ fn sort_rows(app: &LightcraftApp, ui: &mut egui::Ui, enabled: bool, pick: &mut O
 }
 
 /// The Sort menu hanging from the Sort button `opener`.
-fn sort_menu(app: &mut LightcraftApp, ui: &mut egui::Ui, opener: &egui::Response, enabled: bool) {
+fn sort_menu(app: &mut SnipeLightApp, ui: &mut egui::Ui, opener: &egui::Response, enabled: bool) {
     // A measuring or sizing run shows no layer: its rows would claim the menu's ids a second time in the pass.
     if measuring(ui) {
         return;
@@ -503,7 +503,7 @@ fn sort_menu(app: &mut LightcraftApp, ui: &mut egui::Ui, opener: &egui::Response
 
 /// The compact bar's View menu hanging from the view button `opener`: the view modes, then Sort and
 /// (when it is not on the bar) Click zoom as submenus.
-fn view_menu(app: &mut LightcraftApp, ui: &mut egui::Ui, opener: &egui::Response, compact_zoom: bool, enabled: bool) {
+fn view_menu(app: &mut SnipeLightApp, ui: &mut egui::Ui, opener: &egui::Response, compact_zoom: bool, enabled: bool) {
     if measuring(ui) {
         return;
     }
@@ -561,12 +561,12 @@ mod visual_regressions {
                 ViewMode::People,
             ] {
                 for scale in [1.0, 1.5, 2.0] {
-                    let mut app = LightcraftApp::new(lightcraft_engine::Session::new(), Default::default());
+                    let mut app = SnipeLightApp::new(snipelight_engine::Session::new(), Default::default());
                     app.ui.view = view;
                     let mut ready = false;
                     let mut harness =
                         egui_kittest::Harness::builder().with_size(vec2(width, 100.0)).with_pixels_per_point(scale).wgpu().build_ui_state(
-                            move |ui, app: &mut LightcraftApp| {
+                            move |ui, app: &mut SnipeLightApp| {
                                 if !ready {
                                     crate::theme::install_fonts(ui.ctx());
                                     crate::theme::apply(ui.ctx());
@@ -580,7 +580,7 @@ mod visual_regressions {
                         );
                     harness.input_mut().max_texture_side = Some(8192);
                     harness.run_steps(4);
-                    let stem = format!("lightcraft-bottom-{view:?}-{width}-{scale}x");
+                    let stem = format!("snipelight-bottom-{view:?}-{width}-{scale}x");
                     harness.render().unwrap().save(directory.join(format!("{stem}.png"))).unwrap();
                     let panel_id = harness.ctx.viewport_id().root_ui_id().with("bottom_bar");
                     let panel = egui::containers::panel::PanelState::load(&harness.ctx, panel_id).unwrap().outer_rect;
@@ -619,7 +619,7 @@ mod visual_regressions {
                     let ctx = egui::Context::default();
                     crate::theme::install_fonts(&ctx);
                     crate::theme::apply(&ctx);
-                    let mut app = LightcraftApp::new(lightcraft_engine::Session::new(), Default::default());
+                    let mut app = SnipeLightApp::new(snipelight_engine::Session::new(), Default::default());
                     app.ui.view = view;
                     let mut output = ctx.run_ui(scaled_input(vec2(width, 100.0), scale), |ui| show(&mut app, ui));
                     output.textures_delta.clear();
@@ -642,10 +642,10 @@ mod visual_regressions {
         use egui_kittest::kittest::Queryable;
 
         for scale in [1.0, 1.5, 2.0] {
-            let app = LightcraftApp::new(lightcraft_engine::Session::new(), Default::default());
+            let app = SnipeLightApp::new(snipelight_engine::Session::new(), Default::default());
             let mut ready = false;
             let mut harness = egui_kittest::Harness::builder().with_size(vec2(280.0, 640.0)).with_pixels_per_point(scale).build_ui_state(
-                move |ui, app: &mut LightcraftApp| {
+                move |ui, app: &mut SnipeLightApp| {
                     if !ready {
                         crate::theme::install_fonts(ui.ctx());
                         crate::theme::apply(ui.ctx());
@@ -716,7 +716,7 @@ mod tests {
     fn rating_and_flag_buttons_keep_padding_inside_the_pill() {
         for scale in [1.0, 2.0] {
             for room in [240.0, 500.0] {
-                let mut app = LightcraftApp::new(lightcraft_engine::Session::new(), Services::default());
+                let mut app = SnipeLightApp::new(snipelight_engine::Session::new(), Services::default());
                 let mut view = HeadlessView::new();
                 for frame in 0..3 {
                     let raw = HeadlessView::raw_input(vec2(700.0, 40.0), scale, frame as f64 / 60.0, vec![]);

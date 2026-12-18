@@ -4,7 +4,7 @@ use craft::ui::contract::{Bind, Props as _, Show as _};
 
 use super::general::{cameras, preset_combo};
 use super::widgets::{button_width, check, choices, field, heading, hint, path_label, row};
-use super::{LightcraftApp, RichText, Tokens, json};
+use super::{SnipeLightApp, RichText, Tokens, json};
 
 fn auto_import_measuring(ui: &egui::Ui) -> bool {
     ui.is_sizing_pass() || craft::ui::runtime::measure::active(ui.ctx())
@@ -31,10 +31,10 @@ fn auto_import_copy(ui: &mut egui::Ui, value: bool) -> Option<bool> {
     shown.events.committed().copied().filter(|next| ui.is_enabled() && *next != value)
 }
 
-/// The choices of a camera's default, the same for every camera: the raw default (`raw_default`), LightCraft's
+/// The choices of a camera's default, the same for every camera: the raw default (`raw_default`), SnipeLight's
 /// (`None`), then the presets under their group headings. Kept until the presets or the language change, since a
 /// library can hold thousands of presets.
-fn camera_entries(app: &LightcraftApp, ui: &egui::Ui, raw_default: &str) -> std::sync::Arc<Vec<craft::ui::contract::Entry<Option<String>>>> {
+fn camera_entries(app: &SnipeLightApp, ui: &egui::Ui, raw_default: &str) -> std::sync::Arc<Vec<craft::ui::contract::Entry<Option<String>>>> {
     use craft::ui::contract::Entry;
     use std::sync::Arc;
     type Cached = (u64, crate::i18n::Locale, Arc<Vec<Entry<Option<String>>>>);
@@ -47,7 +47,7 @@ fn camera_entries(app: &LightcraftApp, ui: &egui::Ui, raw_default: &str) -> std:
     }
     let mut entries = vec![
         Entry::new(Some(raw_default.to_owned()), crate::i18n::tr("Same as raw default").to_owned()),
-        Entry::new(None, crate::i18n::tr("LightCraft Default").to_owned()),
+        Entry::new(None, crate::i18n::tr("SnipeLight Default").to_owned()),
     ];
     let mut group = None;
     for preset in app.session.presets.iter() {
@@ -62,12 +62,12 @@ fn camera_entries(app: &LightcraftApp, ui: &egui::Ui, raw_default: &str) -> std:
     entries
 }
 
-pub(super) fn import_tab(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
+pub(super) fn import_tab(app: &mut SnipeLightApp, ui: &mut egui::Ui, t: &Tokens) {
     let d = app.session.import_defaults.clone();
     heading(ui, t, "Raw defaults");
     hint(ui, t, crate::i18n::tr("Settings new raw photos start from. Changing them doesn't touch photos already in the library."));
     row(ui, t, crate::i18n::tr("Raw photos"), |ui| {
-        if let Some(v) = preset_combo(app, ui, "settingsRawPreset", crate::i18n::tr("Raw default"), d.raw_preset.as_deref(), "LightCraft Default") {
+        if let Some(v) = preset_combo(app, ui, "settingsRawPreset", crate::i18n::tr("Raw default"), d.raw_preset.as_deref(), "SnipeLight Default") {
             let _ = app.run("library.preferences", json!({"import": {"rawPreset": v}}));
         }
     });
@@ -86,13 +86,13 @@ pub(super) fn import_tab(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens)
             for (i, cam) in cams.iter().enumerate() {
                 let entry = d.cameras.iter().find(|c| c.camera.eq_ignore_ascii_case(cam));
                 row(ui, t, cam, |ui| {
-                    // "Raw default" = no entry; otherwise the entry's preset (None = LightCraft Default)
+                    // "Raw default" = no entry; otherwise the entry's preset (None = SnipeLight Default)
                     const RAW_DEFAULT: &str = "\u{1}raw";
                     let current = match entry {
                         None => Some(RAW_DEFAULT),
                         Some(e) => e.preset.as_deref(),
                     };
-                    // The camera's own default is the raw default (no entry), LightCraft's, or a preset; a preset that
+                    // The camera's own default is the raw default (no entry), SnipeLight's, or a preset; a preset that
                     // has gone keeps its id as the caption until another is chosen.
                     let missing = current.filter(|pid| *pid != RAW_DEFAULT && !app.session.presets.iter().any(|p| p.id == *pid));
                     let entries = camera_entries(app, ui, RAW_DEFAULT);
@@ -172,7 +172,7 @@ pub(super) fn import_tab(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens)
         let _ = app.run("library.xmpPreferences", json!({"autoWrite": xmp.auto_write}));
     }
     row(ui, t, crate::i18n::tr("Sidecar names"), |ui| {
-        use lightcraft_engine::sidecar::SidecarNaming as N;
+        use snipelight_engine::sidecar::SidecarNaming as N;
         let mut n = xmp.naming;
         if choices(ui, "settingsXmpNaming", &[(N::Stem, "IMG_1.xmp"), (N::Full, "IMG_1.CR3.xmp")], &mut n) {
             let naming = if n == N::Full { "full" } else { "stem" };
@@ -181,7 +181,7 @@ pub(super) fn import_tab(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens)
     });
     row(ui, t, crate::i18n::tr("Face regions in files are drawn on"), |ui| {
         use craft::ui::contract::Entry;
-        use lightcraft_meta::RegionFrame as F;
+        use snipelight_meta::RegionFrame as F;
         let entries = [
             Entry::new(F::Detect, crate::i18n::tr("Detect from the region size").to_owned()),
             Entry::new(F::Stored, crate::i18n::tr("The photo as stored, before it is turned").to_owned()),
@@ -271,7 +271,7 @@ pub(super) fn import_tab(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens)
         }
     }
     if app.session.library.is_none() {
-        hint(ui, t, crate::i18n::tr("In-memory session: these settings last until LightCraft quits."));
+        hint(ui, t, crate::i18n::tr("In-memory session: these settings last until SnipeLight quits."));
     }
 }
 

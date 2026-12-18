@@ -5,7 +5,7 @@ use super::dates::browse_all_photos;
 use super::rows::{
     MAX_DEPTH, MenuAt, Said, SideEvent, SideRow, SideSpec, entry, host_menu, rule, set_tree_open_with, side_list, tree_inside, tree_open,
 };
-use super::{KeywordNode, LightcraftApp, json};
+use super::{KeywordNode, SnipeLightApp, json};
 
 /// The widget id of a keyword's row: `keyword:<path>`.
 fn row_id(path: &str) -> String {
@@ -42,7 +42,7 @@ fn flatten(ui: &egui::Ui, nodes: &[KeywordNode], depth: usize, rows: &mut Vec<Si
 /// "Keywords": the library's keyword tree with photo counts (`a|b|c` keywords nest). A click
 /// filters the grid by the keyword (children included), the triangle opens a level, and the
 /// context menu renames, merges or deletes the keyword across the library.
-pub(super) fn keyword_rows(app: &mut LightcraftApp, ui: &mut egui::Ui, nodes: &[KeywordNode]) {
+pub(super) fn keyword_rows(app: &mut SnipeLightApp, ui: &mut egui::Ui, nodes: &[KeywordNode]) {
     let chosen = app.session.filter.keyword.clone();
     let mut rows = Vec::new();
     let mut paths = HashMap::new();
@@ -91,7 +91,7 @@ pub(super) fn keyword_rows(app: &mut LightcraftApp, ui: &mut egui::Ui, nodes: &[
 
 /// A keyword's context menu: give or take the keyword on the selected photos, and rename, merge or
 /// delete it across the library.
-fn keyword_menu(app: &mut LightcraftApp, ui: &mut egui::Ui, path: &str) {
+fn keyword_menu(app: &mut SnipeLightApp, ui: &mut egui::Ui, path: &str) {
     let has_sel = app.session.active().is_some();
     if entry("keyword", crate::i18n::tr("Add to Selected Photos")).enabled(has_sel).show(ui) {
         let _ = app.run("photo.setMeta", json!({"addKeywords": [path]}));
@@ -114,7 +114,7 @@ fn keyword_menu(app: &mut LightcraftApp, ui: &mut egui::Ui, path: &str) {
 /// A keyword row's hover text, on one line like the row's name (a path holding line breaks must not
 /// spill into a tall tooltip).
 fn keyword_tip(path: &str, has_children: bool) -> String {
-    let path = lightcraft_catalog::keywords::one_line(path);
+    let path = snipelight_catalog::keywords::one_line(path);
     if has_children { format!("{path} (includes the keywords below it)") } else { path.into_owned() }
 }
 

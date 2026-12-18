@@ -1,4 +1,4 @@
-use super::{LightcraftApp, PhotoId, Tokens, divider, header, json, padded, slider, text_button};
+use super::{SnipeLightApp, PhotoId, Tokens, divider, header, json, padded, slider, text_button};
 
 use craft::ui::choice::Checkbox;
 use craft::ui::contract::{Bind, Props as _, Show as _};
@@ -104,7 +104,7 @@ fn custom_aspect(ui: &mut egui::Ui, owner: PhotoId) -> Option<serde_json::Value>
         // Accept `3`, `2.5` and `3,5`; anything else (zero, negative, text, huge) is ignored.
         let num = |t: &str| t.trim().replace(',', ".").parse::<f64>().ok().filter(|v| v.is_finite() && *v > 0.0 && *v <= 1000.0);
         if let (Some(x), Some(y)) = (num(&w), num(&h))
-            && (1.0 / lightcraft_geom::MAX_RATIO..=lightcraft_geom::MAX_RATIO).contains(&(x / y))
+            && (1.0 / snipelight_geom::MAX_RATIO..=snipelight_geom::MAX_RATIO).contains(&(x / y))
         {
             return Some(json!({"aspect": [x, y]}));
         }
@@ -114,7 +114,7 @@ fn custom_aspect(ui: &mut egui::Ui, owner: PhotoId) -> Option<serde_json::Value>
 
 /// The actual preset/custom popup used by the Crop panel. All commands retain their active
 /// photo semantics; a menu belonging to an old/absent active photo cannot retarget another one.
-fn aspect_picker(app: &mut LightcraftApp, ui: &mut egui::Ui, owner: PhotoId, original: Option<f64>) {
+fn aspect_picker(app: &mut SnipeLightApp, ui: &mut egui::Ui, owner: PhotoId, original: Option<f64>) {
     use craft::ui::buttons::Button;
     use craft::ui::contract::ShowContainer as _;
     use craft::ui::contract::overlay::{Dismiss, Outside};
@@ -200,7 +200,7 @@ fn aspect_picker(app: &mut LightcraftApp, ui: &mut egui::Ui, owner: PhotoId, ori
 /// The Crop and Geometry panels for photo `id`: the aspect ratio and its lock, the angle, the
 /// Overlay dropdown (with Flip Overlay for Triangle and Spiral) and the Upright dropdown, where
 /// Guided starts drawing guides on the photo and any other mode stops it.
-pub(super) fn crop(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
+pub(super) fn crop(app: &mut SnipeLightApp, ui: &mut egui::Ui, id: PhotoId) {
     let d = app.session.develop_of(id).unwrap_or_default();
     header(ui, "Crop");
     padded(ui, |ui| {
@@ -251,7 +251,7 @@ pub(super) fn crop(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
             }
         });
     });
-    let ang = lightcraft_develop::controls::find("crop.angle").copied();
+    let ang = snipelight_develop::controls::find("crop.angle").copied();
     if let Some(spec) = ang {
         let out = slider(ui, &spec, d.crop.geometry.angle, true, Some("Straighten"));
         crate::panels::edit::apply_slider_out(app, &spec, out, |app, v| app.run("crop.straighten", json!({"angle": v})));
@@ -392,7 +392,7 @@ pub(super) fn crop(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
     divider(ui);
     header(ui, "Geometry");
     padded(ui, |ui| {
-        use lightcraft_develop::Upright;
+        use snipelight_develop::Upright;
         let modes = [
             (Upright::Off, "Off", "off"),
             (Upright::Auto, "Auto", "auto"),
@@ -407,10 +407,10 @@ pub(super) fn crop(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
             // Guided starts drawing guides on the photo; any other mode stops it
             app.ui.tool = if mode == Upright::Guided { "guidedUpright".into() } else { String::new() };
         }
-        let guided = d.geometry.upright == lightcraft_develop::Upright::Guided;
+        let guided = d.geometry.upright == snipelight_develop::Upright::Guided;
         ui.horizontal_wrapped(|ui| {
             if !guided
-                && d.geometry.upright != lightcraft_develop::Upright::Off
+                && d.geometry.upright != snipelight_develop::Upright::Off
                 && text_button(ui, "uprightUpdate", crate::i18n::tr("Update"), false).clicked()
             {
                 let mode = serde_json::to_value(d.geometry.upright).unwrap_or_default();
@@ -443,8 +443,8 @@ pub(super) fn crop(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
             let _ = app.run("develop.merge", json!({"settings": {"geometry": {"constrain_crop": c}}, "label": "Constrain Crop"}));
         }
     });
-    for spec in lightcraft_develop::controls::in_section(lightcraft_develop::Section::Geometry).filter(|c| c.id != "crop.angle") {
-        let v = lightcraft_develop::controls::get(&d, spec.id).unwrap_or(spec.default);
+    for spec in snipelight_develop::controls::in_section(snipelight_develop::Section::Geometry).filter(|c| c.id != "crop.angle") {
+        let v = snipelight_develop::controls::get(&d, spec.id).unwrap_or(spec.default);
         let out = slider(ui, spec, v, true, None);
         crate::panels::edit::apply_slider_out(app, spec, out, |app, v| app.run("develop.set", json!({"control": spec.id, "value": v})));
     }
@@ -453,7 +453,7 @@ pub(super) fn crop(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
 /// The Remove panel for photo `id`: the Mode dropdown, where None (shown while no brush is chosen)
 /// lets spots be selected and moved without painting new ones, Find Dust Spots, the brush settings
 /// (which edit the selected spot too) and the Tool Overlay choice.
-pub(super) fn remove(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
+pub(super) fn remove(app: &mut SnipeLightApp, ui: &mut egui::Ui, id: PhotoId) {
     let real = !ui.is_sizing_pass() && !craft::ui::runtime::measure::active(ui.ctx());
     let interactive = real && ui.is_enabled() && app.session.active() == Some(id);
     let gesture_key = egui::Id::unique("remove-brush-interaction-owner");
@@ -531,27 +531,27 @@ pub(super) fn remove(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
         }
         divider(ui);
         let mode = match sp.mode {
-            lightcraft_develop::SpotMode::Heal => "Heal",
-            lightcraft_develop::SpotMode::Clone => "Clone",
-            lightcraft_develop::SpotMode::Remove => "Remove",
-            lightcraft_develop::SpotMode::Fill => "Content-Aware",
+            snipelight_develop::SpotMode::Heal => "Heal",
+            snipelight_develop::SpotMode::Clone => "Clone",
+            snipelight_develop::SpotMode::Remove => "Remove",
+            snipelight_develop::SpotMode::Fill => "Content-Aware",
         };
         crate::panels::edit::sub_title(ui, &crate::i18n::tr_format!("{mode} spot {} of {}", i + 1, d.spots.len(), mode = crate::i18n::tr(mode)));
     }
-    let plain = |id: &'static str, label: &'static str, min: f64, max: f64, default: f64| lightcraft_develop::ControlSpec {
+    let plain = |id: &'static str, label: &'static str, min: f64, max: f64, default: f64| snipelight_develop::ControlSpec {
         id,
         label,
-        section: lightcraft_develop::Section::Detail,
+        section: snipelight_develop::Section::Detail,
         min,
         max,
         default,
         step: 1.0,
         decimals: 0,
-        track: lightcraft_develop::Track::Plain,
+        track: snipelight_develop::Track::Plain,
     };
     // Local model mapping only: the SDK owns editing/gestures and the existing
     // apply_slider_out adapter owns engine begin/update/end and Undo grouping.
-    let field = |ui: &mut egui::Ui, spec: &lightcraft_develop::ControlSpec, value: f64, enabled: bool| {
+    let field = |ui: &mut egui::Ui, spec: &snipelight_develop::ControlSpec, value: f64, enabled: bool| {
         // a draft or gesture belongs to the photo and spot it began on
         let out = crate::widgets::slider_salted(ui, spec, value, interactive && enabled, None, egui::Id::unique(("remove-field", id, selected)));
         (out, out.cancelled)
@@ -636,7 +636,7 @@ pub(super) fn remove(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
 
 /// Tool Overlay: when the spot and mask pins show on the photo (Auto / Always / Selected / Never;
 /// Shift+H steps through them). Remove and Masking panels.
-pub(crate) fn tool_overlay_options(app: &mut LightcraftApp, ui: &mut egui::Ui) {
+pub(crate) fn tool_overlay_options(app: &mut SnipeLightApp, ui: &mut egui::Ui) {
     use crate::state::{RightPanel, ToolOverlay};
     use craft::ui::buttons::Button;
     use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _, Trigger};
@@ -733,7 +733,7 @@ struct RedEyeGesture {
     owner: RedEyeOwner,
     control: String,
     label: String,
-    original: std::sync::Arc<lightcraft_develop::DevelopSettings>,
+    original: std::sync::Arc<snipelight_develop::DevelopSettings>,
 }
 
 /// The key of the gesture the real pass recorded.
@@ -747,7 +747,7 @@ fn red_eye_previous_key() -> egui::Id {
 }
 
 /// Whether `gesture` is the interaction this adapter began.
-fn red_eye_owns(app: &LightcraftApp, gesture: &RedEyeGesture) -> bool {
+fn red_eye_owns(app: &SnipeLightApp, gesture: &RedEyeGesture) -> bool {
     app.ui.dragging_control.as_deref() == Some(gesture.control.as_str())
         && app.session.interaction.as_ref().is_some_and(|interaction| {
             interaction.photo == gesture.owner.0
@@ -757,7 +757,7 @@ fn red_eye_owns(app: &LightcraftApp, gesture: &RedEyeGesture) -> bool {
 }
 
 /// The eye whose values the numeric sliders show, as the owner an interaction on it is bound to.
-fn red_eye_target(app: &LightcraftApp, id: PhotoId, d: &lightcraft_develop::DevelopSettings) -> Option<RedEyeOwner> {
+fn red_eye_target(app: &SnipeLightApp, id: PhotoId, d: &snipelight_develop::DevelopSettings) -> Option<RedEyeOwner> {
     let selected = app.ui.eye.min(d.red_eye.len().saturating_sub(1));
     d.red_eye
         .get(selected)
@@ -766,7 +766,7 @@ fn red_eye_target(app: &LightcraftApp, id: PhotoId, d: &lightcraft_develop::Deve
 
 /// Cancels the gesture `spec`'s slider began when it cancelled the drag: only the exact engine
 /// interaction this adapter began, and only for the eye the gesture belongs to.
-fn red_eye_cancel(app: &mut LightcraftApp, ui: &mut egui::Ui, spec: &lightcraft_develop::ControlSpec, selected: Option<RedEyeOwner>) {
+fn red_eye_cancel(app: &mut SnipeLightApp, ui: &mut egui::Ui, spec: &snipelight_develop::ControlSpec, selected: Option<RedEyeOwner>) {
     if let Some(gesture) = ui.data(|data| data.get_temp::<RedEyeGesture>(red_eye_gesture_key()))
         && gesture.control == spec.id
         && Some(gesture.owner) == selected
@@ -782,7 +782,7 @@ fn red_eye_cancel(app: &mut LightcraftApp, ui: &mut egui::Ui, spec: &lightcraft_
 /// The epoch of the numeric ownership, bumped whenever the eye, the interaction or this panel
 /// changes. A gesture that no longer belongs to the pass's owner is cancelled here, before the
 /// sliders draw.
-fn red_eye_epoch(app: &mut LightcraftApp, ui: &mut egui::Ui, selected: Option<RedEyeOwner>, real: bool, interactive: bool) -> u64 {
+fn red_eye_epoch(app: &mut SnipeLightApp, ui: &mut egui::Ui, selected: Option<RedEyeOwner>, real: bool, interactive: bool) -> u64 {
     let (gesture_key, previous_key) = (red_eye_gesture_key(), red_eye_previous_key());
     let gesture = ui.data(|data| data.get_temp::<RedEyeGesture>(gesture_key));
     let pass = ui.ctx().cumulative_pass_nr();
@@ -813,7 +813,7 @@ fn red_eye_epoch(app: &mut LightcraftApp, ui: &mut egui::Ui, selected: Option<Re
     epoch
 }
 
-pub(super) fn red_eye(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
+pub(super) fn red_eye(app: &mut SnipeLightApp, ui: &mut egui::Ui, id: PhotoId) {
     let d = app.session.develop_of(id).unwrap_or_default();
     // Numeric ownership belongs to the actual bound interaction. The earlier
     // mode/delete controls and commands only gain real-pass action eligibility.
@@ -857,7 +857,7 @@ pub(super) fn red_eye(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
     );
     // find(indexed id) returns a TEMPLATE spec: retain the old unindexed
     // sliderLabel:/slider:/sliderValue: aliases; only the command payload is indexed.
-    let field = |ui: &mut egui::Ui, spec: &lightcraft_develop::ControlSpec, value: f64| {
+    let field = |ui: &mut egui::Ui, spec: &snipelight_develop::ControlSpec, value: f64| {
         // the record key callers read the row's parts under
         let row = crate::widgets::SliderRow {
             spec,
@@ -872,8 +872,8 @@ pub(super) fn red_eye(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
     };
     for k in ["pupilSize", "darken"] {
         let cid = format!("redEye.{i}.{k}");
-        let Some(spec) = lightcraft_develop::controls::find(&cid) else { continue };
-        let v = lightcraft_develop::controls::get(&d, &cid).unwrap_or(spec.default);
+        let Some(spec) = snipelight_develop::controls::find(&cid) else { continue };
+        let v = snipelight_develop::controls::get(&d, &cid).unwrap_or(spec.default);
         let (out, cancelled) = field(ui, spec, v);
         if cancelled {
             red_eye_cancel(app, ui, spec, selected);
@@ -921,7 +921,7 @@ pub(super) fn red_eye(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
 }
 
 /// Upright that found nothing to correct says why, as a note over the photo.
-fn upright_note(app: &mut LightcraftApp, ctx: &egui::Context, result: Option<&serde_json::Value>) {
+fn upright_note(app: &mut SnipeLightApp, ctx: &egui::Context, result: Option<&serde_json::Value>) {
     if let Some(note) = result.and_then(|r| r.get("note")).and_then(serde_json::Value::as_str) {
         app.toast_for(ctx, note.to_string(), 8.0);
     }

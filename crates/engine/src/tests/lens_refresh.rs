@@ -4,8 +4,8 @@
 
 use std::sync::Arc;
 
-use lightcraft_catalog::{MediaKind, Op, Photo, PhotoId, Source};
-use lightcraft_develop::{EmbeddedLens, EmbeddedWarp, LensSource};
+use snipelight_catalog::{MediaKind, Op, Photo, PhotoId, Source};
+use snipelight_develop::{EmbeddedLens, EmbeddedWarp, LensSource};
 use serde_json::json;
 
 use crate::Session;
@@ -126,7 +126,7 @@ fn photos_get_their_profile_when_the_database_arrives() {
     for p in [raw(1, "50mm F1.8", false), raw(2, "50mm F1.8", true), raw(3, "300mm F4", false), raw(4, "", false)] {
         s.catalog.apply(Op::AddPhoto { photo: Box::new(p) }).unwrap();
     }
-    let db = lightcraft_lensdb::LensDb::parse(DB).unwrap();
+    let db = snipelight_lensdb::LensDb::parse(DB).unwrap();
     let listed = crate::cmd::lens_refresh::missing(&s.catalog, &db, None, false);
     assert_eq!(listed.iter().map(|m| m.id.0).collect::<Vec<_>>(), [1, 2], "only lenses the database knows");
     assert_eq!(crate::cmd::lens_refresh::missing(&s.catalog, &db, Some(&[PhotoId(2)]), false).len(), 1, "or only the photos asked for");
@@ -147,20 +147,20 @@ fn photos_get_their_profile_when_the_database_arrives() {
     assert_eq!(no_profile_reason(&p(1)), None);
     // a rendered image (a camera JPEG or HEIF) is never "no profile found for" its lens
     let mut jpeg = (*p(3)).clone();
-    (jpeg.kind, jpeg.format) = (lightcraft_catalog::MediaKind::Image, "JPG".into());
+    (jpeg.kind, jpeg.format) = (snipelight_catalog::MediaKind::Image, "JPG".into());
     assert_eq!(no_profile_reason(&jpeg), Some(NoProfile::RenderedImage));
     jpeg.format = "HIF".into();
     assert_eq!(no_profile_reason(&jpeg), Some(NoProfile::RenderedImage));
     // a raw whose kind was never probed (`Image`, the default: an offline SRW from a Lightroom catalog) is not
     let mut unprobed = (*p(3)).clone();
-    (unprobed.kind, unprobed.format) = (lightcraft_catalog::MediaKind::Image, "SRW".into());
+    (unprobed.kind, unprobed.format) = (snipelight_catalog::MediaKind::Image, "SRW".into());
     assert_eq!(no_profile_reason(&unprobed), Some(NoProfile::NotFound("300mm F4".into())));
     // a raw shown from its embedded preview, and a video, have reasons of their own
     let mut preview_only = (*p(3)).clone();
     preview_only.preview_only = Some("a coding not decoded yet".into());
     assert_eq!(no_profile_reason(&preview_only), Some(NoProfile::PreviewOnly));
     let mut video = (*p(3)).clone();
-    video.kind = lightcraft_catalog::MediaKind::Video;
+    video.kind = snipelight_catalog::MediaKind::Video;
     assert_eq!(no_profile_reason(&video), Some(NoProfile::Video));
     // a result read from a file the photo no longer has (moved meanwhile) is dropped, for its virtual copies too
     let mut copy = raw(5, "300mm F4", false);
@@ -184,19 +184,19 @@ fn photos_get_their_profile_when_the_database_arrives() {
 /// Corrections (the photo asked for by id) and an agent's `all` still do.
 #[test]
 fn a_lookup_that_found_nothing_is_not_repeated_until_the_database_changes() {
-    use lightcraft_geom::Orientation;
+    use snipelight_geom::Orientation;
     let spec = [50.0, 50.0, 1.8, 1.8];
-    let name = lightcraft_meta::lens_spec_name(spec).unwrap();
+    let name = snipelight_meta::lens_spec_name(spec).unwrap();
     let mut s = Session::new();
     let mut copy = raw(2, &name, false);
     copy.copy_of = Some(PhotoId(1));
     for p in [raw(1, &name, false), copy] {
         s.catalog.apply(Op::AddPhoto { photo: Box::new(p) }).unwrap();
     }
-    let db = lightcraft_lensdb::LensDb::parse(DB).unwrap();
+    let db = snipelight_lensdb::LensDb::parse(DB).unwrap();
     // the two sides disagree about this photo
     assert!(crate::lens_profiles::profile_name(&db, "Testcam TC-1", &name).is_some(), "known by name: listed");
-    let file = lightcraft_meta::Metadata {
+    let file = snipelight_meta::Metadata {
         make: Some("Testcam".into()),
         model: Some("TC-1".into()),
         lens_spec: Some(spec),
@@ -207,7 +207,7 @@ fn a_lookup_that_found_nothing_is_not_repeated_until_the_database_changes() {
     let found = crate::lens_profiles::lookup(&db, &file, 600.0, 400.0, Orientation::Normal);
     assert!(found.is_none(), "the file's lookup finds no profile named \"50mm f/1.8\"");
     let ids = |v: &[crate::cmd::lens_refresh::Missing]| v.iter().map(|m| m.id.0).collect::<Vec<_>>();
-    let missing = |s: &Session, db: &lightcraft_lensdb::LensDb, only: Option<&[PhotoId]>, again: bool| {
+    let missing = |s: &Session, db: &snipelight_lensdb::LensDb, only: Option<&[PhotoId]>, again: bool| {
         crate::cmd::lens_refresh::missing(&s.catalog, db, only, again)
     };
     // the first lookup reads it, and finds nothing
@@ -217,7 +217,7 @@ fn a_lookup_that_found_nothing_is_not_repeated_until_the_database_changes() {
     assert!(crate::cmd::lens_refresh::apply(&mut s, results).unwrap().is_empty());
     assert!(s.undo.is_empty(), "bookkeeping, not an undo step");
     // the next start, same database (read again from the same files): not read again
-    let same = lightcraft_lensdb::LensDb::parse(DB).unwrap();
+    let same = snipelight_lensdb::LensDb::parse(DB).unwrap();
     assert!(missing(&s, &same, None, false).is_empty(), "a completed lookup is not repeated");
     // asked for by id (Enable Lens Corrections ticked, on it or its virtual copy), or every photo (`all`): read again
     assert_eq!(ids(&missing(&s, &same, Some(&[PhotoId(1)]), false)), [1]);
@@ -225,7 +225,7 @@ fn a_lookup_that_found_nothing_is_not_repeated_until_the_database_changes() {
     assert_eq!(ids(&missing(&s, &same, None, true)), [1]);
     // a replaced database (a recalibrated profile, or the alias that names the specification): listed once more
     let aliased = DB.replace("<model>Testcam 50mm f/1.8</model>", "<model>Testcam 50mm f/1.8</model><model>50mm f/1.8</model>");
-    let replaced = lightcraft_lensdb::LensDb::parse(&aliased).unwrap();
+    let replaced = snipelight_lensdb::LensDb::parse(&aliased).unwrap();
     let listed = missing(&s, &replaced, None, false);
     assert_eq!(ids(&listed), [1], "the new database may give a profile");
     let found = crate::lens_profiles::lookup(&replaced, &file, 600.0, 400.0, Orientation::Normal);
@@ -438,7 +438,7 @@ fn a_sweep_does_not_stamp_a_copy_relinked_to_another_file() {
     for p in [raw(1, "50mm F1.8", false), copy] {
         s.catalog.apply(Op::AddPhoto { photo: Box::new(p) }).unwrap();
     }
-    let db = lightcraft_lensdb::LensDb::parse(DB).unwrap();
+    let db = snipelight_lensdb::LensDb::parse(DB).unwrap();
     let listed = crate::cmd::lens_refresh::missing(&s.catalog, &db, None, false);
     assert_eq!(listed.len(), 1);
     let results = listed.into_iter().map(|m| (m, Ok(crate::media::ProbeInfo::default()))).collect();
@@ -590,7 +590,7 @@ fn find_missing_drops_the_stamp_of_a_file_it_could_not_confirm() {
         let mut p = raw(id, "50mm F1.8", false);
         p.source = Source::File { path: dir.join("gone").join(name).to_string_lossy().into_owned() };
         p.file_size = bytes.len() as u64;
-        p.content_hash = hash.then(|| lightcraft_preview::hash_bytes(bytes).to_string());
+        p.content_hash = hash.then(|| snipelight_preview::hash_bytes(bytes).to_string());
         p
     };
     for p in [gone(1, "a.cr3", a, true), gone(2, "b.cr3", b, false)] {
@@ -617,8 +617,8 @@ fn temp_dir(tag: &str) -> std::path::PathBuf {
 fn write_png(path: &std::path::Path, seed: u8) {
     let (w, h) = (48usize, 32usize);
     let data: Vec<[u8; 4]> = (0..w * h).map(|i| [(i % w * 5) as u8, (i / w * 7) as u8, seed, 255]).collect();
-    let img = lightcraft_raster::Rgba8 { width: w, height: h, data };
-    let bytes = lightcraft_codecs::encode_png(&lightcraft_codecs::EncodeImage::rgba8(&img), &lightcraft_codecs::EncodeMeta::default()).unwrap();
+    let img = snipelight_raster::Rgba8 { width: w, height: h, data };
+    let bytes = snipelight_codecs::encode_png(&snipelight_codecs::EncodeImage::rgba8(&img), &snipelight_codecs::EncodeMeta::default()).unwrap();
     std::fs::write(path, bytes).unwrap();
 }
 
@@ -667,7 +667,7 @@ fn a_sweep_searches_each_camera_and_lens_pair_once() {
         copy.copy_of = Some(PhotoId(i + 1));
         s.catalog.apply(Op::AddPhoto { photo: Box::new(copy) }).unwrap();
     }
-    let db = lightcraft_lensdb::LensDb::parse(DB).unwrap();
+    let db = snipelight_lensdb::LensDb::parse(DB).unwrap();
     let mut searches: std::collections::HashMap<(String, String), usize> = std::collections::HashMap::new();
     let listed = crate::cmd::lens_refresh::missing_with(&s.catalog, None, false, &crate::lens_profiles::stamp(&db), |camera, lens| {
         *searches.entry((camera.to_string(), lens.to_string())).or_default() += 1;
@@ -733,7 +733,7 @@ fn a_replaced_database_looks_up_database_profiles_and_unnamed_photos_again() {
     ] {
         s.catalog.apply(Op::AddPhoto { photo: Box::new(p) }).unwrap();
     }
-    let db = lightcraft_lensdb::LensDb::parse(DB).unwrap();
+    let db = snipelight_lensdb::LensDb::parse(DB).unwrap();
     let ids = |v: Vec<crate::cmd::lens_refresh::Missing>| v.iter().map(|m| m.id.0).collect::<Vec<_>>();
     assert!(crate::cmd::lens_refresh::missing(&s.catalog, &db, None, false).is_empty(), "an ordinary start reads none of them");
     let listed = crate::cmd::lens_refresh::missing(&s.catalog, &db, None, true);
@@ -765,16 +765,16 @@ fn a_replaced_database_looks_up_database_profiles_and_unnamed_photos_again() {
 #[test]
 fn a_decode_never_overrides_the_photos_database_profile() {
     use crate::media::DecodedSource;
-    let img = Arc::new(lightcraft_raster::Rgb32f::new(4, 4));
-    let decoded = |l: EmbeddedLens| DecodedSource::new(img.clone(), Some(lightcraft_pipeline::SourceInfo { lens: Some(l), ..Default::default() }));
-    let header = |l: Option<EmbeddedLens>| lightcraft_pipeline::SourceInfo { lens: l, ..Default::default() };
+    let img = Arc::new(snipelight_raster::Rgb32f::new(4, 4));
+    let decoded = |l: EmbeddedLens| DecodedSource::new(img.clone(), Some(snipelight_pipeline::SourceInfo { lens: Some(l), ..Default::default() }));
+    let header = |l: Option<EmbeddedLens>| snipelight_pipeline::SourceInfo { lens: l, ..Default::default() };
     assert_eq!(decoded(lens(-0.05)).info_or(header(Some(lens(-0.01)))).lens, Some(lens(-0.01)), "the catalog's profile");
     assert_eq!(decoded(lens(-0.05)).info_or(header(None)).lens, None, "none until the photo is given one");
     let file_lens = EmbeddedLens { source: LensSource::File, ..lens(-0.04) };
     assert_eq!(decoded(file_lens).info_or(header(None)).lens, Some(file_lens), "the file's own correction");
     // the original was replaced by one without a correction: the decode finds none, and the catalog's old file
     // correction isn't put back
-    let none = DecodedSource::new(img.clone(), Some(lightcraft_pipeline::SourceInfo { lens: None, ..Default::default() }));
+    let none = DecodedSource::new(img.clone(), Some(snipelight_pipeline::SourceInfo { lens: None, ..Default::default() }));
     assert_eq!(none.info_or(header(Some(file_lens))).lens, None, "no file correction the file no longer has");
     assert_eq!(none.info_or(header(Some(lens(-0.01)))).lens, Some(lens(-0.01)), "the database profile stays");
 }
@@ -819,7 +819,7 @@ fn a_new_database_profile_changes_the_render_and_cache_keys() {
 fn the_downloaded_database_is_selected_and_read_only_when_whole() {
     use crate::{lens_profiles, lensfun_download};
     if std::env::var_os(lens_profiles::ENV).is_some_and(|v| !v.is_empty()) {
-        lightcraft_testkit::skip!(Input, "LIGHTCRAFT_LENSFUN_DIR names the folder in use");
+        snipelight_testkit::skip!(Input, "SNIPELIGHT_LENSFUN_DIR names the folder in use");
         return;
     }
     let unique = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos());
@@ -853,7 +853,7 @@ fn a_sweep_result_read_before_a_reload_changed_the_lookup_inputs_stamps_nothing(
     for p in [raw(1, "50mm F1.8", false), copy] {
         s.catalog.apply(Op::AddPhoto { photo: Box::new(p) }).unwrap();
     }
-    let db = lightcraft_lensdb::LensDb::parse(DB).unwrap();
+    let db = snipelight_lensdb::LensDb::parse(DB).unwrap();
     let listed = crate::cmd::lens_refresh::missing(&s.catalog, &db, None, false);
     assert_eq!(listed.len(), 1);
     // the sweep is reading; meanwhile a reload of the copy finds the shared file changed

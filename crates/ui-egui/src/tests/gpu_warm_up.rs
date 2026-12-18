@@ -8,21 +8,21 @@
 use std::sync::mpsc;
 use std::time::Duration;
 
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn dropping_the_app_waits_for_a_warm_up_that_is_in_flight() {
     // In flight from here until `hold` is dropped (test support in the gpu crate, on the gate the
     // real warm-up enters)
-    let hold = lightcraft_engine::gpu::hold_warm_up_for_test().expect("the warm-up gate is open in a test");
-    assert!(!lightcraft_engine::gpu::wait_warm_up(Duration::ZERO), "the substitute warm-up is in flight");
+    let hold = snipelight_engine::gpu::hold_warm_up_for_test().expect("the warm-up gate is open in a test");
+    assert!(!snipelight_engine::gpu::wait_warm_up(Duration::ZERO), "the substitute warm-up is in flight");
     let (tx, rx) = mpsc::channel::<&'static str>();
     let dropping = std::thread::spawn(move || {
-        // Built here, not moved in: `LightcraftApp` is not `Send` (its host-service callbacks are
+        // Built here, not moved in: `SnipeLightApp` is not `Send` (its host-service callbacks are
         // not), and this test does not need it to be. An app that never ran a frame has nothing of
         // its own pending, so the only thing that can hold up its drop is the warm-up wait.
-        let app = LightcraftApp::new(lightcraft_engine::Session::new(), Services { png: None, ..Default::default() });
+        let app = SnipeLightApp::new(snipelight_engine::Session::new(), Services { png: None, ..Default::default() });
         tx.send("dropping").unwrap();
         drop(app);
         tx.send("dropped").unwrap();

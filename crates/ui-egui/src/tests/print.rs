@@ -9,12 +9,12 @@ use serde_json::{Value, json};
 use crate::headless::Headless;
 use crate::state::Dialog;
 use crate::tests_fixtures::SyntheticLibrary;
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 const T: Duration = Duration::from_secs(30);
 
 fn demo(services: Services) -> Headless {
-    let app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), services);
+    let app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), services);
     let mut h = Headless::new(app, [1400.0, 900.0], 1.0);
     h.settle(T);
     h
@@ -89,7 +89,7 @@ fn scale(h: &Headless) -> f32 {
     rect(h, "print:page").width() / h.app.session.print.layout.page_size().unwrap().0 as f32
 }
 
-fn cell_rect(h: &Headless, id: u32) -> lightcraft_engine::print::layout::Rect {
+fn cell_rect(h: &Headless, id: u32) -> snipelight_engine::print::layout::Rect {
     h.app.session.print.layout.cell(id).unwrap().rect
 }
 
@@ -108,19 +108,19 @@ fn style_buttons_and_checkboxes_run_print_set() {
     let mut h = demo(Services::default());
     open_print(&mut h);
     click(&mut h, "button:printStyle-1");
-    assert_eq!(h.app.session.print.layout.style, lightcraft_engine::print::layout::Style::ContactSheet);
+    assert_eq!(h.app.session.print.layout.style, snipelight_engine::print::layout::Style::ContactSheet);
     assert!(has(&h, "drag:printColumns") && has(&h, "print:gridcell:0"));
     click(&mut h, "check:printZoomFill");
     click(&mut h, "check:printStroke");
     assert!(h.app.session.print.image.zoom_to_fill && h.app.session.print.image.stroke_enabled);
     reveal(&mut h, "button:printOrientation-1");
     click(&mut h, "button:printOrientation-1");
-    assert_eq!(h.app.session.print.layout.page.orientation, lightcraft_engine::print::layout::Orientation::Landscape);
+    assert_eq!(h.app.session.print.layout.page.orientation, snipelight_engine::print::layout::Orientation::Landscape);
     let p = rect(&h, "print:page");
     assert!(p.width() > p.height(), "the page is drawn landscape");
     reveal(&mut h, "button:printUnits-2");
     click(&mut h, "button:printUnits-2");
-    assert_eq!(h.app.session.print.guides.units, lightcraft_engine::print::layout::Unit::Millimeters);
+    assert_eq!(h.app.session.print.guides.units, snipelight_engine::print::layout::Unit::Millimeters);
     reveal(&mut h, "check:printShowGrid");
     click(&mut h, "check:printShowGrid");
     assert!(h.app.session.print.guides.show_page_grid);
@@ -177,7 +177,7 @@ fn dragging_a_cell_snaps_to_its_neighbour_when_snap_is_on() {
     click(&mut h, "button:printAddCell-0");
     click(&mut h, "button:printAddCell-0");
     let ids: Vec<u32> = h.app.session.print.layout.cells.iter().map(|c| c.id).collect();
-    assert_eq!(h.app.session.print.guides.snap, lightcraft_engine::print::layout::Snap::Cells);
+    assert_eq!(h.app.session.print.guides.snap, snipelight_engine::print::layout::Snap::Cells);
     let a = cell_rect(&h, ids[0]);
     // park the second cell away from the first, then drag it back to 0.06 in from the first's right edge
     cmd(&mut h, "print.cell.move", json!({"id": ids[1], "x": a.right() + 0.8, "y": a.y}));
@@ -243,7 +243,7 @@ fn templates_save_apply_and_delete_from_the_dialog() {
 
 #[test]
 fn templates_export_and_import_from_the_dialog() {
-    let dir = std::env::temp_dir().join(format!("lightcraft-ui-print-templates-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("snipelight-ui-print-templates-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("Sheet 5x6.lcprint").to_string_lossy().to_string();
     let suggested = Arc::new(Mutex::new(Vec::<String>::new()));
@@ -469,8 +469,8 @@ fn print_to_pdf_picks_a_file_and_runs_in_the_background() {
 
 #[test]
 fn printing_shows_a_row_in_the_activity_stack_and_stops() {
-    let mut app = LightcraftApp::new(
-        lightcraft_engine::Session::with_demo(),
+    let mut app = SnipeLightApp::new(
+        snipelight_engine::Session::with_demo(),
         Services { write_shared: Some(Arc::new(|_, _| panic!("a stopped print wrote a file"))), ..Default::default() },
     );
     app.session.execute("print.set", &json!({"layout": {"style": "contactSheet"}, "job": {"ppi": 300.0}})).unwrap();
@@ -489,9 +489,9 @@ fn printing_shows_a_row_in_the_activity_stack_and_stops() {
 
 #[test]
 fn the_print_menu_item_needs_a_photo_and_is_listed() {
-    let app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services::default());
+    let app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services::default());
     assert!(crate::menus::ui_enabled(&app, "dialog.print"));
-    let empty = LightcraftApp::new(lightcraft_engine::Session::new(), Services::default());
+    let empty = SnipeLightApp::new(snipelight_engine::Session::new(), Services::default());
     assert!(!crate::menus::ui_enabled(&empty, "dialog.print"));
 }
 
@@ -499,7 +499,7 @@ fn the_print_menu_item_needs_a_photo_and_is_listed() {
 fn the_print_dialog_fits_the_window_with_its_buttons_on_screen() {
     for size in [[1400.0, 900.0], [1100.0, 760.0]] {
         for style in ["singleImage", "customPackage"] {
-            let app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services::default());
+            let app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services::default());
             let mut h = Headless::new(app, size, 1.0);
             h.settle(T);
             cmd(&mut h, "print.set", json!({"layout": {"style": style}}));
@@ -519,11 +519,11 @@ fn the_print_dialog_fits_the_window_with_its_buttons_on_screen() {
 
 #[test]
 fn print_job_colour_controls_reach_the_job_and_the_pdf() {
-    use lightcraft_engine::print_color::{PrintIntent, PrintMedia, PrintProfile, PrintSharpen};
-    let dir = std::env::temp_dir().join(format!("lightcraft-print-ui-{}", std::process::id()));
+    use snipelight_engine::print_color::{PrintIntent, PrintMedia, PrintProfile, PrintSharpen};
+    let dir = std::env::temp_dir().join(format!("snipelight-print-ui-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let icc = dir.join("Baryta Paper.icc");
-    std::fs::write(&icc, lightcraft_codecs::icc::write_named(lightcraft_codecs::NamedSpace::AdobeRgb)).unwrap();
+    std::fs::write(&icc, snipelight_codecs::icc::write_named(snipelight_codecs::NamedSpace::AdobeRgb)).unwrap();
     let picked = icc.to_string_lossy().into_owned();
     let services = Services { png: None, pick_display_profile: Some(Box::new(move || vec![picked.clone()])), ..Default::default() };
     let mut h = demo(services);
@@ -571,7 +571,7 @@ fn print_job_colour_controls_reach_the_job_and_the_pdf() {
     // back to Managed by Printer
     click(&mut h, "combo:printProfile");
     click(&mut h, "item:printProfile-adobeRgb");
-    assert_eq!(job(&h).profile, PrintProfile::Managed { space: lightcraft_engine::print_color::ManagedSpace::AdobeRgb });
+    assert_eq!(job(&h).profile, PrintProfile::Managed { space: snipelight_engine::print_color::ManagedSpace::AdobeRgb });
 }
 
 #[test]
@@ -664,7 +664,7 @@ fn picture_package_and_custom_package_pages_can_print_cut_guide() {
 
 /// The mean brightness (0–765) of the photo as the print page paints it: the pixels inside the
 /// image the page draws from the photo's thumbnail.
-fn page_photo_brightness(h: &Headless, id: lightcraft_catalog::PhotoId) -> f32 {
+fn page_photo_brightness(h: &Headless, id: snipelight_catalog::PhotoId) -> f32 {
     let page = rect(h, "print:page");
     let tex = h.app.renderer.thumb(id).expect("the photo has a thumbnail").id();
     let shown = h

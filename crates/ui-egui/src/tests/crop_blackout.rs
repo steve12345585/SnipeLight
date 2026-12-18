@@ -14,7 +14,7 @@ use serde_json::json;
 use crate::headless::Headless;
 use crate::render::Slot;
 use crate::softpaint::CpuTexture;
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 const T: Duration = Duration::from_secs(20);
 const SETTLE: Duration = Duration::from_secs(120);
@@ -23,7 +23,7 @@ const SETTLE: Duration = Duration::from_secs(120);
 const NATIVE: egui::TextureId = egui::TextureId::User(7);
 
 fn crop_tool(lr: bool) -> Headless {
-    let app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() });
+    let app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services { png: None, ..Default::default() });
     let mut h = Headless::new(app, [1200.0, 800.0], 1.0);
     for (method, params) in [("ui.set", json!({"view": "detail"})), ("engine.execute", json!({"command": "panel.crop"}))] {
         let r = h.request(method, params, T);

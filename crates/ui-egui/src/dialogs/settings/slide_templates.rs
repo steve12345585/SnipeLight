@@ -16,10 +16,10 @@ use craft::ui::display::Divider;
 use craft::ui::menu::{Menu, MenuItem};
 use craft::ui::runtime::env::Label;
 use egui::{RichText, Sense, Stroke, vec2};
-use lightcraft_engine::slide_template::{PREVIOUS, SlideLook, Template};
+use snipelight_engine::slide_template::{PREVIOUS, SlideLook, Template};
 use serde_json::json;
 
-use crate::LightcraftApp;
+use crate::SnipeLightApp;
 use crate::panels::settings::{heading, hint};
 use crate::text_field::TextField;
 use crate::theme::Tokens;
@@ -88,7 +88,7 @@ fn is_current(look: &SlideLook, now: &SlideLook) -> bool {
 }
 
 /// Run a template command; tell the user how it went.
-fn act(app: &mut LightcraftApp, ctx: &egui::Context, cmd: &str, p: serde_json::Value, done: impl FnOnce(&serde_json::Value) -> String) {
+fn act(app: &mut SnipeLightApp, ctx: &egui::Context, cmd: &str, p: serde_json::Value, done: impl FnOnce(&serde_json::Value) -> String) {
     match app.run(cmd, p) {
         Ok(r) => {
             let mut msg = done(&r);
@@ -104,13 +104,13 @@ fn act(app: &mut LightcraftApp, ctx: &egui::Context, cmd: &str, p: serde_json::V
     }
 }
 
-fn apply(app: &mut LightcraftApp, ctx: &egui::Context, id: &str, name: &str) {
+fn apply(app: &mut SnipeLightApp, ctx: &egui::Context, id: &str, name: &str) {
     let name = name.to_string();
     act(app, ctx, "slideshow.templates.apply", json!({"id": id}), |_| crate::i18n::tr_format!("Applied {name}", name = name));
 }
 
 /// One template row (`template:{id}`): click applies, hover previews, right-click for its menu.
-fn template_row(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, tpl: &Template, current: bool, hovered: &mut Option<String>) {
+fn template_row(app: &mut SnipeLightApp, ui: &mut egui::Ui, t: &Tokens, tpl: &Template, current: bool, hovered: &mut Option<String>) {
     let ctx = ui.ctx().clone();
     let name = shown_name(tpl);
     if let Some(Pending::Rename(id, text)) = pending(&ctx).filter(|p| matches!(p, Pending::Rename(id, _) if *id == tpl.id)) {
@@ -123,7 +123,7 @@ fn template_row(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, tpl: &Te
 }
 
 /// The row of a template being renamed: its name in a text field.
-fn rename_row(app: &mut LightcraftApp, ui: &mut egui::Ui, ctx: &egui::Context, tpl: &Template, id: String, mut text: String) {
+fn rename_row(app: &mut SnipeLightApp, ui: &mut egui::Ui, ctx: &egui::Context, tpl: &Template, id: String, mut text: String) {
     let r = TextField::singleline("field:slideshowTemplateRename", &mut text)
         .width(ui.available_width().clamp(80.0, 260.0))
         .select_on_focus(true)
@@ -144,7 +144,7 @@ fn rename_row(app: &mut LightcraftApp, ui: &mut egui::Ui, ctx: &egui::Context, t
 }
 
 /// The row of a template whose delete waits to be confirmed.
-fn delete_row(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, ctx: &egui::Context, tpl: &Template, name: &str) {
+fn delete_row(app: &mut SnipeLightApp, ui: &mut egui::Ui, t: &Tokens, ctx: &egui::Context, tpl: &Template, name: &str) {
     ui.horizontal(|ui| {
         ui.label(RichText::new(crate::i18n::tr_format!("Delete “{name}”?", name = name)).color(t.caution));
         if crate::widgets::text_button(ui, "slideshowTemplateDeleteConfirm", "Delete", false).clicked() {
@@ -161,7 +161,7 @@ fn delete_row(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, ctx: &egui
 /// Space, with a menu that opens on a right-click or the menu key.
 #[allow(clippy::too_many_arguments)]
 fn plain_row(
-    app: &mut LightcraftApp,
+    app: &mut SnipeLightApp,
     ui: &mut egui::Ui,
     t: &Tokens,
     ctx: &egui::Context,
@@ -215,7 +215,7 @@ fn item(ui: &mut egui::Ui, id: &str, label: &str, enabled: bool) -> bool {
     enabled && ui.is_enabled() && shown.ran
 }
 
-fn menu(app: &mut LightcraftApp, ui: &mut egui::Ui, tpl: &Template, name: &str) {
+fn menu(app: &mut SnipeLightApp, ui: &mut egui::Ui, tpl: &Template, name: &str) {
     let ctx = ui.ctx().clone();
     if item(ui, "slideshowTemplateApply", "Apply", true) {
         apply(app, &ctx, &tpl.id, name);
@@ -231,7 +231,7 @@ fn menu(app: &mut LightcraftApp, ui: &mut egui::Ui, tpl: &Template, name: &str) 
         }
     }
     if tpl.id != PREVIOUS && item(ui, "slideshowTemplateExport", "Export…", app.services.save_slideshow_template.is_some()) {
-        let file = format!("{}.json", lightcraft_engine::slide_template::file_stem(&tpl.name).unwrap_or_else(|| "Slideshow Template".into()));
+        let file = format!("{}.json", snipelight_engine::slide_template::file_stem(&tpl.name).unwrap_or_else(|| "Slideshow Template".into()));
         if let Some(path) = app.services.save_slideshow_template.as_mut().and_then(|save| save(&file)) {
             act(app, &ctx, "slideshow.templates.export", json!({"id": tpl.id, "path": path}), |r| {
                 crate::i18n::tr_format!("Exported to {path}", path = r["path"].as_str().unwrap_or_default())
@@ -253,7 +253,7 @@ fn group(ui: &mut egui::Ui, t: &Tokens, text: &str) {
 }
 
 /// The Templates section.
-pub fn section(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
+pub fn section(app: &mut SnipeLightApp, ui: &mut egui::Ui, t: &Tokens) {
     let ctx = ui.ctx().clone();
     heading(ui, t, "Templates");
     let listing = app.session.slide_templates();

@@ -1,0 +1,42 @@
+[package]
+name = "snipelight-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "SnipeLight command-line tool: headless render, command listing and the MCP server"
+
+[[bin]]
+name = "snipelight-cli"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+snipelight-engine = { workspace = true }
+snipelight-denoise = { workspace = true }
+snipelight-sysmem = { workspace = true }
+snipelight-mcp = { workspace = true }
+snipelight-ui-egui = { workspace = true }
+snipelight-codecs = { workspace = true }
+snipelight-raster = { workspace = true }
+snipelight-merge = { workspace = true }
+serde_json = { workspace = true }
+dhat = { workspace = true, optional = true }
+
+[dev-dependencies]
+snipelight-testkit = { workspace = true }
+
+[features]
+default = ["denoise"]
+denoise = ["snipelight-engine/denoise"]
+rawnind-model = ["denoise", "snipelight-engine/rawnind-model"]
+# Heap profiling: `cargo run --release -p snipelight-cli --features dhat-heap -- snapshot …` counts
+# every allocation (live/peak bytes in `library.memory` / `ui.inspect`) and writes dhat-heap.json
+# (open it in DHAT's viewer: allocation sites by bytes at the peak). Slows allocation-heavy work.
+dhat-heap = ["dep:dhat"]
+
+# Open HEIC/HEIF photos (the optional craft-heif crate). Not default so distributors choose
+# it (HEVC patents); build with `--features heif` to include it.
+heif = ["snipelight-codecs/heif"]

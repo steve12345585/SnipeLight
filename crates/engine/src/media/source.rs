@@ -165,7 +165,7 @@ pub struct DecodedSource {
     pub info: Option<SourceInfo>,
     /// A smart preview's stored camera tone curve: the one decoder fact its pixels need that the
     /// catalog's header facts lack (used when `info` is `None`).
-    pub camera_tone: Option<lightcraft_pipeline::tone::CameraTone>,
+    pub camera_tone: Option<snipelight_pipeline::tone::CameraTone>,
     /// The same picture developed from the AI-denoised mosaic, when the photo has one cached.
     pub denoised: Option<Arc<Twin>>,
     /// The imported camera profile (`dcp:…` id) the raw file was developed with, if any: a cached source made with
@@ -212,7 +212,7 @@ impl DecodedSource {
             return img.clone();
         }
         let mut mixed = (*self.image).clone();
-        if !lightcraft_denoise::product::blend(&mut mixed, &twin.image, thousandths as f32 / 1000.0) {
+        if !snipelight_denoise::product::blend(&mut mixed, &twin.image, thousandths as f32 / 1000.0) {
             return self.image.clone();
         }
         let mixed = Arc::new(mixed);
@@ -253,18 +253,18 @@ impl DecodedSource {
 }
 
 /// The lens profile a render uses: the file's own correction as decoded (`decoded`, it is part of the file), else the
-/// catalog's database profile (`catalog`, [`lightcraft_catalog::Photo::embedded_lens`]). A file correction the
+/// catalog's database profile (`catalog`, [`snipelight_catalog::Photo::embedded_lens`]). A file correction the
 /// catalog still holds but the decode no longer finds (the original was replaced) is not restored. A database profile
 /// is never taken from the decode, so a cached render, a fresh decode and the Optics panel all use the one profile the photo holds, and a
 /// change to it (a database update looked up again, `cmd::lens_refresh`) changes the render keys
 /// ([`super::quick::lens_key`]).
 pub(crate) fn pinned_lens(
-    decoded: Option<lightcraft_develop::EmbeddedLens>,
-    catalog: Option<lightcraft_develop::EmbeddedLens>,
-) -> Option<lightcraft_develop::EmbeddedLens> {
+    decoded: Option<snipelight_develop::EmbeddedLens>,
+    catalog: Option<snipelight_develop::EmbeddedLens>,
+) -> Option<snipelight_develop::EmbeddedLens> {
     match decoded {
-        Some(l) if l.source == lightcraft_develop::LensSource::File => Some(l),
-        _ => catalog.filter(|c| c.source == lightcraft_develop::LensSource::Database),
+        Some(l) if l.source == snipelight_develop::LensSource::File => Some(l),
+        _ => catalog.filter(|c| c.source == snipelight_develop::LensSource::Database),
     }
 }
 
@@ -279,7 +279,7 @@ pub enum SourceRef {
         max_edge: usize,
     },
     Demo {
-        scene: Box<lightcraft_scenes::Scene>,
+        scene: Box<snipelight_scenes::Scene>,
         max_edge: usize,
     },
     File {
@@ -318,7 +318,7 @@ impl SourceRef {
                 }
                 // Lanczos, not a box average: a box at 2-3:1 halves the contrast of detail near
                 // the output's resolution limit and aliases what is finer
-                let image = lightcraft_raster::resample::fit(&from.image, *max_edge, *max_edge, lightcraft_raster::resample::Filter::Lanczos3);
+                let image = snipelight_raster::resample::fit(&from.image, *max_edge, *max_edge, snipelight_raster::resample::Filter::Lanczos3);
                 return Ok(DecodedSource { image: Arc::new(image), denoised: None, ..(**from).clone() });
             }
             SourceRef::Demo { scene, max_edge } => crate::demo::scene_pixels(scene, *max_edge)?,
@@ -389,7 +389,7 @@ impl SourceRef {
     }
 }
 
-/// What an import learns from a file header (set by the app from `lightcraft-codecs`/`-raw`).
+/// What an import learns from a file header (set by the app from `snipelight-codecs`/`-raw`).
 #[derive(Clone, Debug, Default)]
 pub struct ProbeInfo {
     pub width: u32,
@@ -402,14 +402,14 @@ pub struct ProbeInfo {
     /// capture date of a file whose metadata has none, as Lightroom does (exports saved without
     /// metadata would otherwise all land under "Unknown Date").
     pub file_modified: Option<String>,
-    pub meta: lightcraft_catalog::Meta,
+    pub meta: snipelight_catalog::Meta,
     pub as_shot_wb: Option<(f64, f64)>,
     /// Hash of the file's bytes (hex), for duplicate detection. When it is a 32-digit
-    /// [`lightcraft_preview::hash_bytes`] of the whole file (as the native probe computes it),
+    /// [`snipelight_preview::hash_bytes`] of the whole file (as the native probe computes it),
     /// Import → Copy verifies each copy against it instead of reading the source again.
     pub content_hash: Option<String>,
     /// Lens corrections embedded in the file (DNG opcodes).
-    pub embedded_lens: Option<lightcraft_develop::EmbeddedLens>,
+    pub embedded_lens: Option<snipelight_develop::EmbeddedLens>,
     /// An Apple ProRAW carrying its local tone map (`ProfileGainTableMap`): its import turns Camera
     /// local tone mapping on.
     pub proraw_local_tone: bool,
@@ -417,35 +417,35 @@ pub struct ProbeInfo {
     pub xmp: Option<String>,
     /// The file's Exif orientation, when it states one: how its stored pixels turn upright (`width` and `height` are
     /// the upright size).
-    pub orientation: Option<lightcraft_geom::Orientation>,
+    pub orientation: Option<snipelight_geom::Orientation>,
     /// The part of [`ProbeInfo::orientation`] the photo is shown by: the file's Exif orientation (a raw's decoder),
     /// without one only the file's XMP states. Face boxes read as drawn on the stored photo
-    /// ([`lightcraft_meta::RegionFrame::Stored`]) turn by this alone.
-    pub stated_orientation: Option<lightcraft_geom::Orientation>,
+    /// ([`snipelight_meta::RegionFrame::Stored`]) turn by this alone.
+    pub stated_orientation: Option<snipelight_geom::Orientation>,
     /// A raw variant that can't be decoded yet: why. The file is described (and will be shown and
-    /// edited) from its embedded preview; see [`lightcraft_catalog::Photo::preview_only`].
+    /// edited) from its embedded preview; see [`snipelight_catalog::Photo::preview_only`].
     pub preview_only: Option<String>,
 }
 
 impl ProbeInfo {
     /// Read the face regions again in the frame `frame` says ([`crate::sidecar::XmpPrefs::region_frame`]). A probe
-    /// reads them as [`lightcraft_meta::RegionFrame::Detect`] does, from the file alone; the library's setting is the session's, so
+    /// reads them as [`snipelight_meta::RegionFrame::Detect`] does, from the file alone; the library's setting is the session's, so
     /// it is applied to what the probe found: the packet's boxes as written are turned once, by the file's
     /// orientation the file states (not one only its XMP does), replacing the probe's. Nothing changes under `Detect`, with no regions, or when the packet's
     /// regions say how the photo was turned (`mwg-rs:Rotation`).
-    pub fn reframe_regions(&mut self, frame: lightcraft_meta::RegionFrame) {
-        if frame == lightcraft_meta::RegionFrame::Detect || self.meta.regions.is_empty() {
+    pub fn reframe_regions(&mut self, frame: snipelight_meta::RegionFrame) {
+        if frame == snipelight_meta::RegionFrame::Detect || self.meta.regions.is_empty() {
             return;
         }
         let Some(orientation) = self.stated_orientation else { return };
-        let Some(xmp) = self.xmp.as_deref().and_then(|x| lightcraft_meta::parse_xmp(x).ok()) else { return };
+        let Some(xmp) = self.xmp.as_deref().and_then(|x| snipelight_meta::parse_xmp(x).ok()) else { return };
         let Some(drawn_on) = xmp.region_frame_hint() else { return };
         if xmp.metadata.regions.is_empty() {
             return;
         }
         let stored = if orientation.swaps_axes() { (self.height, self.width) } else { (self.width, self.height) };
         self.meta.regions = xmp.metadata.regions;
-        lightcraft_meta::upright_regions(&mut self.meta.regions, frame, drawn_on, orientation, Some(stored));
+        snipelight_meta::upright_regions(&mut self.meta.regions, frame, drawn_on, orientation, Some(stored));
     }
 }
 

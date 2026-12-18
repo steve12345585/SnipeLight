@@ -1,10 +1,10 @@
 //! Actual SmartRules parent workflows, including the SDK Name's bounded legacy close opt-in.
-use crate::LightcraftApp;
+use crate::SnipeLightApp;
 use crate::headless::HeadlessView;
 use crate::state::Dialog;
 use egui::{Event, Key, Modifiers, PointerButton, Rect};
-use lightcraft_catalog::rules::RuleSet;
-use lightcraft_catalog::{AlbumId, Flag};
+use snipelight_catalog::rules::RuleSet;
+use snipelight_catalog::{AlbumId, Flag};
 use serde_json::{Value, json};
 
 struct Output(egui::FullOutput);
@@ -17,7 +17,7 @@ impl Drop for Output {
     }
 }
 struct Review {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     tick: u32,
     rects: Vec<(String, Rect)>,
@@ -29,8 +29,8 @@ struct Review {
 }
 impl Review {
     fn new() -> Self {
-        let app = LightcraftApp::new(
-            lightcraft_engine::Session::with_demo(),
+        let app = SnipeLightApp::new(
+            snipelight_engine::Session::with_demo(),
             crate::Services { local_places: Some(vec![]), png: None, ..Default::default() },
         );
         let ctx = egui::Context::default();

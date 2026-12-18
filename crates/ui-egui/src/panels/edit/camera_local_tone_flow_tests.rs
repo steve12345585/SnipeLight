@@ -1,15 +1,15 @@
 //! Actual common Develop parent and real cached source facts; no files, renderer, forced focus or synthetic SDK intent.
 //! The separate native oracle keeps the original checkbox/merge behavior; it is not a substitute production parent.
-use crate::LightcraftApp;
+use crate::SnipeLightApp;
 use crate::headless::HeadlessView;
 use crate::state::RightPanel;
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect};
-use lightcraft_catalog::{Op, Photo, PhotoId, Source};
-use lightcraft_develop::{DevelopSettings, controls};
-use lightcraft_engine::media::SourceLevel;
-use lightcraft_engine::{Selection, Session};
-use lightcraft_pipeline::SourceInfo;
-use lightcraft_raster::Rgb32f;
+use snipelight_catalog::{Op, Photo, PhotoId, Source};
+use snipelight_develop::{DevelopSettings, controls};
+use snipelight_engine::media::SourceLevel;
+use snipelight_engine::{Selection, Session};
+use snipelight_pipeline::SourceInfo;
+use snipelight_raster::Rgb32f;
 use serde_json::{Value, json};
 use std::collections::VecDeque;
 use std::sync::Arc;
@@ -48,7 +48,7 @@ struct AccessibleNode {
     /// The node's pressed or checked state, as AccessKit words it.
     toggled: String,
 }
-fn local_tone() -> Arc<lightcraft_pipeline::local_tone::LocalTone> {
+fn local_tone() -> Arc<snipelight_pipeline::local_tone::LocalTone> {
     Arc::new(
         serde_json::from_value(json!({
             "map": {"points_v":1,"points_h":1,"points_n":1,"spacing_v":1.0,"spacing_h":1.0,
@@ -59,7 +59,7 @@ fn local_tone() -> Arc<lightcraft_pipeline::local_tone::LocalTone> {
     )
 }
 /// The original native control/command, with a response probe added only for the test oracle.
-fn native(app: &mut LightcraftApp, ui: &mut egui::Ui) {
+fn native(app: &mut SnipeLightApp, ui: &mut egui::Ui) {
     if app.ui.right != RightPanel::Edit {
         return;
     }
@@ -80,7 +80,7 @@ fn native(app: &mut LightcraftApp, ui: &mut egui::Ui) {
     }
 }
 struct Fixture {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     photos: [PhotoId; 3],
     width: f32,
@@ -150,7 +150,7 @@ impl Fixture {
             d.profile.camera_local_tone = index == 1;
             session.set_develop(id, d, "Fixture develop").unwrap();
         }
-        let mut app = LightcraftApp::new(session, crate::Services { png: None, local_places: Some(vec![]), ..Default::default() });
+        let mut app = SnipeLightApp::new(session, crate::Services { png: None, local_places: Some(vec![]), ..Default::default() });
         app.run("library.select", json!({"ids":[photos[0].0,photos[1].0],"active":photos[0].0})).unwrap();
         // Initial fixture configuration only. Every tested change uses real input or commands.
         app.ui.right = RightPanel::Edit;
@@ -505,7 +505,7 @@ fn camera_tone_real_pointer_on_and_off_match_native_merge_and_complete_undo_redo
         assert_eq!(f.app.session.catalog.photo(f.photos[0]).unwrap().history.len(), history + 1);
         assert_eq!(serde_json::to_value(f.app.session.catalog.photo(f.photos[1]).unwrap()).unwrap(), untouched);
         let info = f.app.session.source_info(f.photos[0]);
-        assert_eq!(lightcraft_pipeline::local_tone::enabled(&info, &f.app.session.develop_of(f.photos[0]).unwrap()), expected);
+        assert_eq!(snipelight_pipeline::local_tone::enabled(&info, &f.app.session.develop_of(f.photos[0]).unwrap()), expected);
         f.geometry();
         f.idle();
     }
@@ -682,7 +682,7 @@ fn camera_tone_original_source_info_guard_hides_plain_raw_jpeg_and_empty_selecti
         f.settle();
         assert_eq!(f.state(), before);
         assert!(!f.has(KEY));
-        assert!(!lightcraft_pipeline::local_tone::enabled(&f.app.session.source_info(f.photos[2]), &f.app.session.develop_of(f.photos[2]).unwrap()));
+        assert!(!snipelight_pipeline::local_tone::enabled(&f.app.session.source_info(f.photos[2]), &f.app.session.develop_of(f.photos[2]).unwrap()));
         f.app.run("library.select", json!({"ids":[]})).unwrap();
         f.settle();
         let before = f.state();

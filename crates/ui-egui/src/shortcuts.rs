@@ -7,7 +7,7 @@ use std::sync::OnceLock;
 use egui::{Key, Modifiers};
 use serde_json::{Value, json};
 
-use crate::LightcraftApp;
+use crate::SnipeLightApp;
 
 /// The user's changes to the keymap: command id → shortcut (`""` = no shortcut). Saved with the
 /// app settings (`ui.json`); commands not listed keep their declared shortcut.
@@ -37,7 +37,7 @@ pub fn bindable() -> &'static [Bindable] {
             }
         }
         let ui_keys: Vec<(Modifiers, Key)> = v.iter().filter_map(|b| b.default.and_then(parse)).collect();
-        for c in lightcraft_engine::command_specs() {
+        for c in snipelight_engine::command_specs() {
             if v.iter().any(|b| b.id == c.id) {
                 continue;
             }
@@ -145,7 +145,7 @@ pub fn reset(keymap: &mut Keymap, id: &str) -> Result<Vec<&'static str>, String>
 }
 
 /// `app.setShortcut {id, shortcut?, reset?}`: `shortcut` null or `""` removes it.
-pub fn set_shortcut(app: &mut LightcraftApp, p: &Value) -> Result<Value, String> {
+pub fn set_shortcut(app: &mut SnipeLightApp, p: &Value) -> Result<Value, String> {
     let id = p.get("id").and_then(Value::as_str).ok_or("missing id")?;
     let keymap = &mut app.ui.settings.keymap;
     let lost = if p.get("reset").and_then(Value::as_bool).unwrap_or(false) {
@@ -290,8 +290,8 @@ pub fn parse(s: &str) -> Option<(Modifiers, Key)> {
     key.map(|k| (m, k))
 }
 
-/// The framework's own window keys LightCraft's keymap gives to its commands: Classic's F6 hides the filmstrip, so
-/// the framework's pane move (F6 / Shift+F6) and menu-bar key (F10) are unbound wherever a LightCraft binding or
+/// The framework's own window keys SnipeLight's keymap gives to its commands: Classic's F6 hides the filmstrip, so
+/// the framework's pane move (F6 / Shift+F6) and menu-bar key (F10) are unbound wherever a SnipeLight binding or
 /// alias uses the same key. Without this the key stage takes the press for the pane move and the app never sees it.
 pub(crate) fn framework_commands(keymap: &Keymap) -> craft::ui::runtime::commands::CommandInput {
     use craft::ui::runtime::commands::{CommandInput, CommandSet as _, NavCommand};
@@ -355,7 +355,7 @@ pub(crate) fn opener_menu_escape(ctx: &egui::Context, opener: egui::Id, menu_lay
 }
 
 fn panel_tab_id() -> egui::Id {
-    egui::Id::unique("lightcraft-shortcuts-panel-tab")
+    egui::Id::unique("snipelight-shortcuts-panel-tab")
 }
 
 /// An unfocused Shift+Tab is the app's panel shortcut (or a saved binding); the framework
@@ -381,13 +381,13 @@ pub(crate) fn reserve_panel_tab(ctx: &egui::Context, raw: &mut egui::RawInput) {
 
 /// Where [`note_clipboard`] keeps the host's clipboard events until the shortcut pass reads them.
 fn clipboard_id() -> egui::Id {
-    egui::Id::unique("lightcraft-shortcuts-clipboard-events")
+    egui::Id::unique("snipelight-shortcuts-clipboard-events")
 }
 
 /// Keeps the host's clipboard events (`Copy`, `Cut`, `Paste`) of `raw` for this pass's shortcuts. The framework's
 /// key stage takes them out of egui's input before any UI runs: a focused stop that lists the edit gets it as an
 /// edit command, and with nothing (or a control that lists no edit) focused the event becomes the ⌘C / ⌘X / ⌘V
-/// chord of the framework's own keymap, which LightCraft's keymap never sees. Called last in the app's raw input
+/// chord of the framework's own keymap, which SnipeLight's keymap never sees. Called last in the app's raw input
 /// hook, after the synthetic events are injected and a prompt's filter ran.
 pub(crate) fn note_clipboard(ctx: &egui::Context, raw: &egui::RawInput) {
     let clips: Vec<egui::Event> =
@@ -460,7 +460,7 @@ fn key_matches(key: Key, physical: Option<Key>, modifiers: Modifiers, m: Modifie
 
 /// Whether the chord `mods` + `key` is a command binding the shortcut pass would act on: a bindable command's
 /// shortcut or an alias, not one the native menu bar takes itself.
-pub(crate) fn bound(app: &LightcraftApp, mods: Modifiers, key: Key) -> bool {
+pub(crate) fn bound(app: &SnipeLightApp, mods: Modifiers, key: Key) -> bool {
     let native = |sc: &str| app.native_shortcuts.contains(sc);
     let keymap = &app.ui.settings.keymap;
     let assigned = bindable().iter().filter_map(|b| binding(keymap, b.id, b.default));
@@ -499,7 +499,7 @@ fn grid_key_command(keymap: &Keymap, grid: bool, map: bool, fullscreen: bool, id
 
 /// Content widgets keep keyboard ownership, including text fields and arrow-driven sliders.
 /// Dock chrome owns activation, traversal, resizing and cancellation; its other keys reach commands.
-fn keyboard_owned(app: &LightcraftApp, ctx: &egui::Context) -> bool {
+fn keyboard_owned(app: &SnipeLightApp, ctx: &egui::Context) -> bool {
     // A framework stop keeps the keys it uses (the runtime takes them); only one that types owns the rest.
     if craft::ui::runtime::focus::focused_rec(ctx).is_some() {
         // A focused control that doesn't type still owns activation and navigation (Enter, Space, Tab and the
@@ -552,7 +552,7 @@ fn alt_digit_owner() -> egui::Id {
 /// Alt alone into Alt-code entry (⌥0 then types nothing, and the shortcut never sees the key) unless a component claims
 /// the chord; a held chord reaches the app instead, and `handle` reads it back. While the shortcuts dialog records a binding,
 /// the same claim lets its recorder see the chord before Alt-code entry consumes the digit.
-pub(crate) fn hold_alt_digits(app: &LightcraftApp, ctx: &egui::Context) {
+pub(crate) fn hold_alt_digits(app: &SnipeLightApp, ctx: &egui::Context) {
     if crate::panels::notices::blocks_input(app) || crate::panels::library_problem::blocks_dialog_input(app) {
         return;
     }
@@ -570,7 +570,7 @@ pub(crate) fn hold_alt_digits(app: &LightcraftApp, ctx: &egui::Context) {
 /// Dispatch the global shortcut pass. It yields while a dialog, prompt, blocking library window,
 /// text field, name edit or shortcut recording owns input, then fires saved command bindings,
 /// aliases and fixed photo keys, respecting native menu ownership and open popups.
-pub fn handle(app: &mut LightcraftApp, ctx: &egui::Context) {
+pub fn handle(app: &mut SnipeLightApp, ctx: &egui::Context) {
     // Left/Right the value-hover pass took from the input: taken now, so they are consumed even when this pass
     // returns early. A stash of an earlier pass that never ran has lost its moment.
     let (held, nudged) = crate::panels::edit::take_horizontal(ctx);
@@ -652,7 +652,7 @@ fn deferred_key() -> egui::Id {
 /// Runs the arrows [`handle`] held back for a value nudge, now that the panels drew and the nudge landed on the photo
 /// on screen. A discarded pass gets another chance to draw the row. After the final pass,
 /// a nudge that no row took is dropped before the deferred arrows run.
-pub(crate) fn finish_deferred(app: &mut LightcraftApp, ctx: &egui::Context) {
+pub(crate) fn finish_deferred(app: &mut SnipeLightApp, ctx: &egui::Context) {
     if ctx.will_discard() {
         return;
     }
@@ -689,7 +689,7 @@ pub(crate) fn finish_deferred(app: &mut LightcraftApp, ctx: &egui::Context) {
 /// whether an unmodified H that no keymap assignment has claimed was pressed (the Masking panel's
 /// pin toggle, see `handle`).
 fn pressed_commands(
-    app: &LightcraftApp,
+    app: &SnipeLightApp,
     ctx: &egui::Context,
     clips: Vec<egui::Event>,
 ) -> (Vec<String>, Vec<(&'static str, serde_json::Value)>, bool) {
@@ -719,7 +719,7 @@ fn pressed_commands(
 
 /// Whether something that closes on Escape is open, or a drag or field focus that Escape ends first: Escape's
 /// command (Back, which also closes dialogs) waits until nothing is.
-fn popup_open(app: &LightcraftApp, ctx: &egui::Context) -> bool {
+fn popup_open(app: &SnipeLightApp, ctx: &egui::Context) -> bool {
     // an open popup (a menu, a date picker's calendar) closes on Esc itself
     // (the in-window menu bar's menus are the framework's, not egui popups)
     let popup_open = egui::Popup::is_any_open(ctx)
@@ -727,7 +727,7 @@ fn popup_open(app: &LightcraftApp, ctx: &egui::Context) -> bool {
         || craft::ui::runtime::overlay::any_open(ctx, craft::ui::runtime::overlay::OpenFilter::Keys);
     // Esc that just took a text field's focus away (it gives back the field's text) does nothing else
     let popup_open = popup_open || app.text_focus;
-    // a drag in progress: Esc gives it up (`LightcraftApp::end_drags`) and does nothing else, even when no
+    // a drag in progress: Esc gives it up (`SnipeLightApp::end_drags`) and does nothing else, even when no
     // button is down any more (a hidden pass can take the release before `end_drags` sees it)
     popup_open || app.ui.drag_active()
 }
@@ -736,7 +736,7 @@ fn popup_open(app: &LightcraftApp, ctx: &egui::Context) -> bool {
 /// (see [`pressed_commands`]). `window_edits` are the clipboard events the window took as edit commands and
 /// `window_escape` an Escape it took as Cancel.
 fn pressed_in(
-    app: &LightcraftApp,
+    app: &SnipeLightApp,
     i: &egui::InputState,
     window_edits: &[egui::Event],
     window_escape: bool,
@@ -848,7 +848,7 @@ fn fixed_photo_keys(i: &egui::InputState, native: &dyn Fn(&str) -> bool, taken: 
 
 /// Rating/flag/label keys: in Compare/Survey they act on the active photo only; `advance` (Shift+key) or
 /// Auto Advance then moves on (next candidate in Compare, next photo elsewhere).
-fn cull(app: &mut LightcraftApp, id: &str, mut params: serde_json::Value, advance: bool) {
+fn cull(app: &mut SnipeLightApp, id: &str, mut params: serde_json::Value, advance: bool) {
     use crate::panels::compare;
     compare::target_active(app, &mut params);
     let was = app.session.active();
@@ -859,7 +859,7 @@ fn cull(app: &mut LightcraftApp, id: &str, mut params: serde_json::Value, advanc
 }
 
 /// Run a fixed alias (a second key for a command).
-fn fire_alias(app: &mut LightcraftApp, ctx: &egui::Context, id: &str, params: serde_json::Value) {
+fn fire_alias(app: &mut SnipeLightApp, ctx: &egui::Context, id: &str, params: serde_json::Value) {
     // a slideshow: Space pauses / resumes
     if id == "view.zoomToggle" && app.ui.slideshow.is_some() {
         if let Ok(v) = app.run("slideshow.togglePause", json!({})) {
@@ -901,8 +901,8 @@ fn fire_alias(app: &mut LightcraftApp, ctx: &egui::Context, id: &str, params: se
 }
 
 /// The toast naming a flag.
-fn flag_toast(app: &mut LightcraftApp, ctx: &egui::Context, flag: lightcraft_catalog::Flag) {
-    use lightcraft_catalog::Flag;
+fn flag_toast(app: &mut SnipeLightApp, ctx: &egui::Context, flag: snipelight_catalog::Flag) {
+    use snipelight_catalog::Flag;
     app.toast(
         ctx,
         crate::i18n::tr(match flag {
@@ -914,7 +914,7 @@ fn flag_toast(app: &mut LightcraftApp, ctx: &egui::Context, flag: lightcraft_cat
 }
 
 /// Run one fired command.
-fn fire_command(app: &mut LightcraftApp, ctx: &egui::Context, f: &str, rotate_fires: bool) {
+fn fire_command(app: &mut SnipeLightApp, ctx: &egui::Context, f: &str, rotate_fires: bool) {
     // a slideshow: ←/→ step (a cut)
     if app.ui.slideshow.is_some() && matches!(f, "library.next" | "library.previous") {
         let _ = app.run(if f == "library.next" { "slideshow.next" } else { "slideshow.previous" }, json!({}));
@@ -942,9 +942,9 @@ fn fire_command(app: &mut LightcraftApp, ctx: &egui::Context, f: &str, rotate_fi
         app.toast(ctx, e);
     }
     match f {
-        "photo.pick" => flag_toast(app, ctx, lightcraft_catalog::Flag::Pick),
-        "photo.reject" => flag_toast(app, ctx, lightcraft_catalog::Flag::Reject),
-        "photo.unflag" => flag_toast(app, ctx, lightcraft_catalog::Flag::None),
+        "photo.pick" => flag_toast(app, ctx, snipelight_catalog::Flag::Pick),
+        "photo.reject" => flag_toast(app, ctx, snipelight_catalog::Flag::Reject),
+        "photo.unflag" => flag_toast(app, ctx, snipelight_catalog::Flag::None),
         "edit.undo" => app.toast(ctx, crate::i18n::tr("Undo")),
         "edit.redo" => app.toast(ctx, crate::i18n::tr("Redo")),
         _ => {}
@@ -952,7 +952,7 @@ fn fire_command(app: &mut LightcraftApp, ctx: &egui::Context, f: &str, rotate_fi
 }
 
 /// Rating and colour label keys; whether `f` was one.
-fn fire_rating_key(app: &mut LightcraftApp, ctx: &egui::Context, f: &str) -> bool {
+fn fire_rating_key(app: &mut SnipeLightApp, ctx: &egui::Context, f: &str) -> bool {
     if let Some(rest) = f.strip_prefix("rate:") {
         let (n, adv) = rest.split_once(':').unwrap_or(("0", "0"));
         cull(app, "photo.rate", json!({"rating": n.parse::<u8>().unwrap_or(0)}), adv == "1");
@@ -976,14 +976,14 @@ fn fire_rating_key(app: &mut LightcraftApp, ctx: &egui::Context, f: &str) -> boo
 /// The label a colour label key (6-9) or Photo ▸ Set Color Label item gives: `none` when the active
 /// photo has that label already, so a second press takes it off, as in Lightroom and as the Info
 /// panel's colour circles do (issue #3081); else `label`.
-pub(crate) fn toggled_label(app: &LightcraftApp, label: &str) -> String {
+pub(crate) fn toggled_label(app: &SnipeLightApp, label: &str) -> String {
     let s = &app.session;
     let current = s.active().and_then(|id| s.catalog.photo(id)).and_then(|p| p.label);
-    if current.is_some() && current == lightcraft_catalog::ColorLabel::parse(label) { "none".to_string() } else { label.to_string() }
+    if current.is_some() && current == snipelight_catalog::ColorLabel::parse(label) { "none".to_string() } else { label.to_string() }
 }
 
 /// The keys of a grid or of Compare / Survey that move the active photo or the selection; whether `f` was one.
-fn fire_grid_key(app: &mut LightcraftApp, ctx: &egui::Context, f: &str) -> bool {
+fn fire_grid_key(app: &mut SnipeLightApp, ctx: &egui::Context, f: &str) -> bool {
     use crate::panels::compare;
     if f == "panel.presets" && library_grid(app) {
         // Classic's Shift+P picks and advances in Library; keep the Presets binding elsewhere.
@@ -1018,7 +1018,7 @@ fn fire_grid_key(app: &mut LightcraftApp, ctx: &egui::Context, f: &str) -> bool 
 
 /// Shift+← / Shift+→ in a grid: the neighbour of the active photo joins the selection and
 /// becomes the active one. At either end of the view the key does nothing.
-fn extend_selection(app: &mut LightcraftApp, step: i64) {
+fn extend_selection(app: &mut SnipeLightApp, step: i64) {
     let vis = app.session.visible_cloned();
     let neighbour = app
         .session
@@ -1034,7 +1034,7 @@ fn extend_selection(app: &mut LightcraftApp, step: i64) {
 }
 
 /// The flag keys; whether `f` was one.
-fn fire_flag_key(app: &mut LightcraftApp, ctx: &egui::Context, f: &str) -> bool {
+fn fire_flag_key(app: &mut SnipeLightApp, ctx: &egui::Context, f: &str) -> bool {
     if matches!(f, "photo.cycleFlag" | "photo.increaseFlag" | "photo.decreaseFlag") {
         // `, ⌘↑, ⌘↓: step the flag; the toast names the active photo's new state (read before Auto Advance moves on)
         let active = app.session.active();
@@ -1046,9 +1046,9 @@ fn fire_flag_key(app: &mut LightcraftApp, ctx: &egui::Context, f: &str) -> bool 
     } else if matches!(f, "photo.pick" | "photo.reject" | "photo.unflag") && tool_panel(app) != crate::state::RightPanel::Crop {
         cull(app, f, json!({}), false);
         let flag = match f {
-            "photo.pick" => lightcraft_catalog::Flag::Pick,
-            "photo.reject" => lightcraft_catalog::Flag::Reject,
-            _ => lightcraft_catalog::Flag::None,
+            "photo.pick" => snipelight_catalog::Flag::Pick,
+            "photo.reject" => snipelight_catalog::Flag::Reject,
+            _ => snipelight_catalog::Flag::None,
         };
         flag_toast(app, ctx, flag);
         true
@@ -1060,12 +1060,12 @@ fn fire_flag_key(app: &mut LightcraftApp, ctx: &egui::Context, f: &str) -> bool 
 /// The right panel whose tool is on screen and so owns the keys it shares with the library: `ui.right` itself
 /// outlives its view (it is saved, and stays while the grid, a comparison or the full-screen preview is
 /// shown, where no tool can act), so everywhere but the single-photo view there is none.
-fn tool_panel(app: &LightcraftApp) -> crate::state::RightPanel {
+fn tool_panel(app: &SnipeLightApp) -> crate::state::RightPanel {
     if app.ui.view == crate::state::ViewMode::Detail && !app.ui.fullscreen { app.ui.right } else { crate::state::RightPanel::None }
 }
 
 /// Whether the tool on screen takes the Delete key, so it never reaches the photo.
-fn tool_takes_delete(app: &LightcraftApp) -> bool {
+fn tool_takes_delete(app: &SnipeLightApp) -> bool {
     use crate::state::RightPanel as R;
     match tool_panel(app) {
         R::Masking | R::Remove | R::RedEye => true,
@@ -1076,14 +1076,14 @@ fn tool_takes_delete(app: &LightcraftApp) -> bool {
 
 /// Whether pressing Delete now would delete the selected photos permanently: the menus show the key
 /// on Delete Permanently only then.
-pub(crate) fn delete_key_deletes_permanently(app: &LightcraftApp) -> bool {
+pub(crate) fn delete_key_deletes_permanently(app: &SnipeLightApp) -> bool {
     !tool_takes_delete(app) && trashed_selection(app).is_some()
 }
 
 /// Delete acts on what's being edited: the active mask in the Masking panel; never the photo while retouching (spots
 /// are removed from their own panel). Whether the key was used up. Only a tool that is on screen ([`tool_panel`])
 /// takes it: otherwise Delete is the photo's, in the grids and the full-screen preview too.
-fn delete_key(app: &mut LightcraftApp, ctx: &egui::Context) -> bool {
+fn delete_key(app: &mut SnipeLightApp, ctx: &egui::Context) -> bool {
     use crate::state::RightPanel as R;
     if tool_takes_delete(app) {
         match tool_panel(app) {
@@ -1127,7 +1127,7 @@ fn delete_key(app: &mut LightcraftApp, ctx: &egui::Context) -> bool {
 }
 
 /// The selected photos, when there are some and every one of them is in Recently Deleted.
-fn deleted_selection(app: &LightcraftApp) -> Option<Vec<u64>> {
+fn deleted_selection(app: &SnipeLightApp) -> Option<Vec<u64>> {
     let s = &app.session;
     let ids = s.selected();
     let deleted = !ids.is_empty() && ids.iter().all(|id| s.catalog.photo(*id).is_some_and(|p| p.deleted));
@@ -1138,13 +1138,13 @@ fn deleted_selection(app: &LightcraftApp) -> Option<Vec<u64>> {
 /// selection kept from another view, or one that adds a photo of the library to the deleted ones,
 /// gives `None`: Delete then moves photos to Recently Deleted as anywhere else, and never deletes
 /// a photo that is not there permanently.
-fn trashed_selection(app: &LightcraftApp) -> Option<Vec<u64>> {
-    deleted_selection(app).filter(|_| app.session.source == lightcraft_engine::LibrarySource::RecentlyDeleted)
+fn trashed_selection(app: &SnipeLightApp) -> Option<Vec<u64>> {
+    deleted_selection(app).filter(|_| app.session.source == snipelight_engine::LibrarySource::RecentlyDeleted)
 }
 
 /// Delete removes the selected guide alone; with none selected it removes nothing (the photo itself is never deleted
 /// while the tool is open).
-fn delete_selected_guide(app: &mut LightcraftApp) {
+fn delete_selected_guide(app: &mut SnipeLightApp) {
     let (Some((photo, i)), Some(active)) = (app.ui.selected_guide, app.session.active()) else { return };
     if photo == active.0
         && let Some(d) = app.session.develop_of(active)
@@ -1157,7 +1157,7 @@ fn delete_selected_guide(app: &mut LightcraftApp) {
 }
 
 /// B: the brush while editing; in the grids, add to the target album (Quick Collection). Whether the key was used up.
-fn brush_key(app: &mut LightcraftApp, ctx: &egui::Context) -> bool {
+fn brush_key(app: &mut SnipeLightApp, ctx: &egui::Context) -> bool {
     if !library_grid(app) {
         return false;
     }
@@ -1180,7 +1180,7 @@ fn brush_key(app: &mut LightcraftApp, ctx: &egui::Context) -> bool {
 
 /// Keys that two bindings share, and that mean something only in one panel: whether `f` was used up (or ignored)
 /// here, so nothing else runs for it.
-fn context_key_skipped(app: &mut LightcraftApp, f: &str, rotate_fires: bool) -> bool {
+fn context_key_skipped(app: &mut SnipeLightApp, f: &str, rotate_fires: bool) -> bool {
     use crate::state::RightPanel as R;
     let right = tool_panel(app);
     match f {
@@ -1221,12 +1221,12 @@ fn context_key_skipped(app: &mut LightcraftApp, f: &str, rotate_fires: bool) -> 
 
 /// Whether the pointer is over a slider: there the arrows nudge it (`widgets::slider` takes the key), in
 /// the grids and in Survey and Compare alike.
-fn over_slider(app: &LightcraftApp, ctx: &egui::Context) -> bool {
+fn over_slider(app: &SnipeLightApp, ctx: &egui::Context) -> bool {
     ctx.pointer_hover_pos().is_some_and(|p| app.widgets.iter().any(|(id, r)| id.starts_with("slider:") && r.contains(p)))
 }
 
 /// Up / Down in the grids go to the cell above / below (the filmstrip steps one photo).
-fn up_down_key(app: &mut LightcraftApp, ctx: &egui::Context, f: &str) {
+fn up_down_key(app: &mut SnipeLightApp, ctx: &egui::Context, f: &str) {
     if over_slider(app, ctx) {
         return;
     }
@@ -1241,7 +1241,7 @@ fn up_down_key(app: &mut LightcraftApp, ctx: &egui::Context, f: &str) {
     }
 }
 
-pub(crate) fn library_grid(app: &LightcraftApp) -> bool {
+pub(crate) fn library_grid(app: &SnipeLightApp) -> bool {
     matches!(app.ui.view, crate::state::ViewMode::PhotoGrid | crate::state::ViewMode::SquareGrid)
 }
 

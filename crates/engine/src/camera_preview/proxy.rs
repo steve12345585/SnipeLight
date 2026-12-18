@@ -88,8 +88,8 @@ pub(super) fn structure_agrees(sensor: &Rgb32f, reference: &Rgb32f) -> bool {
 /// Per-file fits measure database shading against the camera JPEG. A pooled CR3
 /// fit applies shading only to its warp proposal and retains its unshaded fallback.
 pub(super) enum ProxyLens<'a> {
-    PerFile(Option<&'a lightcraft_develop::EmbeddedLens>),
-    Pooled(Option<&'a lightcraft_develop::EmbeddedLens>),
+    PerFile(Option<&'a snipelight_develop::EmbeddedLens>),
+    Pooled(Option<&'a snipelight_develop::EmbeddedLens>),
 }
 
 /// Same-size proxies of the sensor (white-balanced, baseline exposure, through `transform`'s
@@ -103,7 +103,7 @@ pub(super) fn proxies(
     size: usize,
     min_fraction: f64,
     lens: Option<&LensGeometry>,
-    embedded: Option<&lightcraft_develop::EmbeddedLens>,
+    embedded: Option<&snipelight_develop::EmbeddedLens>,
 ) -> Option<(Rgb32f, Rgb32f, Vec<bool>)> {
     framed_proxies(raw, bytes, transform, size, min_fraction, lens, ProxyLens::PerFile(embedded))
         .map(|(sensor, reference, clipped, _)| (sensor, reference, clipped))
@@ -122,7 +122,7 @@ pub(super) fn framed_proxies<'a>(
     let edge = (2 * size).max(384) as u32;
     let decoded = crate::files::decode_raw_preview(
         bytes,
-        lightcraft_codecs::DecodeOptions { max_size: Some((edge, edge)), max_pixels: FIT_PREVIEW_MAX_PIXELS },
+        snipelight_codecs::DecodeOptions { max_size: Some((edge, edge)), max_pixels: FIT_PREVIEW_MAX_PIXELS },
         None,
     )?;
     let (a, crop) = (raw.active_area, raw.crop.clipped(raw.active_area.width, raw.active_area.height));
@@ -160,7 +160,7 @@ pub(super) fn framed_proxies<'a>(
     let cr3_pool = raw.format == RawFormat::Cr3 && matches!(profile, ProxyLens::Pooled(_));
     // A database describes the lens; only the share of its shading correction visible in the JPEG
     // belongs in the fit. File-owned corrections describe what the camera applied to this image.
-    let database_vignette = embedded.filter(|e| e.source == lightcraft_develop::LensSource::Database && lens.is_none()).and_then(|e| e.vignette);
+    let database_vignette = embedded.filter(|e| e.source == snipelight_develop::LensSource::Database && lens.is_none()).and_then(|e| e.vignette);
     if !cr3_pool && database_vignette.is_none() {
         correct_vignetting(&mut sensor, embedded, raw.orientation);
     }
@@ -181,7 +181,7 @@ pub(super) fn framed_proxies<'a>(
                 && file_local_look(raw.format)
                 && transform.matrix_is_fallback
                 && lens.is_none()
-                && correction.source == lightcraft_develop::LensSource::Database
+                && correction.source == snipelight_develop::LensSource::Database
                 && correction.warp.is_some()
         })
         .and_then(|correction| {
@@ -242,7 +242,7 @@ fn clipped_pixels(mask: &Rgb32f, sensor: &Rgb32f) -> Vec<bool> {
 /// The camera JPEG at exactly the sensor proxy's size, so the two pair pixel for pixel. Fitting it
 /// into the proxy's box instead keeps its own aspect, which can round a pixel short: an ILCE-7RM4's
 /// 1616×1080 preview, decoded at 384×257, fits a 192×128 proxy as 191×128, and `collect_pairs`
-/// then rejected every file `lightcraft-cli calibrate` was given. `proxies` has already checked
+/// then rejected every file `snipelight-cli calibrate` was given. `proxies` has already checked
 /// that the aspects agree within 2 %.
 pub(super) fn reference_at(reference: &Rgb32f, sensor: &Rgb32f) -> Rgb32f {
     resize(reference, sensor.width, sensor.height, Filter::Box)
@@ -468,7 +468,7 @@ fn estimate_framing_against(sensor: &Rgb32f, reference: &Rgb32f, original: Optio
             return None;
         }
     }
-    if lightcraft_pipeline::profiling() {
+    if snipelight_pipeline::profiling() {
         eprintln!("[profile] camera JPEG framing {:?}, held-out edge agreement {held_before:.4} -> {held_after:.4}", best.1);
     }
     Some(best.1)
@@ -487,7 +487,7 @@ pub(super) fn align_cr3_geometry<'a>(
     sensor: Rgb32f,
     clipped: Rgb32f,
     reference: &Rgb32f,
-    correction: Option<&'a lightcraft_develop::EmbeddedLens>,
+    correction: Option<&'a snipelight_develop::EmbeddedLens>,
     candidate_sensor: Option<&Rgb32f>,
 ) -> (Rgb32f, Rgb32f, ProxyFrame<'a>) {
     // The pooled proposal may include database shading. Its framing-only competitor
@@ -495,7 +495,7 @@ pub(super) fn align_cr3_geometry<'a>(
     let framing = estimate_cr3_framing(&sensor, reference);
     let fallback = framing.map(|framing| apply_cr3_framing(&sensor, framing));
     let source = candidate_sensor.unwrap_or(&sensor);
-    let orientation = lightcraft_geom::Orientation::Normal;
+    let orientation = snipelight_geom::Orientation::Normal;
     if let Some(lens) = correction
         && let Some((aligned, mask, framing)) =
             align_profile_geometry_against(source, &clipped, reference, lens, orientation, Some(fallback.as_ref().unwrap_or(&sensor)))
@@ -524,7 +524,7 @@ fn apply_cr3_framing(image: &Rgb32f, framing: Cr3Framing) -> Rgb32f {
 /// uses the same bilinear map: any clipped contributing sample remains strictly positive.
 pub(super) fn resample_correspondence(
     image: &Rgb32f,
-    source: impl Fn(f64, f64) -> lightcraft_geom::Point,
+    source: impl Fn(f64, f64) -> snipelight_geom::Point,
     sample: fn(&Rgb32f, f64, f64) -> [f32; 3],
 ) -> Rgb32f {
     let (w, h) = (image.width, image.height);
@@ -580,8 +580,8 @@ pub(super) fn align_profile_geometry(
     sensor: &Rgb32f,
     clipped: &Rgb32f,
     reference: &Rgb32f,
-    correction: &lightcraft_develop::EmbeddedLens,
-    orientation: lightcraft_geom::Orientation,
+    correction: &snipelight_develop::EmbeddedLens,
+    orientation: snipelight_geom::Orientation,
 ) -> Option<(Rgb32f, Rgb32f)> {
     align_profile_geometry_against(sensor, clipped, reference, correction, orientation, None).map(|(sensor, mask, _)| (sensor, mask))
 }
@@ -592,8 +592,8 @@ fn align_profile_geometry_against(
     sensor: &Rgb32f,
     clipped: &Rgb32f,
     reference: &Rgb32f,
-    correction: &lightcraft_develop::EmbeddedLens,
-    orientation: lightcraft_geom::Orientation,
+    correction: &snipelight_develop::EmbeddedLens,
+    orientation: snipelight_geom::Orientation,
     cr3_baseline: Option<&Rgb32f>,
 ) -> Option<(Rgb32f, Rgb32f, Cr3Framing)> {
     if correction.warp.is_none() || (sensor.width, sensor.height) != (clipped.width, clipped.height) {
@@ -601,16 +601,16 @@ fn align_profile_geometry_against(
     }
     let (w, h) = (sensor.width as f64, sensor.height as f64);
     let (ow, oh) = if orientation.swaps_axes() { (h, w) } else { (w, h) };
-    let correction = lightcraft_pipeline::optics::reorient_lens(correction, orientation.inverse(), ow, oh);
+    let correction = snipelight_pipeline::optics::reorient_lens(correction, orientation.inverse(), ow, oh);
     let warp = profile_warp(&correction, w, h);
-    let source = |x, y| warp.corrected_to_source(lightcraft_geom::Point::new(x, y), 1);
+    let source = |x, y| warp.corrected_to_source(snipelight_geom::Point::new(x, y), 1);
     let sample = if cr3_baseline.is_some() { sample_cr3_correspondence } else { sample_correspondence };
     let candidate = resample_correspondence(sensor, source, sample);
     let framing = estimate_framing_against(&candidate, reference, Some(sensor), cr3_baseline)?;
     let mask = resample_correspondence(clipped, source, sample);
     let frame = |x: f64, y: f64| {
         let (x, y) = framing.source(x as f32, y as f32, sensor.width, sensor.height);
-        lightcraft_geom::Point::new(f64::from(x), f64::from(y))
+        snipelight_geom::Point::new(f64::from(x), f64::from(y))
     };
     let mask = resample_correspondence(&mask, frame, sample);
     let aligned = resample_correspondence(&candidate, frame, sample);
@@ -618,7 +618,7 @@ fn align_profile_geometry_against(
     if cr3_baseline.is_some() {
         return Some((aligned, mask, framing));
     }
-    let Some(vignette) = correction.vignette.filter(|_| correction.source == lightcraft_develop::LensSource::Database) else {
+    let Some(vignette) = correction.vignette.filter(|_| correction.source == snipelight_develop::LensSource::Database) else {
         return Some((aligned, mask, framing));
     };
 
@@ -629,7 +629,7 @@ fn align_profile_geometry_against(
         let x = ((i % small.width) as f64 + 0.5) * w / small.width as f64;
         let y = ((i / small.width) as f64 + 0.5) * h / small.height as f64;
         let framed = frame(x, y);
-        lightcraft_pipeline::optics::embedded_vignette_gain(&vignette, source(framed.x, framed.y), w, h)
+        snipelight_pipeline::optics::embedded_vignette_gain(&vignette, source(framed.x, framed.y), w, h)
     });
     let amount = vignetting_amount_from_gains(&small, &reference_at(reference, &small), &clipped_pixels(&mask, &small), gains);
     if amount == 0.0 {
@@ -637,13 +637,13 @@ fn align_profile_geometry_against(
     }
     // Apply the measured share before interpolation, exactly where the sensor samples came from.
     let mut shaded = sensor.clone();
-    apply_vignetting(&mut shaded, &vignette, ProxyFrame::new(lightcraft_geom::Orientation::Normal), amount);
+    apply_vignetting(&mut shaded, &vignette, ProxyFrame::new(snipelight_geom::Orientation::Normal), amount);
     Some((resample_correspondence(&resample_correspondence(&shaded, source, sample), frame, sample), mask, framing))
 }
 
 /// Green-plane mapping from corrected pixels to their sensor positions at this proxy size.
-pub(super) fn profile_warp(lens: &lightcraft_develop::EmbeddedLens, w: f64, h: f64) -> lightcraft_pipeline::optics::Warp {
-    let mut warp = lightcraft_pipeline::optics::Warp::identity(w, h);
+pub(super) fn profile_warp(lens: &snipelight_develop::EmbeddedLens, w: f64, h: f64) -> snipelight_pipeline::optics::Warp {
+    let mut warp = snipelight_pipeline::optics::Warp::identity(w, h);
     warp.lens = Some(*lens);
     warp.lens_dist = 1.0;
     warp
@@ -658,19 +658,19 @@ pub(crate) struct ProfileSamples {
     pub tone: Vec<([f64; 3], f64)>,
 }
 
-/// A raw's colour and tone samples for a pooled camera profile (`lightcraft-cli calibrate`): white-balanced camera
+/// A raw's colour and tone samples for a pooled camera profile (`snipelight-cli calibrate`): white-balanced camera
 /// RGB (with the baseline exposure) → its camera JPEG (linear Rec.2020). `None` for formats with their own colour
 /// matrices, other files or unusable previews.
 pub(crate) fn profile_samples(
     raw: &RawImage,
     bytes: &[u8],
     lens: Option<&LensGeometry>,
-    correction: Option<&lightcraft_develop::EmbeddedLens>,
+    correction: Option<&snipelight_develop::EmbeddedLens>,
 ) -> Option<ProfileSamples> {
-    if !file_local_look(raw.format) || lightcraft_raw::color::has_matrix(&raw.color) {
+    if !file_local_look(raw.format) || snipelight_raw::color::has_matrix(&raw.color) {
         return None;
     }
-    let transform = lightcraft_raw::color::camera_transform(raw, lightcraft_raw::color::as_shot_white_xy(raw));
+    let transform = snipelight_raw::color::camera_transform(raw, snipelight_raw::color::as_shot_white_xy(raw));
     let (sensor, reference, clipped, _) = framed_proxies(raw, bytes, &transform, PROFILE_PROXY, 0.0, lens, ProxyLens::Pooled(correction))?;
     let to_camera = transform.matrix.inverse()?;
     // clipped sensor pixels don't record the scene's colour (see `fit_look`)
@@ -739,12 +739,12 @@ pub(super) fn extend_tone(photo: &CameraTone, pooled: &CameraTone) -> CameraTone
     let Some((extra, own)) =
         (2..=((span * EXTEND_KNOTS_PER_EV).round() as usize).clamp(2, 16)).rev().find_map(|extra| thinned_knots(own, 32 - extra).map(|k| (extra, k)))
     else {
-        if lightcraft_pipeline::profiling() {
+        if snipelight_pipeline::profiling() {
             eprintln!("[profile] camera look: the photo's curve can't make room for the pooled one, kept as fitted");
         }
         return *photo;
     };
-    if lightcraft_pipeline::profiling() {
+    if snipelight_pipeline::profiling() {
         eprintln!("[profile] camera look: pooled tone curve joined with {extra} knots past the photo's");
     }
     let at_end = pooled.apply(end[0]);
@@ -809,7 +809,7 @@ pub(crate) fn fit_profile(pairs: &[([f64; 3], [f64; 3])]) -> Option<(Mat3, Optio
 }
 
 /// A raw's lens-correction warp, as its camera applied it to the embedded JPEG: the first `WarpRectilinear` of
-/// `OpcodeList3` (its green plane; the in-file corrections LightCraft reads have no tangential terms). `None` without
+/// `OpcodeList3` (its green plane; the in-file corrections SnipeLight reads have no tangential terms). `None` without
 /// one, or for a DNG 1.6 `WarpRectilinear2` chain (phone DNGs, which carry colour matrices and are not fitted).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct LensGeometry {
@@ -819,9 +819,9 @@ pub(crate) struct LensGeometry {
     pub(super) center: [f64; 2],
 }
 
-pub(crate) fn lens_geometry(list3: &[lightcraft_raw::Opcode]) -> Option<LensGeometry> {
-    use lightcraft_raw::Opcode;
-    let ops: Vec<&Opcode> = lightcraft_raw::opcodes::applied_ops(list3).collect();
+pub(crate) fn lens_geometry(list3: &[snipelight_raw::Opcode]) -> Option<LensGeometry> {
+    use snipelight_raw::Opcode;
+    let ops: Vec<&Opcode> = snipelight_raw::opcodes::applied_ops(list3).collect();
     if ops.iter().any(|op| matches!(op, Opcode::WarpRectilinear2 { .. })) {
         return None;
     }
@@ -879,7 +879,7 @@ pub(super) fn alignment(a: &Rgb32f, b: &Rgb32f) -> f64 {
 pub(super) fn into_lens_geometry(img: &Rgb32f, raw: &RawImage, k: usize, lens: &LensGeometry) -> Option<Rgb32f> {
     let a = raw.active_area;
     let c = raw.crop.clipped(a.width, a.height);
-    let c = if c.width < k || c.height < k { lightcraft_raw::Rect::new(0, 0, a.width, a.height) } else { c };
+    let c = if c.width < k || c.height < k { snipelight_raw::Rect::new(0, 0, a.width, a.height) } else { c };
     let (w, h) = (img.width, img.height);
     if k == 0 || w != c.width / k || h != c.height / k || w == 0 || h == 0 || a.width < 2 || a.height < 2 {
         return None;
@@ -912,7 +912,7 @@ pub(super) fn sensor_proxy(raw: &RawImage, k: usize, edge: usize) -> Option<Rgb3
         Some(sensor) => sensor,
         // Lens opcodes cannot be applied to a binned mosaic: they are defined at full resolution.
         None if (raw.cpp == 3 && raw.cfa.is_none()) || (raw.format == RawFormat::Dng && !raw.opcodes.list3.is_empty()) => {
-            fit(&raw.develop(lightcraft_raw::Method::Bilinear).ok()?, edge, edge, Filter::Box)
+            fit(&raw.develop(snipelight_raw::Method::Bilinear).ok()?, edge, edge, Filter::Box)
         }
         None => return None,
     })

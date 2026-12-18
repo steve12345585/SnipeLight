@@ -1,5 +1,5 @@
 use super::*;
-use lightcraft_pipeline::curve_input::{CurveInput, EDGE};
+use snipelight_pipeline::curve_input::{CurveInput, EDGE};
 use serde_json::json;
 
 #[test]
@@ -36,8 +36,8 @@ fn curve_input_jobs_never_read_or_write_photo_caches_and_key_on_preceding_edits(
 // job, instead of returning a sample of a mask that is missing its later strokes
 #[test]
 fn an_over_budget_brush_mask_fails_the_curve_input_job() {
-    use lightcraft_develop::{BrushStroke, Mask, MaskComponent, MaskShape};
-    use lightcraft_geom::Point;
+    use snipelight_develop::{BrushStroke, Mask, MaskComponent, MaskShape};
+    use snipelight_geom::Point;
     let mut s = crate::Session::with_demo();
     let id = s.active().unwrap();
     // ten far-flung strokes, 640,000 dabs each at 256 px: past the mask's budget of two million

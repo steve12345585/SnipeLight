@@ -1,8 +1,8 @@
 use super::completion::GestureFacts;
-use super::{ControlResponse, GESTURE_TIMEOUT_MS, GestureFrame, LightcraftApp, MAX_PENDING_GESTURES, PendingGesture, Sender, Value};
+use super::{ControlResponse, GESTURE_TIMEOUT_MS, GestureFrame, SnipeLightApp, MAX_PENDING_GESTURES, PendingGesture, Sender, Value};
 use crate::control;
 
-impl LightcraftApp {
+impl SnipeLightApp {
     /// Take the control receiver for this frame, run every queued request whose sender still
     /// wants it, and reply directly or admit its screenshot/gesture to a later completed pass.
     /// Requests abandoned by their sender are skipped rather than executed late.

@@ -27,7 +27,7 @@ fn initialize_negotiates_version() {
     let mut s = server();
     let r = rpc(&mut s, 1, "initialize", json!({"protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {"name": "t", "version": "1"}}));
     assert_eq!(r["result"]["protocolVersion"], "2025-03-26");
-    assert_eq!(r["result"]["serverInfo"]["name"], "lightcraft");
+    assert_eq!(r["result"]["serverInfo"]["name"], "snipelight");
     assert!(r["result"]["capabilities"]["tools"].is_object());
     let r = rpc(&mut s, 2, "initialize", json!({"protocolVersion": "1999-01-01"}));
     assert_eq!(r["result"]["protocolVersion"], PROTOCOL_VERSION);
@@ -156,8 +156,8 @@ fn import_tool_copies_with_a_folder_template() {
     let _ = std::fs::remove_dir_all(&base);
     let (src, dest) = (base.join("card"), base.join("out"));
     std::fs::create_dir_all(&src).unwrap();
-    let img = lightcraft_raster::Rgba8 { width: 8, height: 8, data: vec![[20, 3, 9, 255]; 64] };
-    let png = lightcraft_codecs::encode_png(&lightcraft_codecs::EncodeImage::rgba8(&img), &lightcraft_codecs::EncodeMeta::default()).unwrap();
+    let img = snipelight_raster::Rgba8 { width: 8, height: 8, data: vec![[20, 3, 9, 255]; 64] };
+    let png = snipelight_codecs::encode_png(&snipelight_codecs::EncodeImage::rgba8(&img), &snipelight_codecs::EncodeMeta::default()).unwrap();
     std::fs::write(src.join("a.png"), png).unwrap();
     file_dated_2026_01_14(&src.join("a.png"));
     let mut b = Headless::demo();
@@ -179,8 +179,8 @@ fn path_writes_never_replace_an_original() {
     let base = std::env::temp_dir().join(format!("lc-mcp-guard-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
     std::fs::create_dir_all(&base).unwrap();
-    let img = lightcraft_raster::Rgba8 { width: 8, height: 8, data: vec![[90, 30, 9, 255]; 64] };
-    let png = lightcraft_codecs::encode_png(&lightcraft_codecs::EncodeImage::rgba8(&img), &lightcraft_codecs::EncodeMeta::default()).unwrap();
+    let img = snipelight_raster::Rgba8 { width: 8, height: 8, data: vec![[90, 30, 9, 255]; 64] };
+    let png = snipelight_codecs::encode_png(&snipelight_codecs::EncodeImage::rgba8(&img), &snipelight_codecs::EncodeMeta::default()).unwrap();
     let orig = base.join("a.png");
     std::fs::write(&orig, &png).unwrap();
     let mut b = Headless::demo();
@@ -201,7 +201,7 @@ fn path_writes_never_replace_an_original() {
 }
 
 /// Issue #181: a misspelled or unreadable `app.export` param is an error through the headless
-/// backend (what `lightcraft-cli run` and the MCP `export` tool use), not a silent default.
+/// backend (what `snipelight-cli run` and the MCP `export` tool use), not a silent default.
 #[test]
 fn export_refuses_unknown_params_and_bad_values() {
     let mut b = Headless::demo();
@@ -249,7 +249,7 @@ fn a_preset_depth_is_judged_against_the_format_written() {
     let base = std::env::temp_dir().join(format!("lc-mcp-preset-depth-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
     std::fs::create_dir_all(&base).unwrap();
-    b.session.export_presets.push(lightcraft_engine::export::ExportPreset { name: "Deep".into(), params: json!({"bitDepth": 16}) });
+    b.session.export_presets.push(snipelight_engine::export::ExportPreset { name: "Deep".into(), params: json!({"bitDepth": 16}) });
     b.call("app.export", json!({"preset": "Deep", "path": base.join("output").to_string_lossy(), "longEdge": 32})).unwrap();
     let bytes = std::fs::read(base.join("output")).unwrap();
     assert!(bytes.starts_with(b"\x89PNG") && bytes[24] == 16, "a 16-bit PNG: {:?}", bytes.get(..25));
@@ -270,7 +270,7 @@ fn export_tool_forwards_its_advertised_options() {
 }
 
 /// Issue #236: `app.export {addToPhotos, photosAlbum}` through the headless backend (the MCP
-/// `export` tool, `lightcraft-cli run`): the files written go to Photos and the result says how
+/// `export` tool, `snipelight-cli run`): the files written go to Photos and the result says how
 /// it went; where Photos isn't (not macOS), it is refused before anything is written. A fake
 /// runner replaces the real one first: tests never start osascript or Photos.
 #[test]
@@ -281,7 +281,7 @@ fn export_adds_to_apple_photos_where_there_is_photos() {
     let c = calls.clone();
     b.session.apple_photos = Some(Arc::new(move |args: &[String], _| {
         c.lock().unwrap().push(args.to_vec());
-        Ok(lightcraft_engine::apple_photos::Output { status: Some(0), stdout: "ID-1/L0/001\n".into(), stderr: String::new() })
+        Ok(snipelight_engine::apple_photos::Output { status: Some(0), stdout: "ID-1/L0/001\n".into(), stderr: String::new() })
     }));
     let base = std::env::temp_dir().join(format!("lc-mcp-export-photos-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
@@ -304,7 +304,7 @@ fn export_adds_to_apple_photos_where_there_is_photos() {
     let _ = std::fs::remove_dir_all(&base);
 }
 
-/// Review of #236: a one-shot process (`lightcraft-cli run`, an MCP server reaching EOF) must not
+/// Review of #236: a one-shot process (`snipelight-cli run`, an MCP server reaching EOF) must not
 /// end in the middle of an Apple Photos import, abandoning osascript and the result. The test runs
 /// itself as a child process (`LC_PHOTOS_CHILD`): the child adds a file with a fake runner that
 /// takes a while and then leaves a marker, prints the reply and ends as the CLI does (dropping
@@ -319,11 +319,11 @@ fn a_one_shot_process_never_ends_during_a_photos_import() {
         let dir = std::path::PathBuf::from(dir);
         let file = dir.join("a.jpg");
         let marker = dir.join("imported");
-        let mut h = Headless::new(lightcraft_engine::Session::with_demo());
+        let mut h = Headless::new(snipelight_engine::Session::with_demo());
         h.session.apple_photos = Some(Arc::new(move |args: &[String], _| {
             std::thread::sleep(Duration::from_millis(400));
             std::fs::write(&marker, args.last().cloned().unwrap_or_default()).unwrap();
-            Ok(lightcraft_engine::apple_photos::Output { status: Some(0), stdout: "ID-1\n".into(), stderr: String::new() })
+            Ok(snipelight_engine::apple_photos::Output { status: Some(0), stdout: "ID-1\n".into(), stderr: String::new() })
         }));
         let mut p = json!({"paths": [file.to_string_lossy()]});
         if mode == "nowait" {
@@ -331,7 +331,7 @@ fn a_one_shot_process_never_ends_during_a_photos_import() {
         }
         let r = h.call("engine.execute", json!({"command": "export.addToPhotos", "params": p})).unwrap();
         println!("CHILD-REPLY {r}");
-        drop(h); // what lightcraft-cli does before it exits
+        drop(h); // what snipelight-cli does before it exits
         return;
     }
     let _serial = crate::serial_sockets_and_children();
@@ -370,8 +370,8 @@ fn import_tool_moves_with_a_folder_template() {
     let _ = std::fs::remove_dir_all(&base);
     let (src, dest) = (base.join("card"), base.join("out"));
     std::fs::create_dir_all(&src).unwrap();
-    let img = lightcraft_raster::Rgba8 { width: 8, height: 8, data: vec![[21, 3, 9, 255]; 64] };
-    let png = lightcraft_codecs::encode_png(&lightcraft_codecs::EncodeImage::rgba8(&img), &lightcraft_codecs::EncodeMeta::default()).unwrap();
+    let img = snipelight_raster::Rgba8 { width: 8, height: 8, data: vec![[21, 3, 9, 255]; 64] };
+    let png = snipelight_codecs::encode_png(&snipelight_codecs::EncodeImage::rgba8(&img), &snipelight_codecs::EncodeMeta::default()).unwrap();
     std::fs::write(src.join("sample.png"), png).unwrap();
     file_dated_2026_01_14(&src.join("sample.png"));
     let mut b = Headless::demo();
@@ -459,7 +459,7 @@ fn resources() {
         let text = r["result"]["contents"][0]["text"].as_str().unwrap_or_else(|| panic!("{uri}: {r}"));
         serde_json::from_str::<Value>(text).unwrap();
     }
-    assert_eq!(rpc(&mut s, 99, "resources/read", json!({"uri": "lightcraft://nope"}))["error"]["code"], -32002);
+    assert_eq!(rpc(&mut s, 99, "resources/read", json!({"uri": "snipelight://nope"}))["error"]["code"], -32002);
 }
 
 /// `select_photos` with an id that is not in the library is a tool error, and the photo that was
@@ -512,14 +512,14 @@ fn core_tools_have_hints_and_reject_unknown_keys() {
         let writer = tools.iter().find(|t| t["name"] == "render_photo").unwrap();
         assert_eq!(writer["annotations"]["readOnlyHint"], false);
         let export = tools.iter().find(|t| t["name"] == "export").unwrap();
-        for key in lightcraft_engine::export::OPTION_PARAMS.iter().chain(lightcraft_engine::export::TARGET_PARAMS) {
+        for key in snipelight_engine::export::OPTION_PARAMS.iter().chain(snipelight_engine::export::TARGET_PARAMS) {
             assert!(export["inputSchema"]["properties"].get(*key).is_some(), "missing export argument {key}");
         }
-        let before = rpc(&mut s, 2, "resources/read", json!({"uri":"lightcraft://library"}));
+        let before = rpc(&mut s, 2, "resources/read", json!({"uri":"snipelight://library"}));
         let image = rpc(&mut s, 2, "tools/call", json!({"name":"render_preview","arguments":{"max_side":64}}));
         assert_eq!(image["result"]["isError"], false, "{image}");
         assert!(image["result"]["content"].as_array().unwrap().iter().any(|c| c["type"] == "image"));
-        assert_eq!(before, rpc(&mut s, 2, "resources/read", json!({"uri":"lightcraft://library"})));
+        assert_eq!(before, rpc(&mut s, 2, "resources/read", json!({"uri":"snipelight://library"})));
         let batch = json!({"steps":[{"id":"catalog.stats"},{"id":"no.such"},{"id":"catalog.stats"}],"stop_on_error":false});
         let r = rpc(&mut s, 3, "tools/call", json!({"name":"command_batch","arguments":batch}));
         assert_eq!(r["result"]["isError"], true);
@@ -538,7 +538,7 @@ fn core_resources_match_tools_after_parse_error() {
     assert_eq!(bad["error"]["code"], -32700);
     assert!(bad["id"].is_null());
     let list = rpc(&mut s, 1, "resources/list", json!({}));
-    for (uri, tool) in [("lightcraft://document", "doc_inspect"), ("lightcraft://commands", "command_list")] {
+    for (uri, tool) in [("snipelight://document", "doc_inspect"), ("snipelight://commands", "command_list")] {
         assert!(list["result"]["resources"].as_array().unwrap().iter().any(|r| r["uri"] == uri));
         let resource = rpc(&mut s, 2, "resources/read", json!({"uri":uri}));
         let call = rpc(&mut s, 3, "tools/call", json!({"name":tool,"arguments":{}}));
@@ -546,7 +546,7 @@ fn core_resources_match_tools_after_parse_error() {
         let b: Value = serde_json::from_str(call["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
         assert_eq!(a, b);
     }
-    let old = rpc(&mut s, 4, "resources/read", json!({"uri":"lightcraft://library"}));
+    let old = rpc(&mut s, 4, "resources/read", json!({"uri":"snipelight://library"}));
     assert!(old["result"]["contents"].is_array(), "{old}");
 }
 
@@ -587,7 +587,7 @@ fn modern_requests_receive_result_and_cache_fields() {
         ("tools/list", json!({})),
         ("resources/list", json!({})),
         ("resources/templates/list", json!({})),
-        ("resources/read", json!({"uri":"lightcraft://library"})),
+        ("resources/read", json!({"uri":"snipelight://library"})),
     ] {
         params["_meta"] = meta.clone();
         let r = rpc(&mut s, 1, method, params);
@@ -640,10 +640,10 @@ impl Backend for PngWriter {
         let path = std::path::PathBuf::from(params["path"].as_str().unwrap());
         self.seen.push((path.clone(), path.parent().and_then(|d| std::fs::symlink_metadata(d).ok())));
         if self.dies_mid_write {
-            std::fs::write(path.with_file_name(".lightcraft-mcp-test.tmp"), b"half a png").unwrap();
+            std::fs::write(path.with_file_name(".snipelight-mcp-test.tmp"), b"half a png").unwrap();
             return Err("connection closed".into());
         }
-        crate::write_image(&path, &lightcraft_raster::Rgba8::new(1, 1), 92)?;
+        crate::write_image(&path, &snipelight_raster::Rgba8::new(1, 1), 92)?;
         Ok(json!({"width": 1, "height": 1}))
     }
     fn has_ui(&self) -> bool {
@@ -677,7 +677,7 @@ fn render_and_screenshot_pngs_go_through_a_private_folder() {
         assert!(meta.is_dir() && !meta.file_type().is_symlink(), "{}", dir.display());
         assert_ne!(dir, temp, "{} is right in the shared temp dir", file.display());
         assert_eq!(dir.parent(), Some(temp.as_path()), "{}", file.display());
-        assert!(dir.file_name().unwrap().to_string_lossy().starts_with("lightcraft-mcp-"), "{}", dir.display());
+        assert!(dir.file_name().unwrap().to_string_lossy().starts_with("snipelight-mcp-"), "{}", dir.display());
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
@@ -701,7 +701,7 @@ fn a_relative_save_path_is_checked_and_written_as_the_same_absolute_path() {
                 "engine.execute" => Ok(json!({})),
                 "ui.render" | "ui.screenshot" => {
                     let path = std::path::PathBuf::from(params["path"].as_str().ok_or("no path")?);
-                    crate::write_image(&path, &lightcraft_raster::Rgba8::new(1, 1), 92)?;
+                    crate::write_image(&path, &snipelight_raster::Rgba8::new(1, 1), 92)?;
                     Ok(json!({"width": 1, "height": 1}))
                 }
                 _ => Err(format!("unexpected {method}")),
@@ -722,7 +722,7 @@ fn a_relative_save_path_is_checked_and_written_as_the_same_absolute_path() {
         }
     }
     for (tool, id) in [("render_photo", Some(1)), ("screenshot", None)] {
-        let dir = format!("lightcraft-mcp-save-test-{}-{tool}", std::process::id());
+        let dir = format!("snipelight-mcp-save-test-{}-{tool}", std::process::id());
         std::fs::create_dir_all(&dir).unwrap();
         let _cleanup = Cleanup(dir.clone().into());
         let rel = format!("{dir}/x.png");
@@ -841,7 +841,7 @@ fn resource_templates_read_any_photo_without_changing_the_selection() {
     let mut s = Server::new(Box::new(hl));
     let r = rpc(&mut s, 1, "resources/templates/list", json!({}));
     let templates = r["result"]["resourceTemplates"].as_array().unwrap();
-    for prefix in ["lightcraft://photo/", "lightcraft://develop/"] {
+    for prefix in ["snipelight://photo/", "snipelight://develop/"] {
         let t = templates.iter().find(|t| t["uriTemplate"].as_str().is_some_and(|u| u.starts_with(prefix) && u.contains("{id}"))).unwrap();
         for key in ["name", "title", "description"] {
             assert!(!t[key].as_str().unwrap().is_empty(), "{t}");
@@ -850,32 +850,32 @@ fn resource_templates_read_any_photo_without_changing_the_selection() {
     }
     let select = rpc(&mut s, 2, "tools/call", json!({"name": "select_photos", "arguments": {"ids": [ids[0]]}}));
     assert_eq!(select["result"]["isError"], false, "{select}");
-    let before = rpc(&mut s, 3, "resources/read", json!({"uri": "lightcraft://library"}));
+    let before = rpc(&mut s, 3, "resources/read", json!({"uri": "snipelight://library"}));
     let other = ids[1];
     let read = |s: &mut Server, uri: &str| rpc(s, 4, "resources/read", json!({"uri": uri}));
-    let photo_uri = format!("lightcraft://photo/{other}");
+    let photo_uri = format!("snipelight://photo/{other}");
     let r = read(&mut s, &photo_uri);
     assert_eq!(r["result"]["contents"][0]["uri"], photo_uri.as_str(), "{r}");
     let photo: Value = serde_json::from_str(r["result"]["contents"][0]["text"].as_str().unwrap()).unwrap();
     assert_eq!(photo["id"], other);
     assert_ne!(photo["id"], ids[0]);
-    let develop_uri = format!("lightcraft://develop/{other}");
+    let develop_uri = format!("snipelight://develop/{other}");
     let r = read(&mut s, &develop_uri);
     assert_eq!(r["result"]["contents"][0]["uri"], develop_uri.as_str(), "{r}");
     let develop: Value = serde_json::from_str(r["result"]["contents"][0]["text"].as_str().unwrap()).unwrap();
     assert!(develop.is_object());
-    assert_eq!(before["result"], read(&mut s, "lightcraft://library")["result"], "reading by id leaves the selection alone");
+    assert_eq!(before["result"], read(&mut s, "snipelight://library")["result"], "reading by id leaves the selection alone");
     // the literal URIs still read the active photo
-    let active: Value = serde_json::from_str(read(&mut s, "lightcraft://photo/active")["result"]["contents"][0]["text"].as_str().unwrap()).unwrap();
+    let active: Value = serde_json::from_str(read(&mut s, "snipelight://photo/active")["result"]["contents"][0]["text"].as_str().unwrap()).unwrap();
     assert_eq!(active["id"], ids[0]);
     for uri in [
-        "lightcraft://photo/999999999",
-        "lightcraft://develop/999999999",
-        "lightcraft://photo/abc",
-        "lightcraft://photo/",
-        "lightcraft://photo/+1",
-        "lightcraft://photo/1/2",
-        "lightcraft://develop/-1",
+        "snipelight://photo/999999999",
+        "snipelight://develop/999999999",
+        "snipelight://photo/abc",
+        "snipelight://photo/",
+        "snipelight://photo/+1",
+        "snipelight://photo/1/2",
+        "snipelight://develop/-1",
     ] {
         assert_eq!(read(&mut s, uri)["error"]["code"], -32002, "{uri}");
     }
@@ -965,8 +965,8 @@ fn tools_with_an_output_schema_return_conforming_structured_content() {
     let base = std::env::temp_dir().join(format!("lc-mcp-output-schema-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
     std::fs::create_dir_all(&base).unwrap();
-    let img = lightcraft_raster::Rgba8 { width: 8, height: 8, data: vec![[20, 3, 9, 255]; 64] };
-    let png = lightcraft_codecs::encode_png(&lightcraft_codecs::EncodeImage::rgba8(&img), &lightcraft_codecs::EncodeMeta::default()).unwrap();
+    let img = snipelight_raster::Rgba8 { width: 8, height: 8, data: vec![[20, 3, 9, 255]; 64] };
+    let png = snipelight_codecs::encode_png(&snipelight_codecs::EncodeImage::rgba8(&img), &snipelight_codecs::EncodeMeta::default()).unwrap();
     std::fs::write(base.join("a.png"), png).unwrap();
     let mut s = server();
     let list = rpc(&mut s, 1, "tools/list", json!({}));

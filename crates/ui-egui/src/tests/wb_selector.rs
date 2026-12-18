@@ -6,7 +6,7 @@ use serde_json::json;
 
 use crate::headless::Headless;
 use crate::state::ViewMode;
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 const T: Duration = Duration::from_secs(20);
 const SETTLE: Duration = Duration::from_secs(120);
@@ -16,7 +16,7 @@ const SETTLE: Duration = Duration::from_secs(120);
 /// Clicking it again disarms it.
 #[test]
 fn wb_selector_button_in_compare_opens_detail_like_w() {
-    let app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() });
+    let app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services { png: None, ..Default::default() });
     let mut h = Headless::new(app, [1400.0, 900.0], 1.0);
     let vis: Vec<u64> = h.app.session.visible_cloned().iter().map(|p| p.0).collect();
     h.request("engine.execute", json!({"command": "library.select", "params": {"ids": [vis[0], vis[1]], "active": vis[0]}}), T);
@@ -52,15 +52,15 @@ fn wb_selector_button_in_compare_opens_detail_like_w() {
 fn wb_selector_samples_the_pixel_under_the_pointer_on_a_warped_photo() {
     use crate::panels::detail::CanvasMap;
     use crate::tests::fixtures::SyntheticLibrary;
-    use lightcraft_geom::Point;
-    use lightcraft_pipeline::geometry::Frame;
+    use snipelight_geom::Point;
+    use snipelight_pipeline::geometry::Frame;
 
-    let warped = |d: &mut lightcraft_develop::DevelopSettings| {
+    let warped = |d: &mut snipelight_develop::DevelopSettings| {
         d.geometry.vertical = 100.0;
         d.geometry.horizontal = -100.0;
         d.geometry.rotate = 10.0;
     };
-    let mut d = lightcraft_develop::DevelopSettings::default();
+    let mut d = snipelight_develop::DevelopSettings::default();
     warped(&mut d);
     // the point of the photo the warp moves furthest, still on the canvas: `photo` is the pixel
     // shown there, `framed` its coordinates on the corrected frame

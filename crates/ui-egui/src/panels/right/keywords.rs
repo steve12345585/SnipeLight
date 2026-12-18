@@ -1,8 +1,8 @@
-use super::{HOLD, LightcraftApp, PhotoId, Rect, Tokens, fold_header, json, padded, text_button, vec2};
+use super::{HOLD, SnipeLightApp, PhotoId, Rect, Tokens, fold_header, json, padded, text_button, vec2};
 use craft::ui::buttons::Button;
 use craft::ui::contract::{Props as _, Show as _};
 
-pub(super) fn keywords(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
+pub(super) fn keywords(app: &mut SnipeLightApp, ui: &mut egui::Ui, id: PhotoId) {
     // (the box is the selection's: the active photo only says that there is one)
     if app.session.catalog.photo(id).is_none() {
         return;
@@ -21,7 +21,7 @@ pub(super) fn keywords(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) 
 
 /// The Keywording box: the field that adds keywords, the selection's keywords, the keyword set,
 /// the painter and the suggestions.
-fn keywording(app: &mut LightcraftApp, ui: &mut egui::Ui) {
+fn keywording(app: &mut SnipeLightApp, ui: &mut egui::Ui) {
     let t = Tokens::get(ui.ctx());
     padded(ui, |ui| {
         let selection = app.session.selected();
@@ -102,10 +102,10 @@ struct EnterEdit {
     ids: std::sync::Arc<[u64]>,
     /// The selection the edit was started on (`key_of`).
     selection: u64,
-    /// [`LightcraftApp::selection_changes`] when the edit started: the same photos selected again
+    /// [`SnipeLightApp::selection_changes`] when the edit started: the same photos selected again
     /// after others are another selection.
     changes: u64,
-    /// The library the edit was started in ([`lightcraft_engine::Session::library_generation`]):
+    /// The library the edit was started in ([`snipelight_engine::Session::library_generation`]):
     /// photo ids are a library's own, so the same ids in another library are other photos.
     library: u64,
     /// The last try to apply it was refused: the text stays to be put right.
@@ -135,7 +135,7 @@ impl EnterEdit {
 
     /// Whether the edit was started on `selection` (`key_of`) in the open library, with no other
     /// selection since.
-    fn is_for(&self, app: &mut LightcraftApp, selection: u64) -> bool {
+    fn is_for(&self, app: &mut SnipeLightApp, selection: u64) -> bool {
         self.selection == selection && self.changes == app.selection_changes() && self.library == app.session.library_generation()
     }
 }
@@ -151,7 +151,7 @@ fn enter_id() -> egui::Id {
 /// Applies the Enter Keywords `edit` to the photos it was started on, as one undo step. Returns
 /// whether it was applied (an edit that changes nothing is, and so is one saved in memory but not
 /// written to disk); a refusal or a failed write is said.
-fn apply_enter(app: &mut LightcraftApp, ctx: &egui::Context, edit: &EnterEdit) -> bool {
+fn apply_enter(app: &mut SnipeLightApp, ctx: &egui::Context, edit: &EnterEdit) -> bool {
     match crate::panels::keywording::entered(&app.session.catalog, &edit.start, &edit.text) {
         Ok(change) if change.is_empty() => true,
         Ok(change) => match app.run_typed("photo.setMeta", json!({"ids": &*edit.ids, "addKeywords": change.add, "removeKeywords": change.remove})) {
@@ -173,7 +173,7 @@ fn apply_enter(app: &mut LightcraftApp, ctx: &egui::Context, edit: &EnterEdit) -
 /// the box applies it, and the box gives up the cursor. An edit of another selection, or of another
 /// library, is given up. A refused edit is kept, marked refused, and comes back when Enter Keywords
 /// is chosen again.
-fn leave_enter_keywords(app: &mut LightcraftApp, ui: &mut egui::Ui, selection: &[PhotoId]) {
+fn leave_enter_keywords(app: &mut SnipeLightApp, ui: &mut egui::Ui, selection: &[PhotoId]) {
     let id = enter_id();
     crate::text_field::blur(ui.ctx(), ENTER_FIELD);
     let Some(mut edit) = ui.data(|d| d.get_temp::<EnterEdit>(id)) else { return };
@@ -194,7 +194,7 @@ fn give_up_enter_keywords(ctx: &egui::Context) {
 /// Gives up an Enter Keywords edit once the selection or the library differs from the one it was
 /// started on, whether its box is drawn or not: the same photos selected again later do not bring
 /// it back.
-pub(crate) fn forget_stale_enter_keywords(app: &mut LightcraftApp, ctx: &egui::Context) {
+pub(crate) fn forget_stale_enter_keywords(app: &mut SnipeLightApp, ctx: &egui::Context) {
     let Some(edit) = ctx.data(|d| d.get_temp::<EnterEdit>(enter_id())) else { return };
     let selection = crate::key_of(app.session.selected());
     if !edit.is_for(app, selection) {
@@ -208,7 +208,7 @@ pub(crate) fn forget_stale_enter_keywords(app: &mut LightcraftApp, ctx: &egui::C
 /// up. An edit whose box was hidden with its panel is applied when the box is next drawn. Another
 /// selection while the box is being edited, or another library opened, gives the edit up too. A
 /// refused edit keeps its text and says why.
-fn enter_keywords(app: &mut LightcraftApp, ui: &mut egui::Ui, selection: &[PhotoId]) {
+fn enter_keywords(app: &mut SnipeLightApp, ui: &mut egui::Ui, selection: &[PhotoId]) {
     let id = enter_id();
     let key = crate::key_of(selection);
     let changes = app.selection_changes();
@@ -353,17 +353,17 @@ fn hold_list_in_place(ui: &mut egui::Ui, top: f32) {
 
 /// The keyword set: pick a set, then nine buttons (⌥1–⌥9) that toggle its keywords on the
 /// selected photos; "Save as Set…" keeps the current nine under a name.
-fn keyword_set(app: &mut LightcraftApp, ui: &mut egui::Ui) {
+fn keyword_set(app: &mut SnipeLightApp, ui: &mut egui::Ui) {
     // on: every selected photo has it (⌥1–⌥9 then take it off them); partly on: only some do
     let selection = app.session.selected();
     let chips = app.caches.keyword_chips(&app.session.catalog, &selection);
     let t = Tokens::get(ui.ctx());
-    let sets = lightcraft_engine::cmd::keywords::keyword_sets_json(&app.session);
+    let sets = snipelight_engine::cmd::keywords::keyword_sets_json(&app.session);
     let current = sets["current"].as_str().unwrap_or_default().to_string();
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 4.0;
         ui.label(egui::RichText::new(crate::i18n::tr("Keyword Set")).size(12.5).color(t.text_dim));
-        let recent = lightcraft_engine::cmd::keywords::RECENT;
+        let recent = snipelight_engine::cmd::keywords::RECENT;
         let face = crate::i18n::builtin_label(&current, current == recent).to_owned();
         // (the dropdown takes the rest of the line, so a long set name is not cut and the chevron stays)
         let room = ui.available_width();
@@ -455,7 +455,7 @@ fn keyword_set(app: &mut LightcraftApp, ui: &mut egui::Ui) {
                 }
                 continue;
             }
-            let chip = chips.iter().find(|c| lightcraft_catalog::keywords::same(&c.path, &lightcraft_catalog::keywords::clean(k)));
+            let chip = chips.iter().find(|c| snipelight_catalog::keywords::same(&c.path, &snipelight_catalog::keywords::clean(k)));
             let on = chip.is_some_and(|c| c.on_all());
             let some = chip.is_some() && !on;
             let short = format!("{}{}", k.rsplit('|').next().unwrap_or(k), if some { " *" } else { "" });

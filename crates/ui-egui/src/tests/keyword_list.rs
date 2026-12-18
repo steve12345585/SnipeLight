@@ -6,7 +6,7 @@ use std::time::Duration;
 use serde_json::json;
 
 use crate::headless::Headless;
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 const T: Duration = Duration::from_secs(20);
 const SETTLE: Duration = Duration::from_secs(120);
@@ -18,7 +18,7 @@ fn keywords_panel() -> (Headless, Vec<u64>) {
 
 /// [`keywords_panel`] in a window of `size` (tall enough, every keyword row is on screen).
 fn keywords_panel_at(size: [f32; 2]) -> (Headless, Vec<u64>) {
-    let app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() });
+    let app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services { png: None, ..Default::default() });
     let mut h = Headless::new(app, size, 1.0);
     let ids: Vec<u64> = h.app.session.visible_cloned().iter().take(2).map(|p| p.0).collect();
     for (method, params) in [
@@ -50,7 +50,7 @@ fn has(h: &Headless, id: &str) -> bool {
 }
 
 fn keywords_of(h: &Headless, id: u64) -> Vec<String> {
-    h.app.session.catalog.photo(lightcraft_catalog::PhotoId(id)).unwrap().meta.keywords.clone()
+    h.app.session.catalog.photo(snipelight_catalog::PhotoId(id)).unwrap().meta.keywords.clone()
 }
 
 /// The list shows every keyword with its photo count, a keyword without photos too; the triangle
@@ -204,9 +204,9 @@ fn cmd_shift_k_without_a_picked_keyword_opens_no_dialog() {
 fn opening_another_library_drops_the_picked_keyword() {
     let dir = std::env::temp_dir().join(format!("lc-ui-keyword-list-switch-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    let mut session = lightcraft_engine::Session::new().with_fs();
+    let mut session = snipelight_engine::Session::new().with_fs();
     session.open_library(dir.join("first"), false).unwrap();
-    let app = LightcraftApp::new(session, Services { png: None, ..Default::default() });
+    let app = SnipeLightApp::new(session, Services { png: None, ..Default::default() });
     let mut h = Headless::new(app, [1400.0, 1000.0], 1.0);
     ask(&mut h, "ui.set", json!({"view": "photoGrid", "right": "keywords"}));
     run(&mut h, "keyword.create", json!({"name": "Weddings"}));
@@ -729,16 +729,16 @@ fn keyword_rows(h: &Headless) -> Vec<String> {
 
 /// A library with `keywords` top-level keywords (six to a photo), its Keyword List open.
 fn many_keywords(keywords: u64) -> Headless {
-    let mut s = lightcraft_engine::Session::new();
+    let mut s = snipelight_engine::Session::new();
     for i in 0..keywords / 6 {
-        let path = format!("/lightcraft-kw-test/IMG_{i:05}.jpg");
-        let id = lightcraft_catalog::PhotoId(i + 1);
+        let path = format!("/snipelight-kw-test/IMG_{i:05}.jpg");
+        let id = snipelight_catalog::PhotoId(i + 1);
         let name = format!("IMG_{i:05}.jpg");
-        let mut p = lightcraft_catalog::Photo::new(id, lightcraft_catalog::Source::File { path }, &name, "JPEG", 60, 40, "2026-01-01T00:00:00");
+        let mut p = snipelight_catalog::Photo::new(id, snipelight_catalog::Source::File { path }, &name, "JPEG", 60, 40, "2026-01-01T00:00:00");
         p.meta.keywords = (0..6).map(|k| format!("Keyword {:05}", i * 6 + k)).collect();
-        s.catalog.apply(lightcraft_catalog::Op::AddPhoto { photo: Box::new(p) }).unwrap();
+        s.catalog.apply(snipelight_catalog::Op::AddPhoto { photo: Box::new(p) }).unwrap();
     }
-    let mut h = Headless::new(LightcraftApp::new(s, Services { png: None, ..Default::default() }), [1400.0, 900.0], 1.0);
+    let mut h = Headless::new(SnipeLightApp::new(s, Services { png: None, ..Default::default() }), [1400.0, 900.0], 1.0);
     ask(&mut h, "ui.set", json!({"view": "photoGrid", "right": "keywords"}));
     h
 }

@@ -2,8 +2,8 @@
 use super::*;
 use crate::headless::HeadlessView;
 use egui::{Event, Key, Modifiers, PointerButton, Rect};
-use lightcraft_catalog::{Op, Photo, Source};
-use lightcraft_engine::cmd::mask_effects::BrushSettings;
+use snipelight_catalog::{Op, Photo, Source};
+use snipelight_engine::cmd::mask_effects::BrushSettings;
 
 const SDK_NAMING: bool = true;
 // Public SDK overlays do not populate egui's legacy Popup memory. Current
@@ -26,7 +26,7 @@ fn save_popup_open(ctx: &egui::Context) -> bool {
 }
 fn save_historical_popup_open(ctx: &egui::Context) -> bool {
     egui::Popup::is_any_open(ctx)
-        || craft::ui::runtime::overlay::family(ctx, egui::Id::unique("lightcraft.save-effect"))
+        || craft::ui::runtime::overlay::family(ctx, egui::Id::unique("snipelight.save-effect"))
             .into_iter()
             .filter_map(|id| craft::ui::runtime::overlay::entry(ctx, id))
             .any(|entry| !entry.exiting && matches!(entry.rank, craft::ui::runtime::overlay::Rank::Popup))
@@ -168,7 +168,7 @@ impl Drop for Output {
     }
 }
 struct Review {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     tick: u32,
     rects: Vec<(String, Rect)>,
@@ -186,7 +186,7 @@ impl Review {
     fn new() -> Self {
         let old_language = crate::i18n::language();
         crate::i18n::set_language(crate::i18n::Locale::En);
-        let mut s = lightcraft_engine::Session::new();
+        let mut s = snipelight_engine::Session::new();
         let id = s.catalog.alloc_photo_id();
         let photo = Photo::new(id, Source::Demo { scene: 0 }, "IMG_0042.JPG", "JPEG", 6000, 4000, "2026-01-14T05:58:48");
         s.commit("fixture", Op::AddPhoto { photo: Box::new(photo) }).unwrap();
@@ -199,7 +199,7 @@ impl Review {
         // Genuine command fixture data, before the immutable photo/history baseline. No scalar UI edits.
         s.execute("mask.adjust", &json!({"values":{"exposure":0.5,"shadows":30,"color_hue":210,"color_sat":15,"amount":70}})).unwrap();
         assert!(s.active_mask.is_some());
-        let app = LightcraftApp::new(s, crate::Services { local_places: Some(vec![]), png: None, ..Default::default() });
+        let app = SnipeLightApp::new(s, crate::Services { local_places: Some(vec![]), png: None, ..Default::default() });
         let ctx = egui::Context::default();
         crate::theme::install_fonts(&ctx);
         crate::theme::apply(&ctx);
@@ -549,12 +549,12 @@ impl Review {
         format!("unmapped-real-focus:{focused:?}")
     }
     fn observe(&self, stage: &str) {
-        let family: Vec<_> = craft::ui::runtime::overlay::family(&self.ctx, egui::Id::unique("lightcraft.save-effect"))
+        let family: Vec<_> = craft::ui::runtime::overlay::family(&self.ctx, egui::Id::unique("snipelight.save-effect"))
             .into_iter()
             .filter_map(|id| craft::ui::runtime::overlay::entry(&self.ctx, id))
             .map(|entry| json!({"id":format!("{:?}",entry.id),"rank":format!("{:?}",entry.rank),"exiting":entry.exiting}))
             .collect();
-        let bound_popup = self.ctx.data(|data| data.get_temp::<bool>(egui::Id::unique("lightcraft.save-effect.group-popup")));
+        let bound_popup = self.ctx.data(|data| data.get_temp::<bool>(egui::Id::unique("snipelight.save-effect.group-popup")));
         println!(
             "SAVE_EFFECT_FLOW {}",
             json!({"stage":stage,"dialogAfter":self.app.ui.dialog,"focus":self.focus_name(),
@@ -838,13 +838,13 @@ fn keyboard_bulk_and_flags(r: &mut Review, all: &[String], changed: &[String], i
 // Observation-only continuation: this is not a replacement for the unchanged
 // Group journey's press-frame assertion and cannot establish that journey passed.
 fn save_effect_trace_frame_snapshot(r: &Review, stage: &str) {
-    let family: Vec<_> = craft::ui::runtime::overlay::family(&r.ctx, egui::Id::unique("lightcraft.save-effect"))
+    let family: Vec<_> = craft::ui::runtime::overlay::family(&r.ctx, egui::Id::unique("snipelight.save-effect"))
         .into_iter()
         .filter_map(|id| craft::ui::runtime::overlay::entry(&r.ctx, id))
         .map(|entry| json!({"id":format!("{:?}",entry.id),"rank":format!("{:?}",entry.rank),"exiting":entry.exiting}))
         .collect();
     let output = r.ctx.data(|data| data.get_temp::<serde_json::Value>(egui::Id::unique("save-effect-popup-frame-provenance")));
-    let bound = r.ctx.data(|data| data.get_temp::<bool>(egui::Id::unique("lightcraft.save-effect.group-popup")));
+    let bound = r.ctx.data(|data| data.get_temp::<bool>(egui::Id::unique("snipelight.save-effect.group-popup")));
     let targets: Vec<_> = r.hits.iter().filter(|(name,_)|name.starts_with("popup:")).map(|(name,hit)| {
         let response = r.ctx.read_response(hit.id);
         let point = response.as_ref().map(|response|response.rect.center());
@@ -1014,7 +1014,7 @@ fn save_effect_group_popup_close_frame_provenance_diagnostic() {
     assert_eq!(r.draft().0, unchanged.0);
     assert_eq!(r.draft().1, unchanged.1, "the old option must not select a group");
     assert_eq!(r.saved(), saved);
-    let bound = r.ctx.data(|data| data.get_temp::<bool>(egui::Id::unique("lightcraft.save-effect.group-popup")));
+    let bound = r.ctx.data(|data| data.get_temp::<bool>(egui::Id::unique("snipelight.save-effect.group-popup")));
     assert_eq!(bound, Some(false));
     r.safety();
 }

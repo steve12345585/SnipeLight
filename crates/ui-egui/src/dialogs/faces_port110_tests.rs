@@ -60,16 +60,16 @@ fn key(key: Key) -> Vec<Event> {
     [true, false].map(|pressed| Event::Key { key, physical_key: Some(key), pressed, repeat: false, modifiers: Modifiers::NONE }).to_vec()
 }
 
-fn app() -> LightcraftApp {
-    LightcraftApp::new(lightcraft_engine::Session::with_demo(), crate::Services::default())
+fn app() -> SnipeLightApp {
+    SnipeLightApp::new(snipelight_engine::Session::with_demo(), crate::Services::default())
 }
 
-fn draw_model(ui: &mut Ui, app: &mut LightcraftApp, model: &Value, download: Option<&Value>) {
+fn draw_model(ui: &mut Ui, app: &mut SnipeLightApp, model: &Value, download: Option<&Value>) {
     let tokens = Tokens::get(ui.ctx());
     model_row(app, ui, &tokens, model, download, true);
 }
 
-fn draw_terms(ui: &mut Ui, app: &mut LightcraftApp, info: &Value, accepted: &mut bool) {
+fn draw_terms(ui: &mut Ui, app: &mut SnipeLightApp, info: &Value, accepted: &mut bool) {
     let tokens = Tokens::get(ui.ctx());
     model_dialog(app, ui, &tokens, info, accepted);
 }

@@ -13,5 +13,5 @@ fn filter_kind_sdk_row_locator_is_unique_and_clicks_real_raw_row() {
     }
     ask(&mut h, "ui.clickWidget", json!({"id": "filter:kind-raw"}));
     assert_eq!(visible(&mut h), vec![102]);
-    assert_eq!(h.app.session.filter.kind, Some(lightcraft_catalog::MediaKind::Raw));
+    assert_eq!(h.app.session.filter.kind, Some(snipelight_catalog::MediaKind::Raw));
 }

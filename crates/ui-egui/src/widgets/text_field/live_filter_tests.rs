@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use super::*;
 use crate::headless::Headless;
 use crate::state::Dialog;
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 const T: Duration = Duration::from_secs(20);
 const SETTLE: Duration = Duration::from_secs(120);
@@ -73,7 +73,7 @@ fn tab_to_action(h: &mut Headless, widget: &str) {
 }
 
 fn keywords() -> Headless {
-    let app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() });
+    let app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services { png: None, ..Default::default() });
     let mut h = Headless::new(app, [1400.0, 1000.0], 1.0);
     ask(&mut h, "ui.set", json!({"view": "photoGrid", "right": "keywords"}));
     ask(&mut h, "engine.execute", json!({"command": "keyword.create", "params": {"name": "Seam unique keyword"}}));
@@ -88,8 +88,8 @@ fn keyword_filter(h: &Headless) -> String {
 fn effects() -> Headless {
     let mut h = keywords();
     h.app.session.mask_effects = vec![
-        lightcraft_engine::cmd::mask_effects::MaskEffect { name: "Seam Sky".into(), ..Default::default() },
-        lightcraft_engine::cmd::mask_effects::MaskEffect { name: "Seam Skin".into(), ..Default::default() },
+        snipelight_engine::cmd::mask_effects::MaskEffect { name: "Seam Sky".into(), ..Default::default() },
+        snipelight_engine::cmd::mask_effects::MaskEffect { name: "Seam Skin".into(), ..Default::default() },
     ];
     h.app.ui.dialog = Some(Dialog::ManageEffects {
         search: String::new(),

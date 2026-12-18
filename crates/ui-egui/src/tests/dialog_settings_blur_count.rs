@@ -1,7 +1,7 @@
 //! Count actual prefs.json writes caused by a real Settings text-field blur.
-use crate::{LightcraftApp, Services, headless::Headless};
-use lightcraft_catalog::{MemStore, Store};
-use lightcraft_engine::{Session, library::LibraryStores};
+use crate::{SnipeLightApp, Services, headless::Headless};
+use snipelight_catalog::{MemStore, Store};
+use snipelight_engine::{Session, library::LibraryStores};
 use serde_json::{Value, json};
 use std::io;
 use std::sync::{
@@ -58,7 +58,7 @@ fn tab_blur_of_real_copyright_writes_preferences_exactly_once() {
             false,
         )
         .unwrap();
-    let mut h = Headless::new(LightcraftApp::new(session, Services::default()), [1400.0, 1100.0], 1.0);
+    let mut h = Headless::new(SnipeLightApp::new(session, Services::default()), [1400.0, 1100.0], 1.0);
     assert!(h.settle(T));
     ask(&mut h, "engine.execute", json!({"command":"app.settings","params":{"tab":"import"}}));
     let before = writes.load(Ordering::SeqCst);

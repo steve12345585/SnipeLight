@@ -1,14 +1,14 @@
 //! Actual installed settings-group callers. No engine/model/outer-dialog adapter is replaced.
-use crate::LightcraftApp;
+use crate::SnipeLightApp;
 use crate::headless::HeadlessView;
 use crate::state::Dialog;
 use egui::{Event, Key, Modifiers, PointerButton, Rect};
-use lightcraft_catalog::{Op, Photo, PhotoId, Source};
-use lightcraft_develop::SettingsGroup;
+use snipelight_catalog::{Op, Photo, PhotoId, Source};
+use snipelight_develop::SettingsGroup;
 use serde_json::{Value, json};
 
 struct Checklist {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     tick: u32,
     rects: Vec<(String, Rect)>,
@@ -23,7 +23,7 @@ impl Checklist {
     fn new() -> Self {
         let original_locale = crate::i18n::language();
         crate::i18n::set_language(crate::i18n::Locale::En);
-        let mut session = lightcraft_engine::Session::new();
+        let mut session = snipelight_engine::Session::new();
         let ids = [session.catalog.alloc_photo_id(), session.catalog.alloc_photo_id()];
         for (id, name) in [(ids[0], "Group source"), (ids[1], "Group target")] {
             let photo = Photo::new(id, Source::Demo { scene: 0 }, name, "JPEG", 6000, 4000, "2026-01-14T05:58:48");
@@ -33,7 +33,7 @@ impl Checklist {
         session.execute("develop.set", &json!({"values":{"light.exposure":1.0,"color.vibrance":30.0}})).unwrap();
         session.execute("develop.copy", &json!({"groups":["light","color"]})).unwrap();
         session.execute("library.select", &json!({"ids":[ids[1]]})).unwrap();
-        let app = LightcraftApp::new(session, crate::Services { local_places: Some(vec![]), png: None, ..Default::default() });
+        let app = SnipeLightApp::new(session, crate::Services { local_places: Some(vec![]), png: None, ..Default::default() });
         let ctx = egui::Context::default();
         crate::theme::install_fonts(&ctx);
         crate::theme::apply(&ctx);

@@ -1,6 +1,6 @@
 use super::geometry::CanvasMap;
 use super::{
-    Affine, Color32, DevelopSettings, Frame, Gesture, LightcraftApp, PhotoId, Point, Pos2, Rect, Stroke, Tokens, json, pos2, register, vec2,
+    Affine, Color32, DevelopSettings, Frame, Gesture, SnipeLightApp, PhotoId, Point, Pos2, Rect, Stroke, Tokens, json, pos2, register, vec2,
 };
 
 // A single reflection reverses the clockwise direction between photo and screen.
@@ -11,7 +11,7 @@ pub(super) fn display_angle(angle: f64, flip_h: bool, flip_v: bool) -> f64 {
 // ------------------------------------------------------------------------ crop
 
 pub(super) fn crop_overlay(
-    app: &mut LightcraftApp,
+    app: &mut SnipeLightApp,
     ui: &mut egui::Ui,
     resp: &egui::Response,
     map: &CanvasMap,
@@ -34,7 +34,7 @@ pub(super) fn crop_overlay(
     let preview;
     let d = match app.crop_tool_preview() {
         Some(geometry) => {
-            preview = DevelopSettings { crop: lightcraft_develop::Crop { geometry, ..d.crop }, ..d.clone() };
+            preview = DevelopSettings { crop: snipelight_develop::Crop { geometry, ..d.crop }, ..d.clone() };
             &preview
         }
         None => d,
@@ -123,7 +123,7 @@ pub(super) fn crop_overlay(
 /// The crop tool's pointer pass for one frame: the box on screen, how a point maps back into the
 /// crop's own space, and the gesture a press, drag or double-click turns into.
 struct CropView<'a> {
-    app: &'a mut LightcraftApp,
+    app: &'a mut SnipeLightApp,
     ui: &'a mut egui::Ui,
     resp: &'a egui::Response,
     map: &'a CanvasMap,
@@ -290,7 +290,7 @@ impl CropView<'_> {
         match self.app.gesture.clone() {
             Some(Gesture::CropHandle { handle, start, angle }) => {
                 // The crop model decides what the drag does (anchor, aspect lock, image bounds): see
-                // `lightcraft_geom::drag_crop`; the UI only reports where the pointer started and is.
+                // `snipelight_geom::drag_crop`; the UI only reports where the pointer started and is.
                 let n = self.to_crop_space(q, angle);
                 let orig = self.ui.input(|i| i.pointer.press_origin()).map(|q0| self.to_crop_space(q0, angle)).unwrap_or(n);
                 // Shift keeps the current proportions for this drag only; the Lock toggle is untouched.
@@ -415,7 +415,7 @@ impl CropView<'_> {
 /// A crop drag cut short (the tool switched before the release, Guided Upright included) leaves its
 /// gesture behind: with no button held it is over. It ends like a release, so the drag becomes its
 /// own undo step instead of staying an open preview.
-fn end_stale_crop_gesture(app: &mut LightcraftApp, ui: &egui::Ui, resp: &egui::Response) {
+fn end_stale_crop_gesture(app: &mut SnipeLightApp, ui: &egui::Ui, resp: &egui::Response) {
     // the offscreen frame of a headless screenshot has no pointer of its own: it would take the
     // window's held button for a release
     if app.drawing_offscreen {
@@ -433,7 +433,7 @@ fn end_stale_crop_gesture(app: &mut LightcraftApp, ui: &egui::Ui, resp: &egui::R
 /// A crop gesture still held when the loupe is gone (the view switched to the grid mid-drag):
 /// `crop_overlay` no longer runs to end it, so it ends here, once per UI pass. Like a release, but
 /// only on the interaction it began; another client's is left open.
-pub(crate) fn end_crop_gesture_off_loupe(app: &mut LightcraftApp) {
+pub(crate) fn end_crop_gesture_off_loupe(app: &mut SnipeLightApp) {
     if app.drawing_offscreen || !is_crop_gesture(&app.gesture) || app.ui.fullscreen || app.ui.view == crate::state::ViewMode::Detail {
         return;
     }
@@ -448,7 +448,7 @@ pub(crate) fn end_crop_gesture_off_loupe(app: &mut LightcraftApp) {
 /// Ends the interaction a crop gesture began. A new box that never landed (every `crop.box` was
 /// refused) is rolled back, so the ratio `begin_crop` applied is not committed with it; anything
 /// else is one undo step.
-fn finish_crop_gesture(app: &mut LightcraftApp, gesture: &Option<Gesture>) {
+fn finish_crop_gesture(app: &mut SnipeLightApp, gesture: &Option<Gesture>) {
     if matches!(gesture, Some(Gesture::CropNewBox { applied: false, .. })) {
         if let Err(e) = app.session.cancel_interaction() {
             app.ui.status = e.to_string();
@@ -459,7 +459,7 @@ fn finish_crop_gesture(app: &mut LightcraftApp, gesture: &Option<Gesture>) {
 }
 
 /// Records the pan's offset together with the rect it describes (from the engine's current one).
-fn record_pan(app: &mut LightcraftApp, id: PhotoId) {
+fn record_pan(app: &mut SnipeLightApp, id: PhotoId) {
     let Some(rect) = app.session.develop_of(id).map(|d| d.crop.geometry.rect) else { return };
     if let Some(Gesture::CropPan { start_rect, pan0 }) = &app.gesture {
         let (c0, c1) = (start_rect.center(), rect.center());
@@ -476,7 +476,7 @@ fn is_crop_gesture(gesture: &Option<Gesture>) -> bool {
 /// engine's number for that interaction.
 pub(crate) type CropOwner = ((u64, u64), u64);
 
-fn crop_owner(app: &LightcraftApp, id: PhotoId) -> Option<CropOwner> {
+fn crop_owner(app: &SnipeLightApp, id: PhotoId) -> Option<CropOwner> {
     Some(((app.session.library_generation(), id.0), app.session.interaction_serial()?))
 }
 
@@ -484,7 +484,7 @@ fn crop_owner(app: &LightcraftApp, id: PhotoId) -> Option<CropOwner> {
 /// its interaction replaced (another client's `develop.beginInteraction`) or gone. Its start rect
 /// would otherwise be written into whatever interaction the engine holds now, and released into a
 /// commit. The interaction, if any, is not ended here: it is not the gesture's. True when dropped.
-pub(super) fn drop_foreign_crop_gesture(app: &mut LightcraftApp, id: PhotoId) -> bool {
+pub(super) fn drop_foreign_crop_gesture(app: &mut SnipeLightApp, id: PhotoId) -> bool {
     let ours = app.crop_owner.is_some() && app.crop_owner == crop_owner(app, id);
     if !is_crop_gesture(&app.gesture) || ours {
         return false;
@@ -531,7 +531,7 @@ const CROP_HANDLE_NAMES: [&str; 9] = [
 /// undo step each), as a pointer drag from its place would. Return applies the crop. True when the
 /// frame is over (the crop was applied).
 fn crop_keys(
-    app: &mut LightcraftApp,
+    app: &mut SnipeLightApp,
     ui: &mut egui::Ui,
     map: &CanvasMap,
     handles: &[Pos2],
@@ -581,7 +581,7 @@ fn crop_keys(
 /// The crop angle as the rotation readout shows it: like the Straighten value, in degrees.
 pub(crate) fn crop_angle_label(angle: f64) -> String {
     let shown =
-        lightcraft_develop::controls::find("crop.angle").map_or_else(|| format!("{angle:.2}"), |spec| crate::widgets::shown_value(spec, angle));
+        snipelight_develop::controls::find("crop.angle").map_or_else(|| format!("{angle:.2}"), |spec| crate::widgets::shown_value(spec, angle));
     // the slider's format turns a rounded −0.00 into "0": every zero reads "0.00", the angle's
     // usual two decimals
     let shown = if shown == "0" { "0.00".to_string() } else { shown };
@@ -608,7 +608,7 @@ pub(crate) fn readout_rect(at: Pos2, size: egui::Vec2, bounds: Rect) -> Rect {
 /// On top of everything (the tooltip layer), so neither the photo nor a panel covers it.
 /// A painter clipped to the loupe: zoomed in, the crop box reaches past it, and the filmstrip
 /// below shares this `ui` (#3966: the box and its handles were painted over the filmstrip).
-fn loupe_painter(app: &LightcraftApp, ui: &egui::Ui) -> egui::Painter {
+fn loupe_painter(app: &SnipeLightApp, ui: &egui::Ui) -> egui::Painter {
     let clip = app.canvas_rect.map_or(ui.clip_rect(), |c| c.intersect(ui.clip_rect()));
     ui.painter().with_clip_rect(clip)
 }
@@ -664,13 +664,13 @@ fn angle_readout(ui: &egui::Ui, at: Pos2, angle: f64, bounds: Rect) {
 /// The size photo `id` comes out at with its crop, at its full resolution (what an export at full size
 /// gives), as "W × H px". While the crop tool shows the remembered ratio's box on an untouched photo,
 /// that box's size. `None` without the photo.
-pub(crate) fn crop_size_text(app: &LightcraftApp, id: PhotoId) -> Option<String> {
+pub(crate) fn crop_size_text(app: &SnipeLightApp, id: PhotoId) -> Option<String> {
     let p = app.session.catalog.photo(id)?;
     let mut d = DevelopSettings::clone(&*app.session.develop_of(id)?);
     if let Some(geometry) = app.crop_tool_preview().filter(|_| app.session.active() == Some(id)) {
         d.crop.geometry = geometry;
     }
-    let (w, h) = lightcraft_pipeline::native_output_size(p.width.max(1) as usize, p.height.max(1) as usize, &d);
+    let (w, h) = snipelight_pipeline::native_output_size(p.width.max(1) as usize, p.height.max(1) as usize, &d);
     // rounded as an export rounds them
     Some(format!("{} × {} px", w.round().max(1.0) as u64, h.round().max(1.0) as u64))
 }
@@ -690,7 +690,7 @@ fn size_readout(ui: &egui::Ui, at: Pos2, text: &str, bounds: Rect) {
 /// Guided Upright: draw up to four guides along lines that should be vertical or horizontal. Guides are
 /// stored in lens-corrected (pre-perspective) coordinates, so they stay attached to the image as it warps.
 fn guided_overlay(
-    app: &mut LightcraftApp,
+    app: &mut SnipeLightApp,
     ui: &mut egui::Ui,
     resp: &egui::Response,
     map: &CanvasMap,
@@ -1012,7 +1012,7 @@ fn frame_crop_quad(d: &DevelopSettings, frame: &Frame) -> [Point; 4] {
 /// screen angle (so a level line on the turned canvas leaves the angle where it is). `base` is the
 /// display's current rotation: 0 in the Photoshop style, the crop angle in the Lightroom style.
 /// `held`: drawn with ⌘ held in the crop tool, which stays active afterwards.
-fn straighten_overlay(app: &mut LightcraftApp, ui: &mut egui::Ui, resp: &egui::Response, held: bool, base: f64, frame: &Frame) {
+fn straighten_overlay(app: &mut SnipeLightApp, ui: &mut egui::Ui, resp: &egui::Response, held: bool, base: f64, frame: &Frame) {
     ui.ctx().set_cursor_icon(egui::CursorIcon::Crosshair);
     if !held && resp.double_clicked() {
         app.auto_straighten(ui.ctx());

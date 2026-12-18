@@ -144,7 +144,7 @@ impl std::fmt::Debug for Docked {
 }
 
 /// The app's arrangement, or the one its panel settings make when it has none yet.
-fn current(app: &crate::LightcraftApp) -> Workspace {
+fn current(app: &crate::SnipeLightApp) -> Workspace {
     app.ui.docking.clone().map(Docked::into_inner).unwrap_or_else(|| from_ui(app))
 }
 
@@ -190,7 +190,7 @@ fn error(error: DockError) -> String {
     error.to_string()
 }
 
-/// The shared checks plus LightCraft's own: saved settings cannot float, hide, share or
+/// The shared checks plus SnipeLight's own: saved settings cannot float, hide, share or
 /// collapse the photo view, nor send a hidden panel back onto it.
 pub fn validate(workspace: &Workspace) -> Result<(), String> {
     workspace.validate().map_err(error)?;
@@ -426,17 +426,17 @@ fn run(workspace: &mut Workspace, params: &Value) -> Result<(), String> {
     apply(workspace, action)
 }
 
-fn from_ui(app: &crate::LightcraftApp) -> Workspace {
+fn from_ui(app: &crate::SnipeLightApp) -> Workspace {
     docked(crate::state::LEFT_WIDTH.clamp(app.ui.left_width), crate::state::RIGHT_WIDTH.clamp(app.ui.right_width))
 }
 
-fn sync(workspace: &mut Workspace, app: &crate::LightcraftApp) -> Result<(), String> {
+fn sync(workspace: &mut Workspace, app: &crate::SnipeLightApp) -> Result<(), String> {
     set_visible(workspace, Panel::Library, app.ui.left_panel)?;
     set_visible(workspace, Panel::Tools, app.ui.right != crate::state::RightPanel::None)?;
     set_visible(workspace, Panel::Presets, app.ui.presets)
 }
 
-fn publish_visibility(app: &mut crate::LightcraftApp, workspace: &Workspace) {
+fn publish_visibility(app: &mut crate::SnipeLightApp, workspace: &Workspace) {
     let layout = workspace.layout();
     app.ui.left_panel = layout.contains(&Panel::Library);
     app.ui.presets = layout.contains(&Panel::Presets);
@@ -466,11 +466,11 @@ fn publish_visibility(app: &mut crate::LightcraftApp, workspace: &Workspace) {
     }
 }
 
-pub(crate) fn exposed(app: &crate::LightcraftApp, panel: Panel) -> bool {
+pub(crate) fn exposed(app: &crate::SnipeLightApp, panel: Panel) -> bool {
     app.ui.docking.as_ref().is_none_or(|workspace| exposed_in(workspace, panel))
 }
 
-pub(crate) fn reveal_command(app: &mut crate::LightcraftApp, id: &str) -> Result<(), String> {
+pub(crate) fn reveal_command(app: &mut crate::SnipeLightApp, id: &str) -> Result<(), String> {
     let panel = if id == "panel.presets" && app.ui.presets {
         Some(Panel::Presets)
     } else if id == "app.showInFolders" {
@@ -529,7 +529,7 @@ fn cancel_gestures(ctx: &egui::Context) {
 
 /// Explicit host commands replace the snapshot before rendering. Cancel only their old
 /// gestures; actions returned by the renderer must keep continuous resizing alive.
-pub(crate) fn cancel_replaced_gesture(app: &crate::LightcraftApp, workspace: Option<&Workspace>) {
+pub(crate) fn cancel_replaced_gesture(app: &crate::SnipeLightApp, workspace: Option<&Workspace>) {
     let replaced = match (app.ui.docking.as_deref(), workspace) {
         (Some(old), Some(next)) => old.layout() != next.layout() || old.hidden() != next.hidden(),
         (None, None) => false,
@@ -540,15 +540,15 @@ pub(crate) fn cancel_replaced_gesture(app: &crate::LightcraftApp, workspace: Opt
     }
 }
 
-pub fn command(app: &mut crate::LightcraftApp, reset: bool, params: &Value) -> Result<Value, String> {
+pub fn command(app: &mut crate::SnipeLightApp, reset: bool, params: &Value) -> Result<Value, String> {
     command_impl(app, reset, params, false)
 }
 
-fn command_impl(app: &mut crate::LightcraftApp, reset: bool, params: &Value, renderer_action: bool) -> Result<Value, String> {
+fn command_impl(app: &mut crate::SnipeLightApp, reset: bool, params: &Value, renderer_action: bool) -> Result<Value, String> {
     let mut workspace = current(app);
     if reset {
         workspace = default_workspace();
-        // The usual LightCraft starting workspace shows its current tool beside the photo.
+        // The usual SnipeLight starting workspace shows its current tool beside the photo.
         set_visible(&mut workspace, Panel::Library, false)?;
         set_visible(&mut workspace, Panel::Presets, false)?;
     } else {
@@ -573,8 +573,8 @@ struct Specs {
 impl PanelSpecs<Panel> for Specs {
     fn spec(&self, panel: &Panel) -> PanelSpec {
         let spec = PanelSpec::new(crate::i18n::tr(panel.label()).to_string()).limits(panel_limits(*panel));
-        // LightCraft's panels frame and pad their own content, as they did before the dock: the dock shows their
-        // bodies edge to edge, without its panel padding (only a document's group does that; LightCraft has no OS
+        // SnipeLight's panels frame and pad their own content, as they did before the dock: the dock shows their
+        // bodies edge to edge, without its panel padding (only a document's group does that; SnipeLight has no OS
         // windows for the kind to change). A framework gap: no body-padding option of its own.
         if *panel == Panel::Canvas { spec.canvas() } else { spec.window_kind(WindowKind::Document) }
     }
@@ -656,7 +656,7 @@ fn specs() -> Arc<Tracked<Specs>> {
     })
 }
 
-/// How LightCraft's dock behaves: a panel dropped at an empty window edge makes a dock, the photo
+/// How SnipeLight's dock behaves: a panel dropped at an empty window edge makes a dock, the photo
 /// takes no tabs, and floating panels stay in the app window (they had no OS windows before).
 fn dock_config() -> DockConfig {
     DockConfig::default().side_edge_zones(false).new_dock_zones(true).close_others_item(true).native_windows(false)
@@ -665,7 +665,7 @@ fn dock_config() -> DockConfig {
 /// The panel bodies, and the photo view's place: the photo is drawn after the dock, so tool and
 /// preset panels publish hover previews before the photo consumes them.
 struct Content<'a> {
-    app: &'a mut crate::LightcraftApp,
+    app: &'a mut crate::SnipeLightApp,
     canvas: Option<egui::Ui>,
 }
 
@@ -725,7 +725,7 @@ fn register_column_widths(ctx: &egui::Context, columns: &[(Panel, egui::Rect)]) 
 /// the column edges there).
 #[cfg(test)]
 fn columns_key() -> egui::Id {
-    egui::Id::unique("lightcraft-dock-columns")
+    egui::Id::unique("snipelight-dock-columns")
 }
 
 /// The rect the last pass gave the dock column whose first group holds `panel`.
@@ -738,7 +738,7 @@ pub(crate) fn column_rect(ctx: &egui::Context, panel: Panel) -> Option<egui::Rec
 /// visibility, render the panels and the current view in the canvas, then apply the docking
 /// actions. If the layout changed during the pass, any in-flight dock gesture is cancelled and
 /// the docking actions it produced are not applied.
-pub fn show(app: &mut crate::LightcraftApp, ui: &mut egui::Ui) {
+pub fn show(app: &mut crate::SnipeLightApp, ui: &mut egui::Ui) {
     let t = crate::theme::Tokens::get(ui.ctx());
     let mut workspace = current(app);
     if let Err(error) = validate(&workspace).and_then(|()| sync(&mut workspace, app)) {
@@ -839,16 +839,16 @@ pub fn show(app: &mut crate::LightcraftApp, ui: &mut egui::Ui) {
 
 /// Where [`show`] keeps the workspace as its pass left it, its own actions applied.
 fn rendered_key() -> egui::Id {
-    egui::Id::unique("lightcraft-dock-rendered")
+    egui::Id::unique("snipelight-dock-rendered")
 }
 
 /// Where [`show`] notes that the held press began before the layout was replaced.
 fn stale_press_key() -> egui::Id {
-    egui::Id::unique("lightcraft-dock-stale-press")
+    egui::Id::unique("snipelight-dock-stale-press")
 }
 
 /// Keeps the workspace the pass leaves, so the next pass can tell a replacement made between passes.
-fn remember_rendered(ctx: &egui::Context, app: &crate::LightcraftApp) {
+fn remember_rendered(ctx: &egui::Context, app: &crate::SnipeLightApp) {
     let rendered = app.ui.docking.clone().map(|docked| Arc::new(docked.into_inner()));
     ctx.data_mut(|data| data.insert_temp(rendered_key(), rendered));
 }
@@ -970,8 +970,8 @@ mod tests {
     use super::*;
     use craft::behavior::dock::StackEntry;
 
-    fn app_with_widths() -> crate::LightcraftApp {
-        let mut app = crate::LightcraftApp::new(lightcraft_engine::Session::new(), crate::Services::default());
+    fn app_with_widths() -> crate::SnipeLightApp {
+        let mut app = crate::SnipeLightApp::new(snipelight_engine::Session::new(), crate::Services::default());
         app.ui.left_width = 333.0;
         app.ui.right_width = 410.0;
         app

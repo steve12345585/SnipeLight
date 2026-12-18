@@ -4,8 +4,8 @@ use super::*;
 use crate::headless::HeadlessView;
 use crate::state::Dialog;
 use egui::{Event, Key, Modifiers, PointerButton, Rect, vec2};
-use lightcraft_catalog::{Op, Photo, Source};
-use lightcraft_engine::{
+use snipelight_catalog::{Op, Photo, Source};
+use snipelight_engine::{
     Selection, Session,
     slideshow_export::{ExportRun, ExportSettings, Format},
 };
@@ -33,7 +33,7 @@ impl Drop for Drain {
     }
 }
 struct Fixture {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     document: Value,
     pass: Pass,
@@ -57,7 +57,7 @@ impl Fixture {
         develop.light.exposure = 0.5;
         session.set_develop(ids[0], develop, "Launcher fixture exposure").unwrap();
         assert!(!session.undo.is_empty());
-        let app = LightcraftApp::new(session, crate::Services { local_places: Some(vec![]), png: None, ..Default::default() });
+        let app = SnipeLightApp::new(session, crate::Services { local_places: Some(vec![]), png: None, ..Default::default() });
         let ctx = egui::Context::default();
         crate::theme::install_fonts(&ctx);
         crate::theme::apply(&ctx);
@@ -69,7 +69,7 @@ impl Fixture {
         }
         f
     }
-    fn document_of(app: &LightcraftApp) -> Value {
+    fn document_of(app: &SnipeLightApp) -> Value {
         json!({"photos":app.session.catalog.photos().collect::<Vec<_>>(),"revision":app.session.catalog.revision,
             "selection":app.session.selection,"undo":format!("{:?}",app.session.undo),"redo":format!("{:?}",app.session.redo),
             "commits":app.session.commits(),"journal":app.session.journal,"layout":app.session.slide_layout.to_json(),

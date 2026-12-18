@@ -41,7 +41,7 @@ impl PresetRow<'_> {
 }
 
 /// Framework secondary-click and Shift+F10 routing, without the egui CLICKED flag bridge.
-/// Carrying a photo suppresses these menus just as LightCraft's shared menu helper does.
+/// Carrying a photo suppresses these menus just as SnipeLight's shared menu helper does.
 pub(super) fn context_menu(ui: &mut egui::Ui, response: &egui::Response, label: &str, mut body: impl FnMut(&mut egui::Ui)) {
     if craft::ui::runtime::measure::active(ui.ctx()) || crate::widgets::carrying(ui.ctx()) {
         return;

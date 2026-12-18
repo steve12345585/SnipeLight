@@ -7,13 +7,13 @@ use egui_kittest::{
     Harness,
     kittest::{NodeT, Queryable},
 };
-use lightcraft_ui_egui::{
-    LightcraftApp, Services,
+use snipelight_ui_egui::{
+    SnipeLightApp, Services,
     state::{RightPanel, ViewMode},
 };
 
-fn harness(view: ViewMode, right: RightPanel) -> Harness<'static, LightcraftApp> {
-    let mut app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() });
+fn harness(view: ViewMode, right: RightPanel) -> Harness<'static, SnipeLightApp> {
+    let mut app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services { png: None, ..Default::default() });
     // a headless host never gains the first-run tour: its modal would take the Tab focus under test
     app.headless_host = true;
     app.ui.left_panel = true;
@@ -26,14 +26,14 @@ fn harness(view: ViewMode, right: RightPanel) -> Harness<'static, LightcraftApp>
     // the framework runtime routes keys and AccessKit actions; it installs before the first pass, as the app's host does
     let mut builder = Harness::builder()
         .with_size(vec2(1500.0, 950.0))
-        .with_context_setup(|ctx| LightcraftApp::new(lightcraft_engine::Session::new(), Services::default()).install_framework(ctx));
+        .with_context_setup(|ctx| SnipeLightApp::new(snipelight_engine::Session::new(), Services::default()).install_framework(ctx));
     // text such as "▸" in the Reference view's hint has its glyph only in the craft-fonts faces (releases
     // always have them): without them it is drawn as a box, which this audit of names doesn't need
-    if lightcraft_engine::CRAFT_FONTS.is_empty() {
+    if snipelight_engine::CRAFT_FONTS.is_empty() {
         builder = builder.allow_missing_glyphs();
     }
     let mut h = builder.build_ui_state(
-        |ui, app: &mut LightcraftApp| {
+        |ui, app: &mut SnipeLightApp| {
             app.logic(&ui.ctx().clone());
             app.ui(ui);
         },
@@ -67,7 +67,7 @@ fn interactive(role: Role) -> bool {
 }
 
 /// Every problem found in the harness's current tree, one line each.
-fn audit(h: &Harness<'_, LightcraftApp>, place: &str) -> Vec<String> {
+fn audit(h: &Harness<'_, SnipeLightApp>, place: &str) -> Vec<String> {
     let mut problems = Vec::new();
     let mut count = 0;
     for node in h.root().children_recursive() {
@@ -104,8 +104,8 @@ fn audit(h: &Harness<'_, LightcraftApp>, place: &str) -> Vec<String> {
 #[test]
 fn every_interactive_node_has_a_name_in_every_view_and_tool() {
     // said once per audit, not once per harness
-    if lightcraft_engine::CRAFT_FONTS.is_empty() {
-        lightcraft_testkit::skip!(Fonts, "built without CRAFT_FONTS_DIR: glyphs only craft-fonts has are drawn as boxes, not checked");
+    if snipelight_engine::CRAFT_FONTS.is_empty() {
+        snipelight_testkit::skip!(Fonts, "built without CRAFT_FONTS_DIR: glyphs only craft-fonts has are drawn as boxes, not checked");
     }
     let mut problems = Vec::new();
     for view in [ViewMode::PhotoGrid, ViewMode::SquareGrid, ViewMode::Detail, ViewMode::Compare, ViewMode::Survey, ViewMode::Reference] {
@@ -186,13 +186,13 @@ fn smart_rules_match_preview_is_live_after_keyboard_toggle() {
     app.run("dialog.smartAlbum", json!({"id": album["id"]})).unwrap();
     h.run_steps(6);
 
-    let focused = |h: &Harness<'_, LightcraftApp>| {
+    let focused = |h: &Harness<'_, SnipeLightApp>| {
         h.root()
             .children_recursive()
             .map(|n| n.accesskit_node())
             .any(|n| n.is_focused() && n.role() == Role::CheckBox && n.label().as_deref() == Some(TOGGLE))
     };
-    let status_id = |h: &Harness<'_, LightcraftApp>, text: &str| {
+    let status_id = |h: &Harness<'_, SnipeLightApp>, text: &str| {
         let nodes: Vec<_> = h
             .root()
             .children_recursive()
@@ -224,7 +224,7 @@ fn smart_rules_match_preview_is_live_after_keyboard_toggle() {
     assert_eq!(status_id(&h, ZERO), zero, "toggling off announces the zero result on the same node");
 }
 
-fn slider_value(h: &Harness<'_, LightcraftApp>, name: &str) -> Option<f64> {
+fn slider_value(h: &Harness<'_, SnipeLightApp>, name: &str) -> Option<f64> {
     h.root()
         .children_recursive()
         .map(|n| n.accesskit_node())
@@ -258,7 +258,7 @@ fn screen_reader_increment_moves_a_slider() {
 /// A keyboard user can replace an unavailable saved version, including when the new version has the same model ID.
 #[test]
 fn keyboard_can_replace_the_unavailable_denoiser_for_one_photo() {
-    use lightcraft_catalog::{MediaKind, Op, Photo, PhotoId, Source};
+    use snipelight_catalog::{MediaKind, Op, Photo, PhotoId, Source};
     use serde_json::json;
 
     const ID: &str = "night-landscape";
@@ -266,8 +266,8 @@ fn keyboard_can_replace_the_unavailable_denoiser_for_one_photo() {
     let root = std::env::temp_dir().join(format!("lc-ui-denoise-method-{}", std::process::id()));
     let model_dir = root.join("models").join(ID);
     std::fs::create_dir_all(&model_dir).unwrap();
-    let onnx = lightcraft_denoise::synthetic::smoothing_onnx();
-    let sha256 = lightcraft_denoise::hash::sha256_hex(&onnx);
+    let onnx = snipelight_denoise::synthetic::smoothing_onnx();
+    let sha256 = snipelight_denoise::hash::sha256_hex(&onnx);
     std::fs::write(model_dir.join("model.onnx"), onnx).unwrap();
     std::fs::write(model_dir.join("installed.json"), json!({"sha256": sha256}).to_string()).unwrap();
     let install_version = |version: &str| {
@@ -276,7 +276,7 @@ fn keyboard_can_replace_the_unavailable_denoiser_for_one_photo() {
         std::fs::write(model_dir.join("denoise-model.json"), manifest.to_string()).unwrap();
     };
     install_version("1");
-    let mut session = lightcraft_engine::Session::new();
+    let mut session = snipelight_engine::Session::new();
     session.set_denoise_models_dir(Some(root.join("models")));
     let photos = [PhotoId(1), PhotoId(2)];
     for id in photos {
@@ -291,21 +291,21 @@ fn keyboard_can_replace_the_unavailable_denoiser_for_one_photo() {
     install_version("2");
     session.set_denoise_models_dir(Some(root.join("models")));
 
-    let mut app = LightcraftApp::new(session, Services::default());
+    let mut app = SnipeLightApp::new(session, Services::default());
     app.headless_host = true;
-    app.ui.language = lightcraft_ui_egui::i18n::Locale::En;
+    app.ui.language = snipelight_ui_egui::i18n::Locale::En;
     app.ui.view = ViewMode::Detail;
     app.ui.right = RightPanel::Edit;
-    app.ui.right_width = lightcraft_ui_egui::state::RIGHT_WIDTH.min;
+    app.ui.right_width = snipelight_ui_egui::state::RIGHT_WIDTH.min;
     app.ui.open_sections = vec!["detail".into()];
     let mut builder = Harness::builder()
         .with_size(vec2(1000.0, 900.0))
-        .with_context_setup(|ctx| LightcraftApp::new(lightcraft_engine::Session::new(), Services::default()).install_framework(ctx));
-    if lightcraft_engine::CRAFT_FONTS.is_empty() {
+        .with_context_setup(|ctx| SnipeLightApp::new(snipelight_engine::Session::new(), Services::default()).install_framework(ctx));
+    if snipelight_engine::CRAFT_FONTS.is_empty() {
         builder = builder.allow_missing_glyphs();
     }
     let mut h = builder.build_ui_state(
-        |ui, app: &mut LightcraftApp| {
+        |ui, app: &mut SnipeLightApp| {
             app.logic(&ui.ctx().clone());
             app.ui(ui);
         },
@@ -481,7 +481,7 @@ fn a_slider_value_field_is_named_value_and_describes_how_to_use_it() {
 
 /// Whether a button named `name` has `help` as its accessible description (the menu bar has an
 /// "Edit" menu too, so the name alone doesn't pick the tool-strip button).
-fn button_described(h: &Harness<'_, LightcraftApp>, name: &str, help: &str) -> bool {
+fn button_described(h: &Harness<'_, SnipeLightApp>, name: &str, help: &str) -> bool {
     h.root()
         .children_recursive()
         .map(|n| n.accesskit_node())
@@ -528,8 +528,8 @@ fn tool_strip_and_toolbar_buttons_are_named_by_label_with_the_shortcut_as_descri
 fn import_button_describes_its_shortcut_as_this_platform_writes_it() {
     let h = harness(ViewMode::PhotoGrid, RightPanel::Edit);
     let mac = h.ctx.os() == egui::os::OperatingSystem::Mac;
-    let sc = lightcraft_ui_egui::shortcuts::shortcut_of(&h.state().ui.settings.keymap, "file.addPhotos").expect("Import Photos… has a shortcut");
-    let help = lightcraft_ui_egui::menubar::shortcut_text(sc, mac);
+    let sc = snipelight_ui_egui::shortcuts::shortcut_of(&h.state().ui.settings.keymap, "file.addPhotos").expect("Import Photos… has a shortcut");
+    let help = snipelight_ui_egui::menubar::shortcut_text(sc, mac);
     assert!(button_described(&h, "Import Photos…", &help), "a button named \"Import Photos…\" describing {help:?}");
 }
 
@@ -545,10 +545,10 @@ fn the_settings_filter_reads_the_tabs_without_touching_the_tree() {
     h.state_mut().run("app.settings", serde_json::json!({"tab": "general"})).unwrap();
     h.run_steps(8);
     let windows =
-        |h: &Harness<'_, LightcraftApp>| h.root().children_recursive().map(|n| n.accesskit_node()).filter(|n| n.role() == Role::Window).count();
+        |h: &Harness<'_, SnipeLightApp>| h.root().children_recursive().map(|n| n.accesskit_node()).filter(|n| n.role() == Role::Window).count();
     let before = windows(&h);
     // (what Settings leaves unnamed of its own is not this test's: the filter adds none to it)
-    let unnamed = |h: &Harness<'_, LightcraftApp>| audit(h, "settings").len();
+    let unnamed = |h: &Harness<'_, SnipeLightApp>| audit(h, "settings").len();
     let unnamed_before = unnamed(&h);
     let filter = h.get_by_label("Filter settings");
     filter.click();

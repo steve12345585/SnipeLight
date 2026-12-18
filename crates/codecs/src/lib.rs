@@ -1,6 +1,6 @@
-//! Standard image codecs for LightCraft (layer L1).
+//! Standard image codecs for SnipeLight (layer L1).
 //!
-//! - [`sniff`] detects the container format (and flags camera raws for `lightcraft-raw`).
+//! - [`sniff`] detects the container format (and flags camera raws for `snipelight-raw`).
 //! - [`decode`] decodes JPEG, PNG, TIFF, WebP, GIF, BMP, PSD (merged composite) and JPEG XL into
 //!   **linear-light** [`Rgb32f`] in the source's own primaries, described by [`SourceSpace`]; ICC
 //!   profiles (matrix/TRC exactly, LUT/CMYK via the `moxcms` CMS), 16-bit and float precision are
@@ -50,7 +50,7 @@ pub use jxl_encode::{JxlColour, JxlEffort, JxlOptions, encode_jxl};
 pub use sniff::{Format, sniff};
 pub use space::{NamedSpace, SourceSpace, SpaceOrigin, Trc};
 
-use lightcraft_raster::{Plane, Rgb32f, Rgba8};
+use snipelight_raster::{Plane, Rgb32f, Rgba8};
 use serde::{Deserialize, Serialize};
 
 /// Codec errors.
@@ -138,13 +138,13 @@ impl Decoded {
 
     /// Display-encoded 8-bit sRGB (gamut clipped), with alpha.
     pub fn to_srgb8(&self) -> Rgba8 {
-        let m = self.space.to_space(&lightcraft_color::SRGB);
-        let ident = m == lightcraft_color::Mat3::IDENTITY;
+        let m = self.space.to_space(&snipelight_color::SRGB);
+        let ident = m == snipelight_color::Mat3::IDENTITY;
         let m = m.to_f32();
-        let enc = lightcraft_color::transfer::encode_srgb8;
+        let enc = snipelight_color::transfer::encode_srgb8;
         let mut out = Rgba8::new(self.image.width, self.image.height);
         let alpha = self.alpha.as_ref();
-        lightcraft_raster::par_rows(&mut out.data, self.image.width, |y, row| {
+        snipelight_raster::par_rows(&mut out.data, self.image.width, |y, row| {
             let src = self.image.row(y);
             let a = alpha.map(|a| a.row(y));
             for (x, (o, p)) in row.iter_mut().zip(src).enumerate() {
@@ -182,7 +182,7 @@ pub fn decode(bytes: &[u8], opts: DecodeOptions) -> Result<Decoded> {
 /// hint, CMYK, 12-bit, lossless or arithmetic coding) or its headers can't be read: use
 /// [`decode`], which reports a malformed header as an error. Bad scan data is an error here, and
 /// nothing is ever a panic.
-pub fn decode_jpeg_srgb8_fit(bytes: &[u8], max_w: u32, max_h: u32) -> Result<Option<(lightcraft_raster::Rgba8, u16)>> {
+pub fn decode_jpeg_srgb8_fit(bytes: &[u8], max_w: u32, max_h: u32) -> Result<Option<(snipelight_raster::Rgba8, u16)>> {
     if sniff(bytes) != Some(Format::Jpeg) {
         return Ok(None);
     }

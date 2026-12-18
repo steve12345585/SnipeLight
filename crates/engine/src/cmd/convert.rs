@@ -4,7 +4,7 @@
 
 use std::path::Path;
 
-use lightcraft_catalog::{MediaKind, Op, Source};
+use snipelight_catalog::{MediaKind, Op, Source};
 use serde_json::{Value, json};
 
 use super::{CommandSpec, bad, cmd, has_active, has_selection};
@@ -35,15 +35,15 @@ pub(crate) fn write_dng_with(file_bytes: Option<&crate::merge::ByteReader>, path
         Some(r) => r(path)?,
         None => std::fs::read(path).map_err(|e| format!("{path}: {e}"))?,
     };
-    let mut raw = lightcraft_raw::decode(&bytes).map_err(|e| format!("{path}: {e}"))?;
+    let mut raw = snipelight_raw::decode(&bytes).map_err(|e| format!("{path}: {e}"))?;
     crate::camera_preview::with_starting_colour(&mut raw, &bytes);
     drop(bytes);
-    let dng = lightcraft_raw::write_dng(&raw, &lightcraft_raw::DngWriteOptions { xmp: (!packet.is_empty()).then_some(packet), ..Default::default() })
+    let dng = snipelight_raw::write_dng(&raw, &snipelight_raw::DngWriteOptions { xmp: (!packet.is_empty()).then_some(packet), ..Default::default() })
         .map_err(|e| e.to_string())?;
-    let back = lightcraft_raw::decode(&dng).map_err(|e| format!("{path}: the DNG written for it doesn't decode ({e}); the raw is kept"))?;
+    let back = snipelight_raw::decode(&dng).map_err(|e| format!("{path}: the DNG written for it doesn't decode ({e}); the raw is kept"))?;
     let same = match (&back.data, &raw.data) {
-        (lightcraft_raw::RawData::U16(a), lightcraft_raw::RawData::U16(b)) => a == b,
-        (lightcraft_raw::RawData::F32(a), lightcraft_raw::RawData::F32(b)) => {
+        (snipelight_raw::RawData::U16(a), snipelight_raw::RawData::U16(b)) => a == b,
+        (snipelight_raw::RawData::F32(a), snipelight_raw::RawData::F32(b)) => {
             a.len() == b.len() && a.iter().zip(b).all(|(x, y)| x.to_bits() == y.to_bits())
         }
         _ => false,
@@ -52,7 +52,7 @@ pub(crate) fn write_dng_with(file_bytes: Option<&crate::merge::ByteReader>, path
         return Err(format!("{path}: the DNG written for it doesn't hold the same raw data; the raw is kept"));
     }
     drop((raw, back));
-    let out = lightcraft_catalog::safe_file::write_new_unique(&mut dng_names(path), &dng)
+    let out = snipelight_catalog::safe_file::write_new_unique(&mut dng_names(path), &dng)
         .map_err(|e| format!("{path}: could not write its DNG ({e}); the raw is kept"))?;
     Ok(out.to_string_lossy().to_string())
 }
@@ -144,10 +144,10 @@ fn edit_external(s: &mut Session, p: &Value) -> Result<Value> {
         return Err(bad(C, format!("{} photos selected: edit at most {MAX_EDIT_COPIES} at a time", ids.len())));
     }
     let space = match super::str_param(p, "colorSpace").unwrap_or("adobeRgb") {
-        "srgb" => lightcraft_pipeline::OutputSpace::Srgb,
-        "displayP3" => lightcraft_pipeline::OutputSpace::DisplayP3,
-        "prophoto" | "proPhoto" => lightcraft_pipeline::OutputSpace::ProPhoto,
-        _ => lightcraft_pipeline::OutputSpace::AdobeRgb,
+        "srgb" => snipelight_pipeline::OutputSpace::Srgb,
+        "displayP3" => snipelight_pipeline::OutputSpace::DisplayP3,
+        "prophoto" | "proPhoto" => snipelight_pipeline::OutputSpace::ProPhoto,
+        _ => snipelight_pipeline::OutputSpace::AdobeRgb,
     };
     let format = match super::str_param(p, "format").unwrap_or("tiff") {
         "tiff" | "tif" => crate::export::ExportFormat::Tiff,
@@ -171,7 +171,7 @@ fn edit_external(s: &mut Session, p: &Value) -> Result<Value> {
     for id in ids {
         copies.push(edit_copy(s, p, id, &opts)?);
     }
-    let new: Vec<lightcraft_catalog::PhotoId> = copies.iter().filter_map(|c| c["id"].as_u64()).map(lightcraft_catalog::PhotoId).collect();
+    let new: Vec<snipelight_catalog::PhotoId> = copies.iter().filter_map(|c| c["id"].as_u64()).map(snipelight_catalog::PhotoId).collect();
     s.selection = crate::Selection { active: new.first().copied(), ids: new };
     let first = copies.first().cloned().unwrap_or(Value::Null);
     Ok(json!({"path": first["path"], "id": first["id"], "original": first["original"], "copies": copies}))
@@ -182,7 +182,7 @@ const MAX_EDIT_COPIES: usize = 50;
 
 /// One photo's edit copy for [`edit_external`]: rendered with `opts` next to its original (a demo
 /// photo into `dir`), added to the library and stacked on top of the original, expanded.
-fn edit_copy(s: &mut Session, p: &Value, id: lightcraft_catalog::PhotoId, opts: &crate::export::ExportOptions) -> Result<Value> {
+fn edit_copy(s: &mut Session, p: &Value, id: snipelight_catalog::PhotoId, opts: &crate::export::ExportOptions) -> Result<Value> {
     const C: &str = "photo.editExternal";
     let ph = s.catalog.photo(id).cloned().ok_or_else(|| bad(C, format!("no photo {}", id.0)))?;
     let dir = match &ph.source {
@@ -212,7 +212,7 @@ fn edit_copy(s: &mut Session, p: &Value, id: lightcraft_catalog::PhotoId, opts: 
             .get(0)
             .and_then(Value::as_u64)
             .or_else(|| r["duplicates"].get(0).and_then(|d| d["existing"].as_u64()))
-            .and_then(|i| s.catalog.photo(lightcraft_catalog::PhotoId(i)))
+            .and_then(|i| s.catalog.photo(snipelight_catalog::PhotoId(i)))
             .filter(|p| !p.deleted)
             .and_then(|p| match &p.source {
                 // only a copy this command could have made (next to the original, named `<name>-Edit…`: same bytes
@@ -229,7 +229,7 @@ fn edit_copy(s: &mut Session, p: &Value, id: lightcraft_catalog::PhotoId, opts: 
                 // copy left its stack when it was deleted, and one still in it may be under the original or collapsed
                 let shown = s
                     .catalog
-                    .stack_of(lightcraft_catalog::PhotoId(copy))
+                    .stack_of(snipelight_catalog::PhotoId(copy))
                     .is_some_and(|st| st.photos.contains(&id) && st.top().0 == copy && !st.collapsed);
                 if !shown {
                     stack_on_top(s, copy, id.0);
@@ -260,7 +260,7 @@ fn stack_on_top(s: &mut Session, copy: u64, original: u64) {
 
 /// The op that records `file_size` as `ph`'s file's length, everything else about its content kept, or `None` when it
 /// already is.
-fn size_op(ph: &lightcraft_catalog::Photo, file_size: u64) -> Option<Op> {
+fn size_op(ph: &snipelight_catalog::Photo, file_size: u64) -> Option<Op> {
     (ph.file_size != file_size).then(|| Op::SetContent {
         id: ph.id,
         width: ph.width,
@@ -274,10 +274,10 @@ fn size_op(ph: &lightcraft_catalog::Photo, file_size: u64) -> Option<Op> {
 
 /// The op that brings a photo up to date with what its file is now (`info`, a fresh probe), or
 /// `None` when nothing changed. Covers a raw that became decodable (or stopped being: a different
-/// file relinked), i.e. a change of [`lightcraft_catalog::Photo::preview_only`], and a
+/// file relinked), i.e. a change of [`snipelight_catalog::Photo::preview_only`], and a
 /// preview-only photo this version hasn't checked yet: its stamp is refreshed so it isn't probed
-/// again (see [`lightcraft_catalog::Photo::preview_checked`]).
-pub(crate) fn content_op(id: lightcraft_catalog::PhotoId, ph: &lightcraft_catalog::Photo, info: crate::media::ProbeInfo) -> Option<Op> {
+/// again (see [`snipelight_catalog::Photo::preview_checked`]).
+pub(crate) fn content_op(id: snipelight_catalog::PhotoId, ph: &snipelight_catalog::Photo, info: crate::media::ProbeInfo) -> Option<Op> {
     let preview_checked = ph.preview_stamp(&info.preview_only);
     let same = info.content_hash == ph.content_hash
         && info.file_size == ph.file_size
@@ -296,7 +296,7 @@ pub(crate) fn content_op(id: lightcraft_catalog::PhotoId, ph: &lightcraft_catalo
 }
 
 /// Ops that fill a photo's empty camera fields (camera, lens, exposure, GPS, capture time) from a fresh probe.
-fn fill_missing_meta(id: lightcraft_catalog::PhotoId, ph: &lightcraft_catalog::Photo, info: &crate::media::ProbeInfo) -> Vec<Op> {
+fn fill_missing_meta(id: snipelight_catalog::PhotoId, ph: &snipelight_catalog::Photo, info: &crate::media::ProbeInfo) -> Vec<Op> {
     let (mut m, src) = (ph.meta.clone(), &info.meta);
     let before = m.clone();
     if m.camera.is_empty() {
@@ -341,7 +341,7 @@ fn fill_missing_meta(id: lightcraft_catalog::PhotoId, ph: &lightcraft_catalog::P
 }
 
 /// Repair only the shutter data an old import wrote, keeping independently edited metadata.
-fn repair_legacy_shutter(m: &mut lightcraft_catalog::Meta, src: &lightcraft_catalog::Meta) -> bool {
+fn repair_legacy_shutter(m: &mut snipelight_catalog::Meta, src: &snipelight_catalog::Meta) -> bool {
     if m.exposure_time.is_none()
         && let Some(t) = src.exposure_time
         && (m.shutter.trim() == src.shutter || legacy_shutter_text(t).is_some_and(|old| m.shutter.trim() == old))
@@ -365,7 +365,7 @@ fn legacy_shutter_text(t: f64) -> Option<String> {
 /// photo's correction stayed off. When the photo gains lens data and its develop settings are still
 /// what import gave it, the lens correction is turned on as import would; an edited photo keeps
 /// its settings.
-pub(crate) fn lens_ops(id: lightcraft_catalog::PhotoId, ph: &lightcraft_catalog::Photo, info: &crate::media::ProbeInfo) -> Vec<Op> {
+pub(crate) fn lens_ops(id: snipelight_catalog::PhotoId, ph: &snipelight_catalog::Photo, info: &crate::media::ProbeInfo) -> Vec<Op> {
     if info.embedded_lens.as_ref() == ph.embedded_lens.as_deref() {
         return Vec::new();
     }
@@ -382,7 +382,7 @@ pub(crate) fn lens_ops(id: lightcraft_catalog::PhotoId, ph: &lightcraft_catalog:
 /// The op that gives a raw the as-shot white balance its file reads now (`info`, a fresh probe), or none when the
 /// catalog already has it or the photo is not a raw edited in Kelvin. A raw imported before its camera's matrices
 /// gave it a Kelvin scale keeps the relative scale's 6500 / 0 until a decode or Reload reads the file (issue #730).
-pub(crate) fn as_shot_wb_op(id: lightcraft_catalog::PhotoId, ph: &lightcraft_catalog::Photo, info: &crate::media::ProbeInfo) -> Option<Op> {
+pub(crate) fn as_shot_wb_op(id: snipelight_catalog::PhotoId, ph: &snipelight_catalog::Photo, info: &crate::media::ProbeInfo) -> Option<Op> {
     let read = info.as_shot_wb.filter(|(t, tint)| t.is_finite() && tint.is_finite())?;
     (ph.develops_raw() && !ph.relative_wb() && ph.as_shot_wb != Some(read)).then_some(Op::SetAsShotWb { id, wb: Some(read) })
 }
@@ -391,11 +391,11 @@ pub(crate) fn as_shot_wb_op(id: lightcraft_catalog::PhotoId, ph: &lightcraft_cat
 /// (`info`, a fresh probe), appended to `ops`; the photos they change are appended to `changed`.
 /// Reload and the preview-only recheck (`library.recheckPreviewOnly`) share it.
 pub(crate) fn reload_ops(
-    cat: &lightcraft_catalog::Catalog,
-    id: lightcraft_catalog::PhotoId,
+    cat: &snipelight_catalog::Catalog,
+    id: snipelight_catalog::PhotoId,
     info: &crate::media::ProbeInfo,
     ops: &mut Vec<Op>,
-    changed: &mut Vec<lightcraft_catalog::PhotoId>,
+    changed: &mut Vec<snipelight_catalog::PhotoId>,
 ) {
     let Some(ph) = cat.photo(id) else { return };
     // camera fields the catalog lacks (e.g. a raw imported before its format was read) are filled in;
@@ -404,7 +404,7 @@ pub(crate) fn reload_ops(
     let content = content_op(id, ph, info.clone());
     let lens = lens_ops(id, ph, info);
     // A lens lookup remembered against the file as the catalog knew it then
-    // ([`lightcraft_catalog::Photo::lens_checked`]) says nothing once what it keyed on changes:
+    // ([`snipelight_catalog::Photo::lens_checked`]) says nothing once what it keyed on changes:
     // the file's content, the embedded lens data this read brought, or the camera/lens/focal
     // fields it filled in — the last two can arrive with the content unchanged (a catalog that
     // predates the fields being read). The stamp goes in those cases and a later sweep reads
@@ -468,7 +468,7 @@ pub(crate) fn reload_ops(
 /// Photo `id` and the photos of its virtual-copy family (its original when it is a copy, and that original's copies)
 /// that refer to the same file as `id` does now. A copy relinked to a file of its own, or an original whose copy
 /// was, is not in it: that is another file.
-pub(crate) fn file_family(cat: &lightcraft_catalog::Catalog, id: lightcraft_catalog::PhotoId) -> Vec<lightcraft_catalog::PhotoId> {
+pub(crate) fn file_family(cat: &snipelight_catalog::Catalog, id: snipelight_catalog::PhotoId) -> Vec<snipelight_catalog::PhotoId> {
     let Some(ph) = cat.photo(id) else { return Vec::new() };
     let root = ph.copy_of.unwrap_or(id);
     std::iter::once(id)
@@ -482,19 +482,19 @@ pub(crate) fn file_family(cat: &lightcraft_catalog::Catalog, id: lightcraft_cata
 
 /// Whether a fresh probe of a photo's file (`info`) shows another file than the catalog has for `ph`, in what a
 /// lens lookup reads: its content, size, dimensions, or whether its raw data decodes. Unlike [`content_op`] it
-/// leaves out [`lightcraft_catalog::Photo::preview_checked`] and the wording of a preview-only reason: those follow
+/// leaves out [`snipelight_catalog::Photo::preview_checked`] and the wording of a preview-only reason: those follow
 /// the app version that read the file (an update rechecks ORFs and undecodable raws), not the file.
-pub(crate) fn file_changed(ph: &lightcraft_catalog::Photo, info: &crate::media::ProbeInfo) -> bool {
+pub(crate) fn file_changed(ph: &snipelight_catalog::Photo, info: &crate::media::ProbeInfo) -> bool {
     info.content_hash != ph.content_hash
         || info.file_size != ph.file_size
         || (info.width, info.height) != (ph.width, ph.height)
         || info.preview_only.is_some() != ph.preview_only.is_some()
 }
 
-/// The ops that drop the remembered lens miss ([`lightcraft_catalog::Photo::lens_checked`]) of each photo of `ids`
+/// The ops that drop the remembered lens miss ([`snipelight_catalog::Photo::lens_checked`]) of each photo of `ids`
 /// and of the photos that refer to the same file ([`file_family`]), for a step that points them at a file not
 /// confirmed to have the same content. Each photo once; photos without a stamp get none.
-pub(crate) fn clear_lens_stamps(cat: &lightcraft_catalog::Catalog, ids: impl IntoIterator<Item = lightcraft_catalog::PhotoId>) -> Vec<Op> {
+pub(crate) fn clear_lens_stamps(cat: &snipelight_catalog::Catalog, ids: impl IntoIterator<Item = snipelight_catalog::PhotoId>) -> Vec<Op> {
     let mut seen = std::collections::HashSet::new();
     ids.into_iter()
         .flat_map(|id| file_family(cat, id))
@@ -596,7 +596,7 @@ pub fn edit_specs() -> Vec<CommandSpec> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lightcraft_catalog::{Photo, PhotoId, Source};
+    use snipelight_catalog::{Photo, PhotoId, Source};
 
     /// Reload fills camera fields a photo lacks (a CR3 imported before CR3 metadata was read) and keeps
     /// everything already set.
@@ -631,7 +631,7 @@ mod tests {
         let mut info = crate::media::ProbeInfo { captured: ph.captured.clone(), ..Default::default() };
         for (t, legacy, shown) in [(0.4, "1/2", "0.4"), (2.5, "2", "2.5"), (1.0 / 2.8, "1/3", "0.3571"), (1.0 / 250.0, "1/250", "1/250")] {
             info.meta.exposure_time = Some(t);
-            info.meta.shutter = lightcraft_meta::format_exposure_time(t).unwrap();
+            info.meta.shutter = snipelight_meta::format_exposure_time(t).unwrap();
             ph.meta.shutter = legacy.into();
             ph.meta.exposure_time = None;
             let ops = fill_missing_meta(PhotoId(1), &ph, &info);
@@ -656,7 +656,7 @@ mod tests {
 
     #[test]
     fn reload_repairs_legacy_shutter_on_copies_without_replacing_edits() {
-        let mut cat = lightcraft_catalog::Catalog::new();
+        let mut cat = snipelight_catalog::Catalog::new();
         let mut source = Photo::new(PhotoId(1), Source::File { path: "/x.nef".into() }, "x.nef", "NEF", 6000, 4000, "");
         source.meta.shutter = "1/2".into();
         cat.apply(Op::AddPhoto { photo: Box::new(source.clone()) }).unwrap();
@@ -697,8 +697,8 @@ mod tests {
     /// and never replaces one it has.
     #[test]
     fn reload_fills_a_missing_focus_point() {
-        let fp = |x: f64| lightcraft_meta::FocusPoint {
-            rect: lightcraft_meta::Rect { x0: x, y0: 0.4, x1: x + 0.02, y1: 0.42 },
+        let fp = |x: f64| snipelight_meta::FocusPoint {
+            rect: snipelight_meta::Rect { x0: x, y0: 0.4, x1: x + 0.02, y1: 0.42 },
             mode: Some("AF-C".into()),
             area: None,
             tracking: None,
@@ -714,18 +714,18 @@ mod tests {
         assert!(fill_missing_meta(PhotoId(1), &ph, &info).is_empty(), "a known focus point is kept");
     }
 
-    fn lens() -> lightcraft_develop::EmbeddedLens {
-        lightcraft_develop::EmbeddedLens {
-            warp: Some(lightcraft_develop::EmbeddedWarp { planes: [[1.0, -0.1, 0.03, 0.0, 0.0, 0.0]; 3], ..Default::default() }),
+    fn lens() -> snipelight_develop::EmbeddedLens {
+        snipelight_develop::EmbeddedLens {
+            warp: Some(snipelight_develop::EmbeddedWarp { planes: [[1.0, -0.1, 0.03, 0.0, 0.0, 0.0]; 3], ..Default::default() }),
             vignette: None,
             stages: Default::default(),
             source: Default::default(),
         }
     }
-    fn old_rw2() -> lightcraft_catalog::Photo {
+    fn old_rw2() -> snipelight_catalog::Photo {
         // as an older build catalogued it: no lens data, correction off
-        lightcraft_catalog::Photo::new(
-            lightcraft_catalog::PhotoId(1),
+        snipelight_catalog::Photo::new(
+            snipelight_catalog::PhotoId(1),
             Source::File { path: "/x.rw2".into() },
             "x.rw2",
             "RW2",
@@ -744,12 +744,12 @@ mod tests {
         let Some(Op::SetDevelop { settings, .. }) = ops.get(1) else { panic!("{ops:?}") };
         assert!(settings.optics.lens_profile);
         // once applied, the photo is still "unedited" and has what import would have given it
-        let mut c = lightcraft_catalog::Catalog::default();
+        let mut c = snipelight_catalog::Catalog::default();
         c.apply(Op::AddPhoto { photo: Box::new(ph) }).unwrap();
         for op in ops {
             c.apply(op).unwrap();
         }
-        let after = c.photo(lightcraft_catalog::PhotoId(1)).unwrap();
+        let after = c.photo(snipelight_catalog::PhotoId(1)).unwrap();
         assert_eq!(after.embedded_lens, Some(Box::new(lens())));
         assert!(!after.is_edited());
         assert_eq!(*after.develop, after.camera_defaults());
@@ -783,12 +783,12 @@ mod tests {
     /// gets it on Reload, the render changes to the corrected one, and Undo takes it all back.
     #[test]
     fn corpus_reload_corrects_an_rw2_catalogued_without_lens_data() {
-        let root = std::env::var_os("LIGHTCRAFT_CORPUS")
+        let root = std::env::var_os("SNIPELIGHT_CORPUS")
             .map(std::path::PathBuf::from)
             .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus"));
         let f = root.join("raw/rw2-panasonic-gx80.rw2");
         if !f.exists() {
-            lightcraft_testkit::skip!(Corpus, "{} absent", f.display());
+            snipelight_testkit::skip!(Corpus, "{} absent", f.display());
             return;
         }
         let mut s = Session::new().with_fs();

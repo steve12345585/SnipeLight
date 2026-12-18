@@ -10,11 +10,11 @@ use craft::ui::runtime::access::SetPosition;
 use craft::ui::runtime::focus::focused_rec;
 use craft::ui::text::TextField;
 use egui::{Align2, Color32, Rect, Sense, Stroke, StrokeKind, pos2, vec2};
-use lightcraft_catalog::keywords::{KeywordInfo, KeywordNode, same};
-use lightcraft_catalog::{Catalog, PhotoId};
+use snipelight_catalog::keywords::{KeywordInfo, KeywordNode, same};
+use snipelight_catalog::{Catalog, PhotoId};
 use serde_json::json;
 
-use crate::LightcraftApp;
+use crate::SnipeLightApp;
 use crate::state::Dialog;
 use crate::theme::Tokens;
 use crate::widgets::register;
@@ -37,7 +37,7 @@ const ROW_PARTS: [&str; 4] = ["keywordRow:", "keywordRowToggle:", "keywordCheck:
 /// above the keyword open, and the list scrolls to its row next frame. Only the rows near the view
 /// are built, so a script reveals a far row before it clicks or hovers it. Refused, saying why, when
 /// the list isn't shown, there is no such keyword, or the filter leaves it out.
-pub(crate) fn reveal(app: &mut LightcraftApp, ctx: &egui::Context, id: &str) -> Result<(), String> {
+pub(crate) fn reveal(app: &mut SnipeLightApp, ctx: &egui::Context, id: &str) -> Result<(), String> {
     let Some(path) = ROW_PARTS.iter().find_map(|part| id.strip_prefix(part)) else {
         return Err(format!(
             "ui.revealWidget: `{id}` is not a Keyword List row ({}<keyword>): only those are revealed",
@@ -69,7 +69,7 @@ pub(crate) fn reveal(app: &mut LightcraftApp, ctx: &egui::Context, id: &str) -> 
     Ok(())
 }
 
-pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui) {
+pub fn show(app: &mut SnipeLightApp, ui: &mut egui::Ui) {
     let t = Tokens::get(ui.ctx());
     crate::widgets::divider(ui);
     // the title, where a dragged keyword goes back to the top level
@@ -287,7 +287,7 @@ fn live_filter(ui: &mut egui::Ui, filter: &mut String, width: f32) {
 /// A genuine SDK button: keyboard and pointer activation take the same caller action.
 fn header_action(ui: &mut egui::Ui, widget: &str, face: &'static str, label: &'static str, enabled: bool) -> bool {
     let (rect, _) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::hover());
-    // (the glyph is LightCraft's own + or −: a text face does not fit the 24-point button and is cut to dots)
+    // (the glyph is SnipeLight's own + or −: a text face does not fit the 24-point button and is cut to dots)
     let icon = if face == "+" { crate::icons::Icon::Plus } else { crate::icons::Icon::Minus };
     let glyph = crate::panels::detail::host::IconGlyph(icon);
     let shown = IconButton::new(IconSpec::glyph(&glyph))
@@ -305,8 +305,8 @@ fn header_action(ui: &mut egui::Ui, widget: &str, face: &'static str, label: &'s
 
 /// After the keyword `from` became `to` (renamed, moved or merged), the list's pick and open
 /// levels follow it, and the levels containing it open so that it stays in sight.
-pub(crate) fn follow(app: &mut LightcraftApp, from: &str, to: &str) {
-    use lightcraft_catalog::keywords::{is_under, reparent};
+pub(crate) fn follow(app: &mut SnipeLightApp, from: &str, to: &str) {
+    use snipelight_catalog::keywords::{is_under, reparent};
     let to = app.session.catalog.keyword_path(to).unwrap_or_else(|| to.to_string());
     if let Some(k) = app.ui.keyword_list_selected.clone()
         && is_under(&k, from)
@@ -338,8 +338,8 @@ const KEYWORD_HINT: &str = "drag-keyword-hint";
 
 /// A keyword being dragged, each frame (after the panels, which take the drop): its name follows
 /// the pointer, and the drag ends with the button's release wherever it is (the list may be gone
-/// by then). Esc ends it earlier in the frame (`LightcraftApp::end_drags`).
-pub fn drag_feedback(app: &mut LightcraftApp, ctx: &egui::Context) {
+/// by then). Esc ends it earlier in the frame (`SnipeLightApp::end_drags`).
+pub fn drag_feedback(app: &mut SnipeLightApp, ctx: &egui::Context) {
     let Some(keyword) = app.ui.dragging_keyword.clone() else { return };
     let (released, down, at) = ctx.input(|i| (i.pointer.any_released(), i.pointer.any_down(), i.pointer.latest_pos()));
     if released || !down {
@@ -367,12 +367,12 @@ pub fn drag_feedback(app: &mut LightcraftApp, ctx: &egui::Context) {
 
 /// Drop the dragged `keyword` inside `parent` (`None`: the top level). Where one of its name is
 /// already, ask before merging the two; where it is already, nothing happens.
-fn drop_keyword(app: &mut LightcraftApp, ctx: &egui::Context, keyword: &str, parent: Option<&str>) {
+fn drop_keyword(app: &mut SnipeLightApp, ctx: &egui::Context, keyword: &str, parent: Option<&str>) {
     app.ui.dragging_keyword = None;
     let cat = &app.session.catalog;
     let leaf = keyword.rsplit('|').next().unwrap_or(keyword);
     let parent = parent.map(|p| cat.keyword_path(p).unwrap_or_else(|| p.to_string()));
-    if parent.as_deref().is_some_and(|p| lightcraft_catalog::keywords::is_under(p, keyword)) {
+    if parent.as_deref().is_some_and(|p| snipelight_catalog::keywords::is_under(p, keyword)) {
         return;
     }
     let to = parent.as_deref().map_or_else(|| leaf.to_string(), |p| format!("{p}|{leaf}"));
@@ -396,7 +396,7 @@ fn drag_leaf(keyword: &str) -> String {
 
 /// A keyword's path as it is read out: on one line, as its name is painted.
 fn spoken_path(path: &str) -> String {
-    lightcraft_catalog::keywords::one_line(path).into_owned()
+    snipelight_catalog::keywords::one_line(path).into_owned()
 }
 
 /// A keyword's path as its row's hover text shows it: on one line, levels joined by ›.
@@ -412,7 +412,7 @@ pub(crate) fn put_inside_label(parent: &str) -> String {
 /// One keyword's row: the triangle, the tick box, the name, the count, and on hover the arrow.
 /// `can_fold`: the triangle opens and closes the level (not while a filter opens it).
 /// `place`: its place in the list, which screen readers say. `next`: what keeps rows built next pass.
-fn row(app: &mut LightcraftApp, ui: &mut egui::Ui, r: &Row, place: SetPosition, list: &List, next: &mut Held) {
+fn row(app: &mut SnipeLightApp, ui: &mut egui::Ui, r: &Row, place: SetPosition, list: &List, next: &mut Held) {
     let List { selection, ticks, can_fold, last } = *list;
     let t = Tokens::get(ui.ctx());
     let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), ROW_H), Sense::hover());
@@ -536,7 +536,7 @@ fn row(app: &mut LightcraftApp, ui: &mut egui::Ui, r: &Row, place: SetPosition, 
     let measure = |s: &str| ui.painter().layout_no_wrap(s.to_string(), font.clone(), t.text_label).size().x;
     let marks = if is_default { 10.0 } else { 0.0 } + if in_shortcut { 5.0 + measure("+") } else { 0.0 };
     let room = (arrow.left() - 4.0 - (x + 34.0) - marks).max(0.0);
-    let flat = lightcraft_catalog::keywords::one_line(r.name);
+    let flat = snipelight_catalog::keywords::one_line(r.name);
     let name = if measure(&flat) <= room { flat.to_string() } else { crate::widgets::elide_head(&flat, room, measure) };
     let label = ui.painter().text(pos2(x + 34.0, cy), Align2::LEFT_CENTER, name, font.clone(), if picked { t.text } else { t.text_label });
     // where new keywords go (Put New Keywords Inside This Keyword): a dot after the name
@@ -592,7 +592,7 @@ fn inside_said(inside: &[String]) -> Option<String> {
 /// A row while a keyword or photos are dragged: outlined under the pointer when the drop would
 /// do something (a keyword never goes inside itself), and a release there does it: nests the
 /// keyword inside this one, or gives this keyword to the photos.
-fn drop_target(app: &mut LightcraftApp, ui: &mut egui::Ui, rect: Rect, path: &str) {
+fn drop_target(app: &mut SnipeLightApp, ui: &mut egui::Ui, rect: Rect, path: &str) {
     // a dragged keyword drops on any button's release (it began with any button); photos only on the primary's
     let (pointer, released) =
         ui.input(|i| (i.pointer.latest_pos(), i.pointer.primary_released() || (app.ui.dragging_keyword.is_some() && i.pointer.any_released())));
@@ -604,7 +604,7 @@ fn drop_target(app: &mut LightcraftApp, ui: &mut egui::Ui, rect: Rect, path: &st
         ui.painter().rect_stroke(rect.shrink2(vec2(16.0, 1.0)), 4.0, Stroke::new(1.5, t.accent), StrokeKind::Inside);
     };
     if let Some(k) = app.ui.dragging_keyword.clone() {
-        if lightcraft_catalog::keywords::is_under(path, &k) {
+        if snipelight_catalog::keywords::is_under(path, &k) {
             // never inside itself or what is inside it: the not-allowed cursor, and the dragged
             // label says why; a release does nothing
             ui.ctx().set_cursor_icon(egui::CursorIcon::NotAllowed);
@@ -623,11 +623,11 @@ fn drop_target(app: &mut LightcraftApp, ui: &mut egui::Ui, rect: Rect, path: &st
 
 /// Photos dragged over the keyword row `path`: only the photos that don't have it get it. `outline`
 /// marks the row when a release would give it to some.
-fn drop_photos_on_keyword(app: &mut LightcraftApp, ui: &mut egui::Ui, ids: &[u64], path: &str, outline: &dyn Fn(&egui::Ui)) {
+fn drop_photos_on_keyword(app: &mut SnipeLightApp, ui: &mut egui::Ui, ids: &[u64], path: &str, outline: &dyn Fn(&egui::Ui)) {
     // (photos drop on the primary's release only, like the album and folder rows)
     let released = ui.input(|i| i.pointer.primary_released());
     let lacking = |id: &u64| {
-        app.session.catalog.photo(PhotoId(*id)).is_some_and(|p| !p.meta.keywords.iter().any(|k| same(&lightcraft_catalog::keywords::clean(k), path)))
+        app.session.catalog.photo(PhotoId(*id)).is_some_and(|p| !p.meta.keywords.iter().any(|k| same(&snipelight_catalog::keywords::clean(k), path)))
     };
     let n = ids.iter().filter(|id| lacking(id)).count();
     if n == 0 {
@@ -650,7 +650,7 @@ fn drop_photos_on_keyword(app: &mut LightcraftApp, ui: &mut egui::Ui, ids: &[u64
 }
 
 /// Gives the keyword `path` to the dragged photos and toasts how many (`n`) lacked it.
-fn give_keyword(app: &mut LightcraftApp, ctx: &egui::Context, ids: &[u64], path: &str, n: usize) {
+fn give_keyword(app: &mut SnipeLightApp, ctx: &egui::Context, ids: &[u64], path: &str, n: usize) {
     let keyword = hover_path(path);
     match app.run("photo.setMeta", json!({"ids": ids, "addKeywords": [path]})) {
         Ok(_) => app.toast(ctx, crate::i18n::tr_format!("Added “{keyword}” to {n} photo{}", if n == 1 { "" } else { "s" }, keyword = keyword, n = n)),
@@ -659,7 +659,7 @@ fn give_keyword(app: &mut LightcraftApp, ctx: &egui::Context, ids: &[u64], path:
 }
 
 /// A keyword's context menu.
-fn menu(app: &mut LightcraftApp, ui: &mut egui::Ui, path: &str, selection: &[PhotoId]) {
+fn menu(app: &mut SnipeLightApp, ui: &mut egui::Ui, path: &str, selection: &[PhotoId]) {
     let name = hover_path(path);
     let item = |ui: &mut egui::Ui, id: &str, label: &str, enabled: bool| {
         let shown = MenuItem::new(label.to_owned()).id_salt(("keyword-menu", path, id)).enabled(enabled).show(ui);
@@ -710,14 +710,14 @@ fn menu(app: &mut LightcraftApp, ui: &mut egui::Ui, path: &str, selection: &[Pho
 }
 
 /// Create Keyword Tag: inside the keyword picked in the list, else the default parent.
-pub(crate) fn create_dialog(app: &LightcraftApp) -> Dialog {
+pub(crate) fn create_dialog(app: &SnipeLightApp) -> Dialog {
     let picked = app.ui.keyword_list_selected.clone().filter(|k| app.session.catalog.has_keyword(k));
     create_dialog_inside(app, picked)
 }
 
 /// Create Keyword Tag for a keyword inside `parent`, else inside the default parent (Put New
 /// Keywords Inside This Keyword), else at the top level.
-pub(crate) fn create_dialog_inside(app: &LightcraftApp, parent: Option<String>) -> Dialog {
+pub(crate) fn create_dialog_inside(app: &SnipeLightApp, parent: Option<String>) -> Dialog {
     let parent = parent.or_else(|| app.session.catalog.default_keyword_parent());
     let d = KeywordInfo::default();
     Dialog::KeywordTag {
@@ -736,7 +736,7 @@ pub(crate) fn create_dialog_inside(app: &LightcraftApp, parent: Option<String>) 
 }
 
 /// Edit Keyword Tag for `path`, showing its name and attributes.
-pub(crate) fn edit_dialog(app: &LightcraftApp, path: &str) -> Dialog {
+pub(crate) fn edit_dialog(app: &SnipeLightApp, path: &str) -> Dialog {
     let path = app.session.catalog.keyword_path(path).unwrap_or_else(|| path.to_string());
     let info = app.session.catalog.keyword_info(&path).cloned().unwrap_or_default();
     Dialog::KeywordTag {
@@ -755,13 +755,13 @@ pub(crate) fn edit_dialog(app: &LightcraftApp, path: &str) -> Dialog {
 }
 
 /// Delete Keyword, saying how many photos have it.
-pub(crate) fn delete_dialog(app: &LightcraftApp, path: &str) -> Dialog {
+pub(crate) fn delete_dialog(app: &SnipeLightApp, path: &str) -> Dialog {
     let keyword = app.session.catalog.keyword_path(path).unwrap_or_else(|| path.to_string());
     let count = app
         .session
         .catalog
         .photos()
-        .filter(|p| p.in_library() && p.meta.keywords.iter().any(|k| lightcraft_catalog::keywords::is_under(k, &keyword)))
+        .filter(|p| p.in_library() && p.meta.keywords.iter().any(|k| snipelight_catalog::keywords::is_under(k, &keyword)))
         .count();
     Dialog::DeleteKeyword { keyword, count }
 }
@@ -968,7 +968,7 @@ impl Ticks {
         for p in &photos {
             seen.clear();
             for k in &p.meta.keywords {
-                let clean = lightcraft_catalog::keywords::clean(k);
+                let clean = snipelight_catalog::keywords::clean(k);
                 let key = clean.to_lowercase();
                 if seen.insert(key.clone()) {
                     *counts.entry(key.clone()).or_default() += 1;
@@ -997,13 +997,13 @@ impl Ticks {
     /// The applied keywords inside `path` (their own names): what the selection has of the
     /// keywords below it, at any depth. Empty for a keyword with nothing applied inside.
     pub(crate) fn inside(&self, path: &str) -> &[String] {
-        self.inside.get(&lightcraft_catalog::keywords::clean(path).to_lowercase()).map_or(&[], Vec::as_slice)
+        self.inside.get(&snipelight_catalog::keywords::clean(path).to_lowercase()).map_or(&[], Vec::as_slice)
     }
 
     /// The tick box of `path`: a photo counts when it has the keyword itself (any case); one with
     /// only a keyword below it doesn't.
     pub(crate) fn tick(&self, path: &str) -> Tick {
-        match self.counts.get(&lightcraft_catalog::keywords::clean(path).to_lowercase()).copied().unwrap_or(0) {
+        match self.counts.get(&snipelight_catalog::keywords::clean(path).to_lowercase()).copied().unwrap_or(0) {
             0 => Tick::No,
             n if n >= self.photos => Tick::All,
             _ => Tick::Some,
@@ -1042,7 +1042,7 @@ pub(crate) const VARIABLE_LABELS: &[&str] = &[
 
 #[cfg(test)]
 mod tests {
-    use lightcraft_catalog::{Op, Photo, Source};
+    use snipelight_catalog::{Op, Photo, Source};
 
     use super::*;
 

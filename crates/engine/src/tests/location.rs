@@ -1,7 +1,7 @@
 //! Location rules through the commands (LRC-MAP-FILTER): `library.filter` and smart albums with
 //! Has GPS and GPS Area, and a view's own narrowing ([`crate::Session::narrow`]) over the filter.
 
-use lightcraft_catalog::{PhotoId, RuleSet};
+use snipelight_catalog::{PhotoId, RuleSet};
 use serde_json::{Value, json};
 
 use crate::Session;
@@ -25,7 +25,7 @@ fn area(south: f64, west: f64, north: f64, east: f64) -> Value {
     json!({"south": south, "west": west, "north": north, "east": east})
 }
 
-/// Clearing the position of a selection marks only the photos that had one as LightCraft's: a
+/// Clearing the position of a selection marks only the photos that had one as SnipeLight's: a
 /// photo skipped keeps whatever position its sidecar holds.
 #[test]
 fn removing_gps_owns_only_the_photos_it_changed() {
@@ -74,7 +74,7 @@ fn a_smart_album_keeps_the_photos_in_an_area() {
     assert_eq!(r["count"], 1, "{r}");
     // moving Fiji to Rome puts it in
     s.execute("photo.setGps", &json!({"ids": [ids[1].0], "lat": 41.9, "lon": 12.5})).unwrap();
-    let album = lightcraft_catalog::AlbumId(r["id"].as_u64().unwrap());
+    let album = snipelight_catalog::AlbumId(r["id"].as_u64().unwrap());
     assert_eq!(s.catalog.album_count(album), 2);
     assert!(
         s.execute(
@@ -126,7 +126,7 @@ fn narrowing_an_empty_library_is_empty() {
 /// The plan's numbers: narrowing 50,000 photos to an area, and counting 20,000 positions in one.
 #[test]
 fn narrowing_and_counting_many_photos() {
-    use lightcraft_catalog::{Op, Photo, Source};
+    use snipelight_catalog::{Op, Photo, Source};
     let mut s = Session::new();
     let mut seed = 7u64;
     let mut rnd = || {
@@ -149,7 +149,7 @@ fn narrowing_and_counting_many_photos() {
     let n = s.visible().len();
     let narrow_ms = t.elapsed().as_secs_f64() * 1e3;
     assert!(n > 1000 && n < 10_000, "{n}");
-    let box_ = lightcraft_catalog::rules::GpsArea { south: 45.0, west: 0.0, north: 50.0, east: 10.0 };
+    let box_ = snipelight_catalog::rules::GpsArea { south: 45.0, west: 0.0, north: 50.0, east: 10.0 };
     let positions: Vec<(f64, f64)> = s.catalog.photos().filter_map(|p| p.meta.gps).take(20_000).collect();
     let t = std::time::Instant::now();
     let inside = positions.iter().filter(|(la, lo)| box_.contains(*la, *lo)).count();

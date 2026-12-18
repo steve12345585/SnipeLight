@@ -1,7 +1,7 @@
 //! Suggestion-only SDK candidate. Original native failure packet remains separate and unchanged.
-use crate::{LightcraftApp, Services, headless::HeadlessView};
+use crate::{SnipeLightApp, Services, headless::HeadlessView};
 use egui::{Event, Id, Key, Modifiers, PointerButton, Pos2, Rect, Response};
-use lightcraft_catalog::{Op, Photo, PhotoId, Source};
+use snipelight_catalog::{Op, Photo, PhotoId, Source};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
@@ -26,7 +26,7 @@ impl Drop for Output {
     }
 }
 struct Review {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     tick: u32,
     pass: Pass,
@@ -47,7 +47,7 @@ impl Review {
     fn new(grouped: bool) -> Self {
         let old_language = crate::i18n::language();
         crate::i18n::set_language(crate::i18n::Locale::En);
-        let mut session = lightcraft_engine::Session::new();
+        let mut session = snipelight_engine::Session::new();
         for (id, keywords) in [(101, vec!["beach", ROME, "Travel|Lisbon"]), (102, vec!["beach"]), (103, vec!["unrelated", PARIS])] {
             let mut photo = Photo::new(PhotoId(id), Source::Demo { scene: 0 }, &format!("demo-{id}.jpg"), "JPEG", 64, 48, "2026-11-21T00:00:00");
             photo.meta.keywords = keywords.into_iter().map(str::to_owned).collect();
@@ -60,7 +60,7 @@ impl Review {
         // must be replaced by this exact canonical path and promoted, not duplicated.
         session.recent_keywords =
             ["old0", "old1", "old2", "old3", "italy|rome|market", "old5", "old6", "old7", "old8"].into_iter().map(str::to_owned).collect();
-        let mut app = LightcraftApp::new(session, Services { local_places: Some(vec![]), png: None, ..Default::default() });
+        let mut app = SnipeLightApp::new(session, Services { local_places: Some(vec![]), png: None, ..Default::default() });
         app.ui.settings.keyword_chips = if grouped { crate::state::KeywordChips::Grouped } else { crate::state::KeywordChips::Paths };
         app.run("panel.keywords", json!({})).unwrap();
         assert_eq!(app.ui.right, crate::state::RightPanel::Keywords);
@@ -98,7 +98,7 @@ impl Review {
     fn alias(keyword: &str) -> String {
         format!("kwSuggest:{keyword}")
     }
-    fn history(entries: &[lightcraft_engine::UndoEntry]) -> Value {
+    fn history(entries: &[snipelight_engine::UndoEntry]) -> Value {
         json!(entries.iter().map(|e| json!({"label":e.label,"op":e.op,"folder":format!("{:?}",e.folder)})).collect::<Vec<_>>())
     }
     fn mutable(&self) -> Value {

@@ -25,7 +25,7 @@ pub(crate) fn tag_toggle(ui: &mut egui::Ui, key: &str) -> bool {
 /// there is no unknown tag: a warning that appears or goes as the template is typed must not resize the dialog and
 /// move the fields below it (or, in a centred dialog, the field above it) out from under the pointer.
 pub(crate) fn unknown_tags_warning(ui: &mut egui::Ui, template: &str) {
-    let unknown = lightcraft_engine::rename::unknown_tokens(template);
+    let unknown = snipelight_engine::rename::unknown_tokens(template);
     let text = if unknown.is_empty() {
         String::new()
     } else {
@@ -88,7 +88,7 @@ pub(crate) fn template_field(ui: &mut egui::Ui, name: &str, label: &str, value: 
 /// meaning and an example, the `{date:…}` directives and how templates behave. Clicking a tag
 /// (`button:<key>Tag-<i>`) inserts it at the cursor of the field `edit_id`.
 pub(crate) fn tag_help(ui: &mut egui::Ui, key: &str, text: &mut String, edit_id: egui::Id) {
-    use lightcraft_engine::rename::{DATE_DIRECTIVES, TEMPLATE_NOTES, TOKENS, token_example};
+    use snipelight_engine::rename::{DATE_DIRECTIVES, TEMPLATE_NOTES, TOKENS, token_example};
     let t = Tokens::get(ui.ctx());
     egui::Frame::new().fill(t.inset).corner_radius(4.0).inner_margin(6.0).show(ui, |ui| {
         ui.label(

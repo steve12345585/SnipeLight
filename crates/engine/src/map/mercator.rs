@@ -14,7 +14,7 @@
 use std::collections::HashSet;
 use std::f64::consts::PI;
 
-use lightcraft_geom::{Point, Rect};
+use snipelight_geom::{Point, Rect};
 use serde::{Deserialize, Serialize};
 
 /// Tile edge in pixels.
@@ -27,7 +27,7 @@ pub const MAX_ZOOM: u8 = 24;
 /// Largest viewport edge considered, in screen pixels (bounds the number of tiles).
 pub const MAX_VIEW_PX: f64 = 16_384.0;
 
-pub use lightcraft_geom::LatLon;
+pub use snipelight_geom::LatLon;
 
 /// A photo's GPS position (`(latitude, longitude)`, as `Photo.gps` stores it), if valid
 /// ([`LatLon::new`] rejects NaN, infinities and out-of-range values).

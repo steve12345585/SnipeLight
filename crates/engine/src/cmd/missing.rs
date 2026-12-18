@@ -6,7 +6,7 @@
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
-use lightcraft_catalog::{Catalog, Op, Photo, PhotoId, Source};
+use snipelight_catalog::{Catalog, Op, Photo, PhotoId, Source};
 use serde_json::{Value, json};
 
 use super::{CommandSpec, always, bad, cmd, str_param};
@@ -136,7 +136,7 @@ fn relink(s: &mut Session, p: &Value) -> Result<Value> {
         }
         _ => (None, false),
     };
-    // a lens lookup remembered against the old file ([`lightcraft_catalog::Photo::lens_checked`]) says
+    // a lens lookup remembered against the old file ([`snipelight_catalog::Photo::lens_checked`]) says
     // nothing about the replacement: a later sweep reads it. Only a successful probe that finds the same
     // content hash (the usual moved-file relink) keeps the stamp; a replacement that could not be read, or
     // whose content is unknown, has not been shown to match, so its stamp goes too. The photos that refer to
@@ -171,7 +171,7 @@ pub(crate) fn file_hash(path: &str) -> Option<String> {
 
 /// The content hash of what `r` gives, read in pieces (the hash import computes of the whole).
 pub(crate) fn hash_reader(mut r: impl std::io::Read) -> Option<String> {
-    let mut hasher = lightcraft_preview::Hasher128::new();
+    let mut hasher = snipelight_preview::Hasher128::new();
     let mut piece = vec![0u8; 1 << 16];
     loop {
         match r.read(&mut piece) {
@@ -209,10 +209,10 @@ mod tests {
     fn a_hash_read_in_pieces_is_the_hash_of_the_whole() {
         // longer than one piece, so the read loop runs more than once
         let bytes: Vec<u8> = (0..200_000u32).map(|i| (i % 251) as u8).collect();
-        let whole = lightcraft_preview::hash_bytes(&bytes).to_string();
+        let whole = snipelight_preview::hash_bytes(&bytes).to_string();
         assert_eq!(hash_reader(bytes.as_slice()).as_deref(), Some(whole.as_str()));
-        assert_eq!(hash_reader(Trickle(&bytes[..1000], false)).as_deref(), Some(lightcraft_preview::hash_bytes(&bytes[..1000]).to_string().as_str()));
-        assert_eq!(hash_reader(std::io::empty()).as_deref(), Some(lightcraft_preview::hash_bytes(&[]).to_string().as_str()));
+        assert_eq!(hash_reader(Trickle(&bytes[..1000], false)).as_deref(), Some(snipelight_preview::hash_bytes(&bytes[..1000]).to_string().as_str()));
+        assert_eq!(hash_reader(std::io::empty()).as_deref(), Some(snipelight_preview::hash_bytes(&[]).to_string().as_str()));
     }
 
     /// A scratch folder that goes away with the test, however it ends.
@@ -231,7 +231,7 @@ mod tests {
         std::fs::create_dir_all(&dir.0).unwrap();
         let f = dir.0.join("a.bin");
         std::fs::write(&f, b"pixels").unwrap();
-        assert_eq!(file_hash(f.to_str().unwrap()), Some(lightcraft_preview::hash_bytes(b"pixels").to_string()));
+        assert_eq!(file_hash(f.to_str().unwrap()), Some(snipelight_preview::hash_bytes(b"pixels").to_string()));
         assert_eq!(file_hash(dir.0.join("nope").to_str().unwrap()), None);
         assert_eq!(file_hash(dir.0.to_str().unwrap()), None, "a folder has no content hash");
         #[cfg(unix)]
@@ -254,7 +254,7 @@ mod tests {
             id: PhotoId(2),
             path: at("2026"),
             size: bytes.len() as u64,
-            hash: Some(lightcraft_preview::hash_bytes(bytes).to_string()),
+            hash: Some(snipelight_preview::hash_bytes(bytes).to_string()),
         };
         let plan = plan_find_missing(&[old, new], dir.0.join("moved").to_str().unwrap()).unwrap();
         let found: Vec<(PhotoId, bool)> = plan.found.iter().map(|f| (f.id, f.verified)).collect();
@@ -521,7 +521,7 @@ fn commit_find(s: &mut Session, plan: FindPlan) -> Result<Value> {
     if !found.is_empty() {
         let mut ops: Vec<Op> = found.iter().map(|f| relink_op(f.id, &f.to)).collect();
         // a file found by name and size alone is not known to be the one a lens lookup remembered finding nothing
-        // in ([`lightcraft_catalog::Photo::lens_checked`]): the photos that refer to it are looked up again
+        // in ([`snipelight_catalog::Photo::lens_checked`]): the photos that refer to it are looked up again
         ops.extend(crate::cmd::convert::clear_lens_stamps(&s.catalog, found.iter().filter(|f| !f.verified).map(|f| f.id)));
         s.commit("Find Missing Photos", Op::Batch { ops })?;
         for f in &found {

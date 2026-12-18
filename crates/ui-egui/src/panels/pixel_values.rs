@@ -9,17 +9,17 @@ use craft::ui::contract::{Props as _, Show as _, ShowContainer as _, Trigger};
 use craft::ui::controls::disclosure::DisclosureGlyph;
 use craft::ui::menu::{Menu, MenuItem};
 use egui::{Align2, Color32, Rect, Sense, Stroke, pos2, vec2};
-use lightcraft_catalog::PhotoId;
-use lightcraft_color::perceptual::{rgb_to_hsl, rgb_to_hsv, srgb_to_cielab};
+use snipelight_catalog::PhotoId;
+use snipelight_color::perceptual::{rgb_to_hsl, rgb_to_hsv, srgb_to_cielab};
 use serde_json::json;
 
-use crate::LightcraftApp;
+use crate::SnipeLightApp;
 use crate::state::PixelFormat;
 use crate::theme::Tokens;
 
 const HEIGHT: f32 = 30.0;
 
-pub(crate) fn show(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
+pub(crate) fn show(app: &mut SnipeLightApp, ui: &mut egui::Ui, id: PhotoId) {
     let t = Tokens::get(ui.ctx());
     let w = ui.available_width();
     let (r, _) = ui.allocate_exact_size(vec2(w, HEIGHT), Sense::hover());

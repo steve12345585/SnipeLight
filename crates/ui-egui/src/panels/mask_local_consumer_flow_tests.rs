@@ -1,10 +1,10 @@
 //! Actual Masking parent consumer checks. The modifier comparison also runs against an unchanged native parent.
-use super::LightcraftApp;
+use super::SnipeLightApp;
 use crate::{Services, headless::HeadlessView};
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect};
-use lightcraft_catalog::PhotoId;
-use lightcraft_develop::DevelopSettings;
-use lightcraft_pipeline::Overlay;
+use snipelight_catalog::PhotoId;
+use snipelight_develop::DevelopSettings;
+use snipelight_pipeline::Overlay;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
@@ -22,7 +22,7 @@ enum Probe {
     Sizing,
 }
 struct Fixture {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     photos: [PhotoId; 2],
     target: u32,
@@ -35,7 +35,7 @@ struct Fixture {
 impl Fixture {
     fn new() -> Self {
         let mut app =
-            LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, local_places: Some(vec![]), ..Default::default() });
+            SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services { png: None, local_places: Some(vec![]), ..Default::default() });
         let visible = app.session.visible_cloned();
         let photos = [visible[0], visible[1]];
         app.run("library.select", json!({"ids":[photos[1].0],"active":photos[1].0})).unwrap();
@@ -238,27 +238,27 @@ fn before(f: &Fixture) -> (DevelopSettings, Value, Value, Value) {
 #[test]
 fn local_parent_all_nineteen_rows_keep_specs_target_units_shift_five_and_exact_undo_redo() {
     let mut specs = super::LOCAL.iter().filter(|spec| spec.id != "lens_blur").copied().collect::<Vec<_>>();
-    specs.push(lightcraft_develop::ControlSpec {
+    specs.push(snipelight_develop::ControlSpec {
         id: "amount",
         label: "Amount",
-        section: lightcraft_develop::Section::Light,
+        section: snipelight_develop::Section::Light,
         min: 0.0,
         max: 200.0,
         default: 100.0,
         step: 1.0,
         decimals: 0,
-        track: lightcraft_develop::Track::Plain,
+        track: snipelight_develop::Track::Plain,
     });
-    specs.push(lightcraft_develop::ControlSpec {
+    specs.push(snipelight_develop::ControlSpec {
         id: "refine",
         label: "Refine Edges",
-        section: lightcraft_develop::Section::Light,
+        section: snipelight_develop::Section::Light,
         min: 0.0,
         max: 100.0,
         default: 0.0,
         step: 1.0,
         decimals: 0,
-        track: lightcraft_develop::Track::Plain,
+        track: snipelight_develop::Track::Plain,
     });
     assert_eq!(specs.len(), 19);
     for spec in specs {

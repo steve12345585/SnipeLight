@@ -1,5 +1,5 @@
 use super::export::LABEL_W;
-use super::{BACKDROP_SHOWN, Dialog, LightcraftApp, Tokens};
+use super::{BACKDROP_SHOWN, Dialog, SnipeLightApp, Tokens};
 
 /// A click on the dimmed backdrop around the dialog: it closes the dialog like Esc. Pressed and
 /// released outside the window, so a slider dragged past its edge doesn't close it; a press while a
@@ -94,7 +94,7 @@ pub(super) fn fit_lists(ui: &mut egui::Ui, fit: bool, max_height: f32, body: imp
 }
 
 /// Open a one-field dialog that runs `command` with `params` + `{key: typed value}`.
-pub fn prompt(app: &mut LightcraftApp, title: &str, hint: &str, value: &str, command: &str, params: serde_json::Value, key: &str) {
+pub fn prompt(app: &mut SnipeLightApp, title: &str, hint: &str, value: &str, command: &str, params: serde_json::Value, key: &str) {
     app.ui.dialog =
         Some(Dialog::TextPrompt { title: title.into(), hint: hint.into(), value: value.into(), command: command.into(), params, key: key.into() });
 }
@@ -156,13 +156,13 @@ pub(super) fn dialog_field(ui: &mut egui::Ui, widget: &str, text: &mut String, h
 pub(crate) fn field_escape_closes(ui: &egui::Ui) {
     if ui.is_enabled() && !ui.is_sizing_pass() && !craft::ui::runtime::measure::active(ui.ctx()) {
         let pass = ui.ctx().cumulative_pass_nr();
-        ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique("lightcraft.dialog.field-escaped"), pass));
+        ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique("snipelight.dialog.field-escaped"), pass));
     }
 }
 
 /// Whether a dialog's one field (`dialog_field`) took an Escape in this pass.
 pub(super) fn escaped_field(ctx: &egui::Context) -> bool {
-    ctx.data(|d| d.get_temp::<u64>(egui::Id::unique("lightcraft.dialog.field-escaped"))) == Some(ctx.cumulative_pass_nr())
+    ctx.data(|d| d.get_temp::<u64>(egui::Id::unique("snipelight.dialog.field-escaped"))) == Some(ctx.cumulative_pass_nr())
 }
 
 /// The dialog part `key` is drawn this frame but wasn't the frame before: the dialog has just

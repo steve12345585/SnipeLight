@@ -1,6 +1,6 @@
 //! XMP sidecar commands: save/read metadata to/from files, sidecar preferences.
 
-use lightcraft_catalog::Op;
+use snipelight_catalog::Op;
 use serde_json::{Value, json};
 
 use super::{CommandSpec, always, bad, cmd, has_selection};
@@ -86,8 +86,8 @@ fn prefs(s: &mut Session, p: &Value) -> Result<Value> {
     }
     if let Some(f) = text("regionFrame", "detect|stored")? {
         next.region_frame = match f {
-            "detect" => lightcraft_meta::RegionFrame::Detect,
-            "stored" => lightcraft_meta::RegionFrame::Stored,
+            "detect" => snipelight_meta::RegionFrame::Detect,
+            "stored" => snipelight_meta::RegionFrame::Stored,
             other => return Err(bad(C, format!("unknown regionFrame `{other}` (detect|stored)"))),
         };
     }

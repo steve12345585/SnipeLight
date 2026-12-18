@@ -19,7 +19,7 @@
 //!   [`Level::screen_lines`] skips what is off screen and clips the rest to the view (no point is
 //!   handed to the painter thousands of pixels away).
 
-use lightcraft_geom::Point;
+use snipelight_geom::Point;
 
 use super::mercator::{Bounds, LatLon, MAX_ZOOM, TILE_SIZE, Viewport, clamp_lat, to_world, world_size};
 

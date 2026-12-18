@@ -3,7 +3,7 @@ use super::options::{Conflict, DestinationMode};
 use super::prepare::{Destination, Exported};
 
 /// Write an exported or rendered file on disk: its folder is created if needed, and the file is
-/// replaced atomically ([`lightcraft_catalog::safe_file::write_atomic_nosync`]: a temp file
+/// replaced atomically ([`snipelight_catalog::safe_file::write_atomic_nosync`]: a temp file
 /// renamed into place), so a failure part-way leaves any previous file intact and no truncated
 /// one. Not synced to disk (issue #134): an export can always be made again from the original.
 /// The native writer behind exports, renders and screenshots (app, CLI, MCP).
@@ -26,7 +26,7 @@ pub fn write_file_new(path: &str, bytes: &[u8]) -> Result<(), String> {
     if let Some(dir) = p.parent().filter(|d| !d.as_os_str().is_empty()) {
         std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     }
-    lightcraft_catalog::safe_file::write_new(p, bytes).map_err(|e| format!("{path}: {e}"))
+    snipelight_catalog::safe_file::write_new(p, bytes).map_err(|e| format!("{path}: {e}"))
 }
 
 /// What an export asks of the disk it writes to ([`run_batch`](super::run_batch)).
@@ -42,15 +42,15 @@ pub struct Disk<'a> {
 
 impl Disk<'static> {
     /// The file system the native writers write to (app, CLI, MCP): [`std::path::Path::exists`],
-    /// and the files' identity on disk ([`lightcraft_catalog::safe_file::same_file_identity`]).
+    /// and the files' identity on disk ([`snipelight_catalog::safe_file::same_file_identity`]).
     /// Where that can't be read (a volume without file indexes), resolved paths are compared
-    /// ([`lightcraft_catalog::safe_file::same_file`]).
+    /// ([`snipelight_catalog::safe_file::same_file`]).
     pub fn native() -> Disk<'static> {
         fn exists(path: &str) -> bool {
             std::path::Path::new(path).exists()
         }
         fn same_file(a: &str, b: &str) -> bool {
-            use lightcraft_catalog::safe_file::{same_file, same_file_identity};
+            use snipelight_catalog::safe_file::{same_file, same_file_identity};
             let (a, b) = (std::path::Path::new(a), std::path::Path::new(b));
             same_file_identity(a, b).unwrap_or_else(|| same_file(a, b))
         }
@@ -69,7 +69,7 @@ impl<'a> Disk<'a> {
 }
 
 fn write_with(path: &str, bytes: &[u8], durable: bool) -> Result<(), String> {
-    use lightcraft_catalog::safe_file::{write_atomic, write_atomic_nosync};
+    use snipelight_catalog::safe_file::{write_atomic, write_atomic_nosync};
     let p = std::path::Path::new(path);
     if let Some(dir) = p.parent().filter(|d| !d.as_os_str().is_empty()) {
         std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
@@ -256,7 +256,7 @@ impl<'a> Placer<'a> {
     /// and record the outcome. `Err` only when it failed and `stop_on_error` is set.
     pub(super) fn place(
         &mut self,
-        photo: lightcraft_catalog::PhotoId,
+        photo: snipelight_catalog::PhotoId,
         name: String,
         source_dir: Option<&str>,
         subfolder: Option<&str>,

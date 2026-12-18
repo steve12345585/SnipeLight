@@ -3,15 +3,15 @@
 //! camera's time zone offset, Auto-Tag the selected photos, fit, clear), and small marks where
 //! the selected photos' capture times fall on the track.
 //!
-//! The track log lives in the session (`map.trackLog`, [`lightcraft_engine::tracklog`]): parsed,
+//! The track log lives in the session (`map.trackLog`, [`snipelight_engine::tracklog`]): parsed,
 //! projected and ranked for simplification once when loaded. Here each frame only takes the
-//! points kept at the view's zoom ([`lightcraft_map::Level`], rebuilt when the whole zoom changes)
-//! and clips them to the view ([`lightcraft_map::Level::screen_lines`], recomputed when the view
+//! points kept at the view's zoom ([`snipelight_map::Level`], rebuilt when the whole zoom changes)
+//! and clips them to the view ([`snipelight_map::Level::screen_lines`], recomputed when the view
 //! moves). Segments (logging gaps) are separate lines; a line crossing the antimeridian is cut
 //! there and drawn the short way. With a track picked in the menu the others are drawn dimmed.
 //!
 //! The marks of the selected photos come from the same reading of capture times and the same
-//! track the menu's Auto-Tag uses ([`lightcraft_engine::tracklog::positions`]), so a mark is
+//! track the menu's Auto-Tag uses ([`snipelight_engine::tracklog::positions`]), so a mark is
 //! exactly where Auto-Tag would put that photo; they are recomputed when the selection, the catalog or the track changes, for
 //! at most [`MAX_TICKS`] selected photos.
 
@@ -19,13 +19,13 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use egui::{Pos2, Rect, Stroke, pos2};
-use lightcraft_engine::map::track::Level;
-use lightcraft_engine::map::{Bounds, Viewport, fit_bounds};
-use lightcraft_geom::LatLon;
-use lightcraft_geom::Point;
+use snipelight_engine::map::track::Level;
+use snipelight_engine::map::{Bounds, Viewport, fit_bounds};
+use snipelight_geom::LatLon;
+use snipelight_geom::Point;
 use serde_json::{Value, json};
 
-use crate::LightcraftApp;
+use crate::SnipeLightApp;
 use crate::theme::Tokens;
 use crate::widgets::register;
 
@@ -60,14 +60,14 @@ pub struct TrackState {
     pub level_ms: f64,
     pub clip_ms: f64,
     /// A track log being read on a worker thread (Load Tracklog…), its file, and what stops it.
-    pending: Option<(std::sync::mpsc::Receiver<Result<lightcraft_engine::tracklog::LoadedTrack, String>>, String, Arc<AtomicBool>)>,
+    pending: Option<(std::sync::mpsc::Receiver<Result<snipelight_engine::tracklog::LoadedTrack, String>>, String, Arc<AtomicBool>)>,
 }
 
 /// Read and prepare the track log at `path` off the UI thread, with a row on the activity stack
 /// ("Loading tracklog") for as long as it takes; [`poll`] installs it (and fits the map to it) or
 /// shows why it was refused, and the loaded log stays until then. On the web, where there are no
 /// threads, it is read at once.
-pub fn load(app: &mut LightcraftApp, path: String) -> Result<Value, String> {
+pub fn load(app: &mut SnipeLightApp, path: String) -> Result<Value, String> {
     #[cfg(not(target_arch = "wasm32"))]
     {
         let (tx, rx) = std::sync::mpsc::channel();
@@ -75,7 +75,7 @@ pub fn load(app: &mut LightcraftApp, path: String) -> Result<Value, String> {
         let guard = app.session.activity.start(
             "import",
             &crate::i18n::tr_format!("Loading tracklog {name}", name = name),
-            lightcraft_engine::activity::Cancel::No,
+            snipelight_engine::activity::Cancel::No,
         );
         let file = path.clone();
         let cancel = Arc::new(AtomicBool::new(false));
@@ -84,7 +84,7 @@ pub fn load(app: &mut LightcraftApp, path: String) -> Result<Value, String> {
             .name("tracklog-load".into())
             .spawn(move || {
                 let _row = guard;
-                let r = std::panic::catch_unwind(|| lightcraft_engine::tracklog::prepare_file(&file, &stop))
+                let r = std::panic::catch_unwind(|| snipelight_engine::tracklog::prepare_file(&file, &stop))
                     .unwrap_or_else(|_| Err("map.trackLog: internal error reading the track log".into()));
                 let _ = tx.send(r);
             })
@@ -97,8 +97,8 @@ pub fn load(app: &mut LightcraftApp, path: String) -> Result<Value, String> {
     }
     #[cfg(target_arch = "wasm32")]
     {
-        let t = lightcraft_engine::tracklog::prepare_file(&path, &AtomicBool::new(false))?;
-        let r = lightcraft_engine::tracklog::install(&mut app.session, t);
+        let t = snipelight_engine::tracklog::prepare_file(&path, &AtomicBool::new(false))?;
+        let r = snipelight_engine::tracklog::install(&mut app.session, t);
         fit(app);
         Ok(r)
     }
@@ -106,12 +106,12 @@ pub fn load(app: &mut LightcraftApp, path: String) -> Result<Value, String> {
 
 /// Take a track log a worker finished reading: install it and fit the map to it, or say why it
 /// was refused. Called every frame.
-pub fn poll(app: &mut LightcraftApp, ctx: &egui::Context) {
+pub fn poll(app: &mut SnipeLightApp, ctx: &egui::Context) {
     let Some((rx, _, _)) = app.map_tracks.pending.as_ref() else { return };
     match rx.try_recv() {
         Ok(Ok(t)) => {
             app.map_tracks.pending = None;
-            lightcraft_engine::tracklog::install(&mut app.session, t);
+            snipelight_engine::tracklog::install(&mut app.session, t);
             fit(app);
             ctx.request_repaint();
         }
@@ -127,11 +127,11 @@ pub fn poll(app: &mut LightcraftApp, ctx: &egui::Context) {
 /// The zoom whose simplification the view uses: the next whole zoom (finer than needed between).
 fn level_zoom(vp: &Viewport) -> u8 {
     let z = vp.zoom.ceil();
-    if z.is_finite() { z.clamp(0.0, f64::from(lightcraft_engine::map::MAX_ZOOM)) as u8 } else { 0 }
+    if z.is_finite() { z.clamp(0.0, f64::from(snipelight_engine::map::MAX_ZOOM)) as u8 } else { 0 }
 }
 
 /// Draw the track log on the map (after the tiles and saved locations, under the pins).
-pub fn draw(app: &mut LightcraftApp, painter: &egui::Painter, t: &Tokens, canvas: Rect, vp: &Viewport) {
+pub fn draw(app: &mut SnipeLightApp, painter: &egui::Painter, t: &Tokens, canvas: Rect, vp: &Viewport) {
     let generation = app.session.map.track_generation;
     let Some(track) = app.session.map.track.as_ref() else {
         let s = &mut app.map_tracks;
@@ -202,7 +202,7 @@ pub fn draw(app: &mut LightcraftApp, painter: &egui::Painter, t: &Tokens, canvas
 
 /// Recompute the selected photos' positions on the track when the selection, the catalog or the
 /// track changed.
-fn refresh_ticks(app: &mut LightcraftApp) {
+fn refresh_ticks(app: &mut SnipeLightApp) {
     let sel = &app.session.selection.ids;
     let hash = sel.iter().fold(sel.len() as u64, |h, id| h.rotate_left(7) ^ id.0.wrapping_mul(0x9e37_79b9_7f4a_7c15));
     let key = (app.session.map.track_generation, app.session.catalog.revision, hash);
@@ -215,14 +215,14 @@ fn refresh_ticks(app: &mut LightcraftApp) {
         return;
     }
     let ids = sel.clone();
-    app.map_tracks.ticks = lightcraft_engine::tracklog::positions(&app.session, &ids)
+    app.map_tracks.ticks = snipelight_engine::tracklog::positions(&app.session, &ids)
         .into_iter()
         .filter_map(|(id, lat, lon)| Some((id, LatLon::new(lat, lon)?)))
         .collect();
 }
 
 /// The box of the active track (all tracks when none is picked).
-fn track_bounds(app: &LightcraftApp) -> Option<Bounds> {
+fn track_bounds(app: &SnipeLightApp) -> Option<Bounds> {
     let t = app.session.map.track.as_ref()?;
     match t.active.and_then(|i| t.shapes.get(i)) {
         Some(sh) => sh.bounds(),
@@ -235,7 +235,7 @@ fn track_bounds(app: &LightcraftApp) -> Option<Bounds> {
 }
 
 /// Fit the map to the track (the canvas last drawn, or a typical one before the map was shown).
-pub fn fit(app: &mut LightcraftApp) -> bool {
+pub fn fit(app: &mut SnipeLightApp) -> bool {
     let Some(b) = track_bounds(app) else { return false };
     let (w, h) = app.ui.map.last_canvas.map_or((1000.0, 700.0), |r| (f64::from(r.width()), f64::from(r.height())));
     let max_zoom = f64::from(app.session.map.effective_source().max_zoom()).min(super::FIT_MAX_ZOOM);
@@ -269,7 +269,7 @@ fn duration(secs: f64) -> String {
 }
 
 /// The Tracklog button (in the map's bottom toolbar) and its menu.
-pub fn button(app: &mut LightcraftApp, ui: &mut egui::Ui) {
+pub fn button(app: &mut SnipeLightApp, ui: &mut egui::Ui) {
     let loaded = app.session.map.track.is_some();
     let b = ui.selectable_label(loaded, crate::i18n::tr("Tracklog"));
     register(ui, "map:tracklog", b.rect);
@@ -277,7 +277,7 @@ pub fn button(app: &mut LightcraftApp, ui: &mut egui::Ui) {
         Some(tr) => {
             let off = tr.offset_minutes.unwrap_or(0);
             let range = tr.span().map(|(a, b)| {
-                let (a, b) = (lightcraft_engine::tracklog::iso(a, off), lightcraft_engine::tracklog::iso(b, off));
+                let (a, b) = (snipelight_engine::tracklog::iso(a, off), snipelight_engine::tracklog::iso(b, off));
                 format!(" · {} – {}", a.replacen('T', " ", 1), b.replacen('T', " ", 1))
             });
             format!("{}{}", tr.name, range.unwrap_or_default())
@@ -292,8 +292,8 @@ pub fn button(app: &mut LightcraftApp, ui: &mut egui::Ui) {
     });
 }
 
-fn report(app: &LightcraftApp) -> Value {
-    lightcraft_engine::tracklog::report(app.session.map.track.as_ref(), app.session.map.track_generation)
+fn report(app: &SnipeLightApp) -> Value {
+    snipelight_engine::tracklog::report(app.session.map.track.as_ref(), app.session.map.track_generation)
 }
 
 fn item(ui: &mut egui::Ui, id: &str, enabled: bool, text: impl Into<egui::WidgetText>) -> egui::Response {
@@ -302,10 +302,10 @@ fn item(ui: &mut egui::Ui, id: &str, enabled: bool, text: impl Into<egui::Widget
     b
 }
 
-fn menu(app: &mut LightcraftApp, ui: &mut egui::Ui, r: &Value) {
+fn menu(app: &mut SnipeLightApp, ui: &mut egui::Ui, r: &Value) {
     let t = Tokens::get(ui.ctx());
     ui.set_min_width(300.0);
-    let run = |app: &mut LightcraftApp, ui: &mut egui::Ui, id: &str, p: Value| {
+    let run = |app: &mut SnipeLightApp, ui: &mut egui::Ui, id: &str, p: Value| {
         ui.close();
         match app.run(id, p) {
             Ok(_) => true,
@@ -421,7 +421,7 @@ pub fn tagged_message(v: &Value) -> String {
 }
 
 /// The map's track log UI commands (`None`: not one of them).
-pub fn command(app: &mut LightcraftApp, id: &str, p: &Value) -> Option<Result<Value, String>> {
+pub fn command(app: &mut SnipeLightApp, id: &str, p: &Value) -> Option<Result<Value, String>> {
     let ctx = app.tasks.repaint.clone().unwrap_or_default();
     let r = match id {
         "map.trackLog" => {
@@ -479,7 +479,7 @@ pub fn command(app: &mut LightcraftApp, id: &str, p: &Value) -> Option<Result<Va
                         .track
                         .as_ref()
                         .and_then(|t| t.offset_minutes)
-                        .map(lightcraft_engine::tracklog::fmt_offset)
+                        .map(snipelight_engine::tracklog::fmt_offset)
                         .unwrap_or_default();
                     crate::panels::dialogs::prompt(
                         app,
@@ -534,7 +534,7 @@ pub fn command(app: &mut LightcraftApp, id: &str, p: &Value) -> Option<Result<Va
 }
 
 /// `map.state` → `trackLog`: what is loaded and drawn.
-pub fn state(app: &LightcraftApp, s: &mut Value) {
+pub fn state(app: &SnipeLightApp, s: &mut Value) {
     let mut r = report(app);
     r["loading"] = json!(app.map_tracks.pending.as_ref().map(|(_, p, _)| p.clone()));
     if r["loaded"] == true {

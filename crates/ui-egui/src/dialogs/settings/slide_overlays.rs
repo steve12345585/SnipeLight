@@ -7,13 +7,13 @@
 //! save them when let go; text fields save when the edit ends (Return or leaving the field).
 
 use egui::RichText;
-use lightcraft_engine::export::Anchor;
-use lightcraft_engine::slide_overlay::{
+use snipelight_engine::export::Anchor;
+use snipelight_engine::slide_overlay::{
     ANCHORS, OFFSET_MAX, OverlaySettings, PLATE_SIZE_MAX, Placement, RelativeTo, SHADOW_OFFSET_MAX, SHADOW_RADIUS_MAX, STAR_SIZE_MAX, TEXT_SIZE_MAX,
 };
 use serde_json::{Value, json};
 
-use crate::LightcraftApp;
+use crate::SnipeLightApp;
 use crate::panels::settings::{check, choices, heading, hint, row};
 use crate::text_field::TextField;
 use crate::theme::Tokens;
@@ -25,7 +25,7 @@ enum Unit {
     Degrees,
 }
 
-fn set(app: &mut LightcraftApp, p: Value) {
+fn set(app: &mut SnipeLightApp, p: Value) {
     let _ = app.run("slideshow.overlays", p);
 }
 
@@ -37,7 +37,7 @@ struct Range {
 }
 
 /// A slider (`slider:{id}`) over `range`; `wrap(value)` makes the `slideshow.overlays` request.
-fn slider(app: &mut LightcraftApp, ui: &mut egui::Ui, id: &str, label: &str, value: f64, range: Range, wrap: &dyn Fn(f64) -> Value) {
+fn slider(app: &mut SnipeLightApp, ui: &mut egui::Ui, id: &str, label: &str, value: f64, range: Range, wrap: &dyn Fn(f64) -> Value) {
     use super::controls::{self, Shape, Step};
     let (k, suffix) = match range.unit {
         Unit::Percent => (100.0, "%"),
@@ -54,7 +54,7 @@ fn slider(app: &mut LightcraftApp, ui: &mut egui::Ui, id: &str, label: &str, val
 }
 
 /// A colour well (`button:{id}`).
-fn colour(app: &mut LightcraftApp, ui: &mut egui::Ui, id: &str, label: &str, value: [u8; 3], wrap: &dyn Fn([u8; 3]) -> Value) {
+fn colour(app: &mut SnipeLightApp, ui: &mut egui::Ui, id: &str, label: &str, value: [u8; 3], wrap: &dyn Fn([u8; 3]) -> Value) {
     use super::controls;
     if let Some(c) = controls::colour(ui, controls::owner(id), id, label, value) {
         set(app, wrap(c));
@@ -62,7 +62,7 @@ fn colour(app: &mut LightcraftApp, ui: &mut egui::Ui, id: &str, label: &str, val
 }
 
 /// A checkbox (`check:settings.{id}`); true when it is on.
-fn toggle(app: &mut LightcraftApp, ui: &mut egui::Ui, id: &str, value: bool, label: &str, wrap: &dyn Fn(bool) -> Value) -> bool {
+fn toggle(app: &mut SnipeLightApp, ui: &mut egui::Ui, id: &str, value: bool, label: &str, wrap: &dyn Fn(bool) -> Value) -> bool {
     let mut v = value;
     if check(ui, &format!("settings.{id}"), &mut v, label) {
         set(app, wrap(v));
@@ -71,7 +71,7 @@ fn toggle(app: &mut LightcraftApp, ui: &mut egui::Ui, id: &str, value: bool, lab
 }
 
 /// A one-line text field (`field:{id}`), saved when the edit ends.
-fn text(app: &mut LightcraftApp, ui: &mut egui::Ui, id: &str, value: &str, hint: &str, wrap: &dyn Fn(&str) -> Value) {
+fn text(app: &mut SnipeLightApp, ui: &mut egui::Ui, id: &str, value: &str, hint: &str, wrap: &dyn Fn(&str) -> Value) {
     let mem = egui::Id::unique(("slideshow-overlay-field", id));
     let mut s: String = ui.data(|d| d.get_temp(mem)).unwrap_or_else(|| value.to_string());
     let widget = format!("field:{id}");
@@ -109,11 +109,11 @@ fn anchor_grid(ui: &mut egui::Ui, id: &str, value: &mut Anchor) -> bool {
 }
 
 /// Anchor, offsets and what the overlay is anchored to; `wrap` turns placement keys into the request.
-fn placement(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, id: &str, p: &Placement, photo_too: bool, wrap: &dyn Fn(Value) -> Value) {
+fn placement(app: &mut SnipeLightApp, ui: &mut egui::Ui, t: &Tokens, id: &str, p: &Placement, photo_too: bool, wrap: &dyn Fn(Value) -> Value) {
     row(ui, t, "Position", |ui| {
         let mut a = p.anchor;
         if anchor_grid(ui, &format!("{id}Anchor"), &mut a) {
-            set(app, wrap(json!({"anchor": lightcraft_engine::slide_overlay::anchor_id(a)})));
+            set(app, wrap(json!({"anchor": snipelight_engine::slide_overlay::anchor_id(a)})));
         }
     });
     if photo_too {
@@ -156,7 +156,7 @@ fn text_change(i: usize, n: usize, change: Value) -> Value {
 }
 
 /// The Overlays sections.
-pub fn sections(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
+pub fn sections(app: &mut SnipeLightApp, ui: &mut egui::Ui, t: &Tokens) {
     let s: OverlaySettings = app.session.slide_overlays.clone();
     heading(ui, t, "Overlays");
 
@@ -244,7 +244,7 @@ pub fn sections(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
         row(ui, t, "Position", |ui| {
             let mut a = w.anchor;
             if anchor_grid(ui, "slideshowWatermarkAnchor", &mut a) {
-                set(app, wm(json!({"anchor": lightcraft_engine::slide_overlay::anchor_id(a)})));
+                set(app, wm(json!({"anchor": snipelight_engine::slide_overlay::anchor_id(a)})));
             }
         });
         let export_wm = app.session.last_export.as_ref().and_then(|e| e.get("watermark")).filter(|v| v.is_object() || v.is_string()).cloned();
@@ -268,7 +268,7 @@ struct TextRows {
     generation: u64,
     next: u64,
     ids: Vec<egui::Id>,
-    observed: Vec<lightcraft_engine::slide_overlay::TextOverlay>,
+    observed: Vec<snipelight_engine::slide_overlay::TextOverlay>,
 }
 
 impl TextRows {
@@ -277,7 +277,7 @@ impl TextRows {
         self.ids.push(egui::Id::unique("slideshow-text-editor").with((self.generation, self.next)));
     }
 
-    fn prepare(&mut self, generation: u64, texts: &[lightcraft_engine::slide_overlay::TextOverlay]) {
+    fn prepare(&mut self, generation: u64, texts: &[snipelight_engine::slide_overlay::TextOverlay]) {
         if self.generation != generation || self.observed != texts {
             self.generation = generation;
             self.ids.clear();
@@ -312,7 +312,7 @@ fn text_row_button(ui: &mut egui::Ui, owner: egui::Id, name: &str, label: &str, 
     real && ui.is_enabled() && enabled && clicked
 }
 
-fn text_row_field(app: &mut LightcraftApp, ui: &mut egui::Ui, owner: egui::Id, name: &str, value: &str, wrap: &dyn Fn(Value) -> Value) {
+fn text_row_field(app: &mut SnipeLightApp, ui: &mut egui::Ui, owner: egui::Id, name: &str, value: &str, wrap: &dyn Fn(Value) -> Value) {
     use craft::ui::contract::{Bind, Props as _, Show as _};
     let real = real_pass(ui);
     let committed = {
@@ -347,7 +347,7 @@ fn text_row_field(app: &mut LightcraftApp, ui: &mut egui::Ui, owner: egui::Id, n
 }
 
 /// Merge preview values only. The real command remains the validation/persistence authority.
-fn text_row_preview(app: &mut LightcraftApp, patch: &Value) {
+fn text_row_preview(app: &mut SnipeLightApp, patch: &Value) {
     if let Ok(next) = app.session.slide_overlays.merged(patch) {
         app.session.slide_overlays = next;
     }
@@ -355,7 +355,7 @@ fn text_row_preview(app: &mut LightcraftApp, patch: &Value) {
 
 #[allow(clippy::too_many_arguments)]
 fn text_row_slider(
-    app: &mut LightcraftApp,
+    app: &mut SnipeLightApp,
     ui: &mut egui::Ui,
     owner: egui::Id,
     name: &str,
@@ -383,7 +383,7 @@ fn text_row_slider(
 }
 
 fn text_row_placement(
-    app: &mut LightcraftApp,
+    app: &mut SnipeLightApp,
     ui: &mut egui::Ui,
     t: &Tokens,
     owner: egui::Id,
@@ -402,7 +402,7 @@ fn text_row_placement(
                         if text_row_button(ui, owner.with(("anchor", i)), &format!("{name}Anchor-{i}"), glyph, Some(p.anchor == *anchor), true)
                             && p.anchor != *anchor
                         {
-                            set(app, wrap(json!({"anchor": lightcraft_engine::slide_overlay::anchor_id(*anchor)})));
+                            set(app, wrap(json!({"anchor": snipelight_engine::slide_overlay::anchor_id(*anchor)})));
                         }
                     }
                 });
@@ -435,7 +435,7 @@ fn text_row_placement(
     }
 }
 
-fn text_row_shadow(app: &mut LightcraftApp, ui: &mut egui::Ui, owner: egui::Id, name: &str, value: bool, wrap: &dyn Fn(Value) -> Value) -> bool {
+fn text_row_shadow(app: &mut SnipeLightApp, ui: &mut egui::Ui, owner: egui::Id, name: &str, value: bool, wrap: &dyn Fn(Value) -> Value) -> bool {
     use craft::ui::contract::{Bind, Props as _, Show as _};
     let real = real_pass(ui);
     let (response, next) = {
@@ -457,8 +457,8 @@ fn text_row_shadow(app: &mut LightcraftApp, ui: &mut egui::Ui, owner: egui::Id, 
 
 /// The actual production text-overlay subtree. It can be exercised without drawing a photo or
 /// running the app logic loop. Both native Settings and isolated SDK presentation call this path.
-fn text_overlays(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) -> bool {
-    use lightcraft_engine::slide_overlay::MAX_TEXTS;
+fn text_overlays(app: &mut SnipeLightApp, ui: &mut egui::Ui, t: &Tokens) -> bool {
+    use snipelight_engine::slide_overlay::MAX_TEXTS;
     let real = real_pass(ui);
     let state_key = egui::Id::unique("slideshow-text-rows").with(ui.ctx().viewport_id());
     let mut rows = ui.data(|d| d.get_temp::<TextRows>(state_key)).unwrap_or_default();

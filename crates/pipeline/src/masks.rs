@@ -6,9 +6,9 @@
 //! AI shapes (Sky, Subject, Background, People) use the segmentation [`Mattes`] the source carries
 //! (DNG semantic masks, e.g. iPhone ProRAW's) when it has a matching one, else a heuristic.
 
-use lightcraft_develop::{BrushStroke, LocalAdjustments, Mask, MaskOp, MaskShape, SegMask};
-use lightcraft_geom::{Orientation, Point};
-use lightcraft_raster::{Image, Plane, Rgb32f};
+use snipelight_develop::{BrushStroke, LocalAdjustments, Mask, MaskOp, MaskShape, SegMask};
+use snipelight_geom::{Orientation, Point};
+use snipelight_raster::{Image, Plane, Rgb32f};
 
 use crate::for_rows;
 use crate::geometry::Frame;
@@ -261,9 +261,9 @@ pub fn shape_alpha(shape: &MaskShape, frame: &Frame, w: usize, h: usize, img: &R
             let tol = color_range_tolerance(*refine);
             // (a settings value built in code can skip the deserializer's cap: cost is pixels x samples)
             let samples: Vec<[f32; 3]> =
-                samples.iter().take(lightcraft_develop::MAX_COLOR_RANGE_SAMPLES).map(|s| [s[0] as f32, s[1] as f32, s[2] as f32]).collect();
+                samples.iter().take(snipelight_develop::MAX_COLOR_RANGE_SAMPLES).map(|s| [s[0] as f32, s[1] as f32, s[2] as f32]).collect();
             for (v, c) in out.data.iter_mut().zip(&img.data) {
-                let lab = lightcraft_color::perceptual::oklab_from_2020(tonemap_for_select(c.map(|v| v * gain)));
+                let lab = snipelight_color::perceptual::oklab_from_2020(tonemap_for_select(c.map(|v| v * gain)));
                 let d = samples
                     .iter()
                     .map(|s| ((lab[1] - s[1]).powi(2) + (lab[2] - s[2]).powi(2) + 0.25 * (lab[0] - s[0]).powi(2)).sqrt())
@@ -302,7 +302,7 @@ pub fn shape_alpha(shape: &MaskShape, frame: &Frame, w: usize, h: usize, img: &R
         MaskShape::Subject | MaskShape::Object { .. } | MaskShape::People { .. } => {
             // Saliency heuristic: centre-weighted local contrast (replaced by the segmenter in M12).
             let m = frame.out_to_mask(w, h);
-            let blur = lightcraft_raster::blur::gaussian(log_l, 0.03 * frame_px(frame, w));
+            let blur = snipelight_raster::blur::gaussian(log_l, 0.03 * frame_px(frame, w));
             for (i, v) in out.data.iter_mut().enumerate() {
                 let (x, y) = (i % w, i / w);
                 let n = m.apply(Point::new(x as f64 + 0.5, y as f64 + 0.5));
@@ -389,7 +389,7 @@ const SEG_EPS: f32 = 0.01;
 fn sample_seg(seg: Option<&SegMask>, detail: &[SegMask], gain: f32, frame: &Frame, w: usize, h: usize, log_l: &Plane, out: &mut Plane) {
     let coarse = seg.and_then(SegGrid::new);
     // (capped: a hostile document can hold many)
-    let patches: Vec<SegGrid> = detail.iter().take(lightcraft_develop::segmask::MAX_DETAIL).filter_map(SegGrid::new).collect();
+    let patches: Vec<SegGrid> = detail.iter().take(snipelight_develop::segmask::MAX_DETAIL).filter_map(SegGrid::new).collect();
     if coarse.is_none() && patches.is_empty() {
         return;
     }
@@ -414,7 +414,7 @@ fn frame_px(frame: &Frame, w: usize) -> f32 {
 }
 
 fn smooth_plane(p: &mut Plane, sigma: f32) {
-    *p = lightcraft_raster::blur::gaussian(p, sigma.max(0.5));
+    *p = snipelight_raster::blur::gaussian(p, sigma.max(0.5));
 }
 
 /// The union (max) of `mattes` (0..255, over the EXIF-oriented source) at output resolution,
@@ -566,8 +566,8 @@ impl BrushDabs {
 /// Whether a brush stroke's edge is feathered as one dab's is (process V16 on): its coverage is
 /// [`stroke_coverage`] of its Flow build-up and its dabs' highest falloff, not every dab's falloff
 /// accumulated ([`accumulate`]), which piles the soft edges of overlapping dabs up into a hard one.
-pub fn stroke_feather(s: &lightcraft_develop::DevelopSettings) -> bool {
-    s.process.process() >= lightcraft_develop::Process::V16
+pub fn stroke_feather(s: &snipelight_develop::DevelopSettings) -> bool {
+    s.process.process() >= snipelight_develop::Process::V16
 }
 
 /// One dab's paint at a pixel of a stroke under [`stroke_feather`]: the Flow build-up `build` grows
@@ -594,8 +594,8 @@ pub fn stroke_coverage(build: f32, edge: f32, density: f32) -> f32 {
 
 /// Whether brush Flow is the coverage a stroke adds per brush radius it travels (process V15 on), as
 /// in Lightroom, rather than what every dab adds whatever the spacing of the dabs.
-pub fn flow_per_radius(s: &lightcraft_develop::DevelopSettings) -> bool {
-    s.process.process() >= lightcraft_develop::Process::V15
+pub fn flow_per_radius(s: &snipelight_develop::DevelopSettings) -> bool {
+    s.process.process() >= snipelight_develop::Process::V15
 }
 
 /// What one dab adds to a stroke's coverage when Flow is coverage per brush radius travelled
@@ -792,7 +792,7 @@ pub const AUTO_TOL_CHROMA: f32 = 0.25;
 /// Chromaticity `rgb / Y` (as colour noise reduction uses it).
 #[inline]
 pub fn chromaticity(c: [f32; 3]) -> [f32; 3] {
-    let y = lightcraft_color::luminance_2020(c).max(1e-6);
+    let y = snipelight_color::luminance_2020(c).max(1e-6);
     [c[0] / y, c[1] / y, c[2] / y]
 }
 
@@ -834,7 +834,7 @@ struct Guided {
 /// The guided filter (He, Sun and Tang) of `p` steered by `guide`, both the same size: Gaussian
 /// windows of `sigma` px, `eps` the regularization (in guide units squared).
 fn guided_coeffs(guide: &Plane, p: &Plane, sigma: f32, eps: f32, with_edge: bool) -> Guided {
-    use lightcraft_raster::blur::gaussian;
+    use snipelight_raster::blur::gaussian;
     let mi = gaussian(guide, sigma);
     let mp = gaussian(p, sigma);
     let cip = gaussian(&guide.zip_map(p, |a, b| a * b), sigma);
@@ -875,7 +875,7 @@ pub fn guided_cross(guide: &Plane, p: &Plane, sigma: f32, eps: f32) -> Plane {
 /// blur `p`). Extra memory: the reduced planes only (the coefficients are sampled per pixel, not
 /// enlarged into planes).
 fn guided_cross_fast(guide: &Plane, p: &mut Plane, sigma: f32, eps: f32, weight: impl Fn(f32) -> f32 + Sync + Send) {
-    use lightcraft_raster::resample::{Filter, resize};
+    use snipelight_raster::resample::{Filter, resize};
     let (w, h) = (p.width, p.height);
     if guide.width != w || guide.height != h || w == 0 || h == 0 || !sigma.is_finite() {
         return;
@@ -1020,7 +1020,7 @@ fn rasterize_brush(strokes: &[BrushStroke], frame: &Frame, w: usize, h: usize, i
         let refine = bd.auto.then(|| auto_refine(bd.r));
         // The guide first averages the samples, then averages the resulting coefficients.
         // Each average reaches the sum of the three Gaussian box radii along either axis.
-        let margin = refine.map_or(0, |(sigma, _)| 2 * lightcraft_raster::blur::box_radii(sigma).iter().sum::<usize>());
+        let margin = refine.map_or(0, |(sigma, _)| 2 * snipelight_raster::blur::box_radii(sigma).iter().sum::<usize>());
         let (left, top) = (x0.saturating_sub(margin), y0.saturating_sub(margin));
         let (right, bottom) = (x1.saturating_add(margin).min(w), y1.saturating_add(margin).min(h));
         let mut alpha = Plane::new(right - left, bottom - top);

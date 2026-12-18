@@ -4,8 +4,8 @@ use super::*;
 use crate::headless::HeadlessView;
 use crate::state::{Dialog, LaunchLibrary};
 use egui::{Event, Key, Modifiers, PointerButton, Rect, vec2};
-use lightcraft_catalog::{Op, Photo, Source};
-use lightcraft_engine::{Selection, Session};
+use snipelight_catalog::{Op, Photo, Source};
+use snipelight_engine::{Selection, Session};
 use serde_json::Value;
 use std::path::PathBuf;
 use std::sync::{
@@ -38,19 +38,19 @@ pub(super) fn observe(ui: &egui::Ui, alias: &str, response: &egui::Response, nat
 struct Scratch(PathBuf);
 impl Scratch {
     fn new() -> Self {
-        let path = std::env::temp_dir().join(format!("lightcraft-general-library-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst)));
+        let path = std::env::temp_dir().join(format!("snipelight-general-library-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::SeqCst)));
         // Exclusive creation: never remove/reuse a pre-existing directory or follow a planted link.
         std::fs::create_dir(&path).unwrap();
         std::fs::write(path.join("not-a-folder"), SENTINEL).unwrap();
-        std::fs::create_dir(path.join(lightcraft_engine::library::DEFAULT_NAME)).unwrap();
-        std::fs::write(path.join(lightcraft_engine::library::DEFAULT_NAME).join("keep.txt"), SENTINEL).unwrap();
+        std::fs::create_dir(path.join(snipelight_engine::library::DEFAULT_NAME)).unwrap();
+        std::fs::write(path.join(snipelight_engine::library::DEFAULT_NAME).join("keep.txt"), SENTINEL).unwrap();
         Self(path)
     }
     fn guard(&self) {
         assert_eq!(std::fs::read(self.0.join("not-a-folder")).unwrap(), SENTINEL);
-        assert_eq!(std::fs::read(self.0.join(lightcraft_engine::library::DEFAULT_NAME).join("keep.txt")).unwrap(), SENTINEL);
+        assert_eq!(std::fs::read(self.0.join(snipelight_engine::library::DEFAULT_NAME).join("keep.txt")).unwrap(), SENTINEL);
         assert_eq!(std::fs::read_dir(&self.0).unwrap().count(), 2, "no library or other file was created");
-        assert_eq!(std::fs::read_dir(self.0.join(lightcraft_engine::library::DEFAULT_NAME)).unwrap().count(), 1);
+        assert_eq!(std::fs::read_dir(self.0.join(snipelight_engine::library::DEFAULT_NAME)).unwrap().count(), 1);
     }
 }
 impl Drop for Scratch {
@@ -75,7 +75,7 @@ impl Drop for Drain {
     }
 }
 struct Fixture {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     scratch: Scratch,
     ctx: egui::Context,
     native: bool,
@@ -129,7 +129,7 @@ impl Fixture {
             })),
             ..Default::default()
         };
-        let mut app = LightcraftApp::new(session, services);
+        let mut app = SnipeLightApp::new(session, services);
         app.ui.settings = Default::default();
         app.ui.settings.at_launch = LaunchLibrary::Last;
         app.ui.settings.library_path = scratch.0.join("isolated-remembered").to_string_lossy().into_owned();
@@ -164,13 +164,13 @@ impl Fixture {
         }
         fixture
     }
-    fn document_of(app: &LightcraftApp) -> Value {
+    fn document_of(app: &SnipeLightApp) -> Value {
         json!({"photos":app.session.catalog.photos().collect::<Vec<_>>(),"revision":app.session.catalog.revision,
             "selection":app.session.selection,"undo":format!("{:?}",app.session.undo),"redo":format!("{:?}",app.session.redo),
             "journal":app.session.journal,"commits":app.session.commits(),"playback":app.session.slideshow,
             "reference":app.ui.reference,"compare":app.ui.compare,"autoAdvance":app.ui.auto_advance})
     }
-    fn other_settings(app: &LightcraftApp) -> Value {
+    fn other_settings(app: &SnipeLightApp) -> Value {
         let mut settings = serde_json::to_value(&app.ui.settings).unwrap();
         let fields = settings.as_object_mut().unwrap();
         assert!(fields.remove("atLaunch").is_some(), "actual serialized launch field");
@@ -323,7 +323,7 @@ impl Fixture {
                 assert_eq!(command, "app.newLibrary");
                 assert_eq!(key, "name");
                 assert_eq!(params, &json!({}));
-                assert_eq!(value, lightcraft_engine::library::DEFAULT_NAME);
+                assert_eq!(value, snipelight_engine::library::DEFAULT_NAME);
             }
             other => panic!("real new-library prompt required: {other:?}"),
         }

@@ -1,7 +1,7 @@
 //! Pin clustering: counts per zoom, splitting as the zoom grows, stability under panning, the
 //! antimeridian and the poles, and the cost for many photos.
 
-use lightcraft_geom::Point;
+use snipelight_geom::Point;
 
 use super::cluster::*;
 use super::mercator::*;

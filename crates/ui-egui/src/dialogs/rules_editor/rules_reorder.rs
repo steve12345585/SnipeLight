@@ -14,8 +14,8 @@ use craft::ui::contract::{Common, Component, Cx, Focus as _, Input, NoValue, Out
 use craft::ui::runtime::focus::{self, ActivateKeys, FocusRequest, FocusTarget, KeepKeys, KeyUse};
 use craft::ui::style::{ComponentStyle, StyleCx};
 use egui::{Color32, CursorIcon, Id, Key, Rect, Response, RichText, Stroke, StrokeKind, Ui, pos2, vec2};
-use lightcraft_catalog::rules::{Kind, album_rule_id, bool_label, bool_value, choice_label, field_kind, field_label, ops_for};
-use lightcraft_catalog::{Match, Rule, RuleSet};
+use snipelight_catalog::rules::{Kind, album_rule_id, bool_label, bool_value, choice_label, field_kind, field_label, ops_for};
+use snipelight_catalog::{Match, Rule, RuleSet};
 use serde_json::Value;
 
 use crate::album_picker::AlbumEntry;

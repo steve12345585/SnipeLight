@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use lightcraft_develop::DevelopSettings;
+use snipelight_develop::DevelopSettings;
 
 use crate::journal::encode_record;
 use crate::*;

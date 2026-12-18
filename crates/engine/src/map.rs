@@ -301,7 +301,7 @@ fn write_key_file(path: &std::path::Path, file: &KeyFile) -> std::io::Result<()>
     }
     let data = serde_json::to_vec_pretty(file).map_err(std::io::Error::other)?;
     // owner-only from its creation, not after the key is on disk
-    lightcraft_catalog::safe_file::write_atomic_private(path, &data)
+    snipelight_catalog::safe_file::write_atomic_private(path, &data)
 }
 
 impl Session {
@@ -407,7 +407,7 @@ mod tests {
 
     #[test]
     fn the_key_file_round_trips_and_a_damaged_one_is_ignored() {
-        let dir = std::env::temp_dir().join(format!("lightcraft-map-key-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipelight-map-key-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let path = dir.join(KEY_FILE);
         let mut m = MapState::default();

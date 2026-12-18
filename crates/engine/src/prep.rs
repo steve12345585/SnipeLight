@@ -23,7 +23,7 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
-use lightcraft_catalog::PhotoId;
+use snipelight_catalog::PhotoId;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -355,7 +355,7 @@ pub fn background_lanes() -> usize {
 /// A cheap identity of the photos a build prepares: a build is started once per view. `scope`
 /// [`Scope::Marked`]: which of them are marked counts too (marking a photo changes the set).
 fn signature(ids: &[PhotoId], s: &Session, scope: Scope) -> u64 {
-    let mut h = lightcraft_preview::Hasher128::new();
+    let mut h = snipelight_preview::Hasher128::new();
     h.u64(ids.len() as u64).u64(s.catalog.len() as u64);
     // every id: a sort that moves photos in the middle is another view
     for id in ids {
@@ -376,8 +376,8 @@ fn signature(ids: &[PhotoId], s: &Session, scope: Scope) -> u64 {
 /// is in memory now as the renderer's key does: a correction let go of from memory isn't a change.
 pub(crate) fn prepared_marker(s: &Session, sig: u64, ids: &[u64]) -> u64 {
     // (most photos share their settings: each shared value is hashed once)
-    let mut settings: std::collections::HashMap<*const lightcraft_develop::DevelopSettings, u64> = std::collections::HashMap::new();
-    let mut h = lightcraft_preview::Hasher128::new();
+    let mut settings: std::collections::HashMap<*const snipelight_develop::DevelopSettings, u64> = std::collections::HashMap::new();
+    let mut h = snipelight_preview::Hasher128::new();
     h.u64(sig);
     for id in ids {
         h.u64(*id);
@@ -419,7 +419,7 @@ fn still_prepared(s: &mut Session, ids: &[u64], at: Option<PhotoId>) -> bool {
 
 /// Whether `id` is a pick, or has stars or a colour label (the [`Scope::Marked`] photos).
 pub fn marked(s: &Session, id: PhotoId) -> bool {
-    s.catalog.photo(id).is_some_and(|p| p.flag == lightcraft_catalog::Flag::Pick || p.rating > 0 || p.label.is_some())
+    s.catalog.photo(id).is_some_and(|p| p.flag == snipelight_catalog::Flag::Pick || p.rating > 0 || p.label.is_some())
 }
 
 impl Session {

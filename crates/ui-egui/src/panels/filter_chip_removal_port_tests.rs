@@ -3,13 +3,13 @@ use super::*;
 use crate::headless::HeadlessView;
 use crate::widgets::{WidgetHit, take_registries};
 use egui::{Event, Id, Key, Modifiers, PointerButton, Pos2};
-use lightcraft_catalog::{Op, Photo, PhotoId, Source};
+use snipelight_catalog::{Op, Photo, PhotoId, Source};
 use serde_json::Value;
 use std::collections::HashMap;
 
 struct Frames {
     ctx: egui::Context,
-    app: LightcraftApp,
+    app: SnipeLightApp,
     time: f64,
     width: f32,
     with_filterbar: bool,
@@ -23,7 +23,7 @@ struct Frames {
 
 impl Frames {
     fn new(width: f32) -> Self {
-        let mut session = lightcraft_engine::Session::new();
+        let mut session = snipelight_engine::Session::new();
         for (id, name, rating) in [(101, "harbor high", 5), (102, "harbor low", 1), (103, "forest high", 5), (104, "forest low", 1)] {
             let mut photo = Photo::new(PhotoId(id), Source::Demo { scene: 0 }, name, "JPEG", 64, 64, "2026-11-19T00:00:00");
             photo.rating = rating;
@@ -33,7 +33,7 @@ impl Frames {
         session.execute("library.filter", &json!({"text": "harbor", "rating": 4})).unwrap();
         session.execute("library.select", &json!({"ids": [101]})).unwrap();
         session.journal.clear();
-        let mut app = LightcraftApp::new(session, crate::Services::default());
+        let mut app = SnipeLightApp::new(session, crate::Services::default());
         app.ui.search = "harbor".into();
         let ctx = egui::Context::default();
         crate::theme::install_fonts(&ctx);
@@ -68,7 +68,7 @@ impl Frames {
         let mut sdk_buttons = Vec::new();
         let mut pressed_owner = None;
         let mut output = self.ctx.run_ui(input, |ui| {
-            let chips = lightcraft_engine::filter_chips(&app.session.filter, &app.session.catalog);
+            let chips = snipelight_engine::filter_chips(&app.session.filter, &app.session.catalog);
             let (_, record) = craft::ui::runtime::inspect::record(ui, Id::unique("filter-chip-removal-inspect"), |ui| show(app, ui, &chips));
             if with_filterbar {
                 crate::panels::filterbar::show(app, ui);
@@ -165,12 +165,12 @@ fn rating_removal_clears_stars_and_operator_once_and_keeps_text_selection_and_or
     let mut f = Frames::new(1000.0);
     // Clearing just the stars of an exact rating would select unrated photos, not remove the filter.
     f.app.session.execute("library.filter", &json!({"rating": 5, "ratingOp": "exactly"})).unwrap();
-    assert_eq!(f.app.session.filter.rating_op, lightcraft_catalog::RatingOp::Exactly);
+    assert_eq!(f.app.session.filter.rating_op, snipelight_catalog::RatingOp::Exactly);
     f.app.session.journal.clear();
     f.settle();
     let mut expected = f.app.session.filter.clone();
     expected.rating = 0;
-    expected.rating_op = lightcraft_catalog::RatingOp::AtLeast;
+    expected.rating_op = snipelight_catalog::RatingOp::AtLeast;
     let selection = f.app.session.selection.clone();
     let revision = f.app.session.catalog.revision;
     assert_eq!(f.visible(), [101]);
@@ -226,7 +226,7 @@ fn press_release_outside_secondary_and_chip_label_do_not_clear_any_filter() {
 fn original_close_geometry_and_first_chip_overflow_boundary_are_retained() {
     for width in [300.0, 1000.0] {
         let f = Frames::new(width);
-        let chips = lightcraft_engine::filter_chips(&f.app.session.filter, &f.app.session.catalog);
+        let chips = snipelight_engine::filter_chips(&f.app.session.filter, &f.app.session.catalog);
         let tokens = Tokens::get(&f.ctx);
         let bar = f.rect("filterchips");
         let label = display_label(&chips[0], &f.app.session.filter, &f.app.session.catalog);
@@ -255,7 +255,7 @@ fn translated_accessible_remove_name_keeps_the_specific_filter_label() {
     let _restore = Restore(crate::i18n::language());
     crate::i18n::set_language(crate::i18n::Locale::De);
     let f = Frames::new(1000.0);
-    for chip in lightcraft_engine::filter_chips(&f.app.session.filter, &f.app.session.catalog) {
+    for chip in snipelight_engine::filter_chips(&f.app.session.filter, &f.app.session.catalog) {
         let label = display_label(&chip, &f.app.session.filter, &f.app.session.catalog);
         let expected = format!("{}: {label}", crate::i18n::tr("Remove this filter"));
         assert!(f.names.values().any(|name| name == &expected), "missing translated button name {expected:?}: {:?}", f.names);
@@ -264,7 +264,7 @@ fn translated_accessible_remove_name_keeps_the_specific_filter_label() {
 
 fn observe_focus(f: &Frames, stage: &str) {
     let focused = f.ctx.memory(|memory| memory.focused());
-    let chips = lightcraft_engine::filter_chips(&f.app.session.filter, &f.app.session.catalog);
+    let chips = snipelight_engine::filter_chips(&f.app.session.filter, &f.app.session.catalog);
     let constraint = focused.and_then(|id| {
         chips.iter().enumerate().find(|(index, _)| Id::unique(("filter-chip-x", *index)) == id).map(|(index, chip)| (index, chip.clear.clone()))
     });
@@ -380,7 +380,7 @@ fn chip_removal_then_filterbar_clear_restores_library_order_without_photo_edits(
     assert_eq!(f.app.renderer.live_workers(), 0);
 }
 
-fn photo_histories(app: &LightcraftApp) -> [Value; 4] {
+fn photo_histories(app: &SnipeLightApp) -> [Value; 4] {
     [101, 102, 103, 104].map(|id| serde_json::to_value(&app.session.catalog.photo(PhotoId(id)).unwrap().history).unwrap())
 }
 
@@ -414,7 +414,7 @@ fn measured_release_keeps_filter(mode: &str) {
             assert_eq!(ui.is_sizing_pass(), mode == "native");
             assert_eq!(craft::ui::runtime::measure::active(ui.ctx()), mode == "sdk");
             let _ = take_registries(ui.ctx());
-            let chips = lightcraft_engine::filter_chips(&app.session.filter, &app.session.catalog);
+            let chips = snipelight_engine::filter_chips(&app.session.filter, &app.session.catalog);
             assert_eq!(chips.len(), 2);
             show(app, ui, &chips);
             crate::panels::filterbar::show(app, ui);

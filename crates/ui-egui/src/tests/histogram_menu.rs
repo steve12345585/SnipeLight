@@ -7,7 +7,7 @@ use egui::{Modifiers, PointerButton, Pos2};
 use serde_json::json;
 
 use crate::headless::Headless;
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 const T: Duration = Duration::from_secs(20);
 const SETTLE: Duration = Duration::from_secs(120);
@@ -15,7 +15,7 @@ const ROW: &str = "histogramMenu:vectorscope";
 
 /// The demo library in Detail with the Edit panel (the histogram sits first) on a selected photo.
 fn edit_panel() -> Headless {
-    let app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() });
+    let app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services { png: None, ..Default::default() });
     let mut h = Headless::new(app, [1400.0, 1000.0], 1.0);
     let id = h.app.session.visible_cloned()[0].0;
     let r = h.request("engine.execute", json!({"command": "library.select", "params": {"ids": [id]}}), T);

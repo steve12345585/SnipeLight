@@ -17,7 +17,7 @@ concurrency:
 jobs:
   sonarcloud:
     # Track shared CI improvements on main.
-    uses: storytold/craft-common-actions/.github/workflows/sonarcloud.yml@main
+    uses: steve12345585/snipe-common-actions/.github/workflows/sonarcloud.yml@main
     with:
       shards: 8
       python-coverage-source: packaging/linux/flatpak

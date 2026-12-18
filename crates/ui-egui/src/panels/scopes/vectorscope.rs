@@ -18,12 +18,12 @@ use craft::ui::display::Divider;
 use craft::ui::menu::{Menu, MenuItem};
 use egui::epaint::{Mesh, Vertex, WHITE_UV};
 use egui::{Align2, Color32, Pos2, Rect, Sense, Shape, Stroke, pos2, vec2};
-use lightcraft_catalog::PhotoId;
-use lightcraft_raster::scope::{SkinTones, Vectorscope, chroma};
+use snipelight_catalog::PhotoId;
+use snipelight_raster::scope::{SkinTones, Vectorscope, chroma};
 use serde_json::json;
 
 use super::State;
-use crate::LightcraftApp;
+use crate::SnipeLightApp;
 use crate::icons::Icon;
 use crate::state::{TraceBrightness, VectorscopeSettings};
 use crate::theme::Tokens;
@@ -41,7 +41,7 @@ const MARGIN: f32 = 9.0;
 const TARGETS: [[u8; 3]; 6] = [[255, 0, 0], [255, 0, 255], [0, 0, 255], [0, 255, 255], [0, 255, 0], [255, 255, 0]];
 const TARGET_NAMES: [&str; 6] = ["Red", "Magenta", "Blue", "Cyan", "Green", "Yellow"];
 
-pub(super) fn show(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
+pub(super) fn show(app: &mut SnipeLightApp, ui: &mut egui::Ui, id: PhotoId) {
     let t = Tokens::get(ui.ctx());
     let w = ui.available_width();
     let side = (w - 24.0).clamp(MIN_SIDE, MAX_SIDE);
@@ -83,7 +83,7 @@ pub(super) fn show(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
 
 /// The name over the plot, its zoom when it is magnified (said in words, not only by the plot), and the
 /// settings menu at the other end.
-fn header(app: &mut LightcraftApp, ui: &mut egui::Ui, r: Rect, t: &Tokens, set: VectorscopeSettings) {
+fn header(app: &mut SnipeLightApp, ui: &mut egui::Ui, r: Rect, t: &Tokens, set: VectorscopeSettings) {
     let p = ui.painter().clone();
     let y = r.top() + HEADER / 2.0 + 2.0;
     let name = p.text(pos2(r.left() + 12.0, y), Align2::LEFT_CENTER, crate::i18n::tr("Vectorscope"), t.font(12.5), t.text_label);
@@ -440,7 +440,7 @@ fn vivid(c: [f32; 3]) -> Color32 {
 
 #[cfg(test)]
 mod tests {
-    use lightcraft_raster::scope::hue_degrees;
+    use snipelight_raster::scope::hue_degrees;
 
     use super::*;
 
@@ -448,7 +448,7 @@ mod tests {
     #[test]
     fn targets_sit_where_their_colors_land() {
         let plot = Rect::from_min_size(pos2(10.0, 20.0), vec2(200.0, 200.0));
-        let img = lightcraft_raster::Rgba8::from_fn(1, 1, |_, _| [255, 0, 0, 255]);
+        let img = snipelight_raster::Rgba8::from_fn(1, 1, |_, _| [255, 0, 0, 255]);
         let scope = Vectorscope::of_srgb8(&img);
         let cell = scope.counts.iter().position(|&c| c > 0).unwrap_or(0);
         let n = scope.size as f32;
@@ -463,7 +463,7 @@ mod tests {
     /// nothing.
     #[test]
     fn points_and_rim_take_their_own_hue() {
-        let img = lightcraft_raster::Rgba8::from_fn(1, 1, |_, _| [90, 20, 20, 255]);
+        let img = snipelight_raster::Rgba8::from_fn(1, 1, |_, _| [90, 20, 20, 255]);
         let scope = Vectorscope::of_srgb8(&img);
         let cell = scope.counts.iter().position(|&c| c > 0).unwrap_or(0);
         for dark in [true, false] {
@@ -477,7 +477,7 @@ mod tests {
             let rim = hue_color_at(hue_degrees(chroma(rgb)).unwrap_or(0.0));
             assert!((0..3).all(|k| k == main || rim[main] > rim[k]), "{rgb:?}: {rim:?}");
         }
-        let empty = Vectorscope::of_srgb8(&lightcraft_raster::Rgba8::from_fn(0, 0, |_, _| [0; 4]));
+        let empty = Vectorscope::of_srgb8(&snipelight_raster::Rgba8::from_fn(0, 0, |_, _| [0; 4]));
         assert!(density_image(&empty, look(true)).pixels.iter().all(|p| *p == Color32::TRANSPARENT));
     }
 
@@ -489,7 +489,7 @@ mod tests {
     /// as strongly as the one below it, a sparse cell clearly more.
     #[test]
     fn color_and_brightness_change_how_points_show() {
-        let img = lightcraft_raster::Rgba8::from_fn(1, 1, |_, _| [200, 40, 40, 255]);
+        let img = snipelight_raster::Rgba8::from_fn(1, 1, |_, _| [200, 40, 40, 255]);
         let scope = Vectorscope::of_srgb8(&img);
         let cell = scope.counts.iter().position(|&c| c > 0).unwrap_or(0);
         let mono = density_image(&scope, Look { color: false, ..look(true) }).pixels[cell];

@@ -4,8 +4,8 @@ use super::*;
 use crate::headless::HeadlessView;
 use crate::state::{CropOverlay as O, RightPanel};
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect};
-use lightcraft_catalog::{Op, Photo, Source};
-use lightcraft_engine::{Selection, Session};
+use snipelight_catalog::{Op, Photo, Source};
+use snipelight_engine::{Selection, Session};
 use serde_json::Value;
 use std::collections::VecDeque;
 use std::sync::Arc;
@@ -47,7 +47,7 @@ fn drain(mut output: egui::FullOutput) {
     output.shapes.clear();
 }
 struct Fixture {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     photos: [PhotoId; 2],
     width: f32,
@@ -88,7 +88,7 @@ impl Fixture {
             develop.light.exposure = if index == 0 { 0.25 } else { -0.5 };
             session.set_develop(photo, develop, "Fixture develop").unwrap();
         }
-        let mut app = LightcraftApp::new(session, crate::Services { png: None, local_places: Some(vec![]), ..Default::default() });
+        let mut app = SnipeLightApp::new(session, crate::Services { png: None, local_places: Some(vec![]), ..Default::default() });
         app.run("library.select", json!({"ids":[photos[0].0,photos[1].0],"active":photos[0].0})).unwrap();
         app.run("panel.crop", json!({})).unwrap();
         assert_eq!(app.ui.right, RightPanel::Crop);

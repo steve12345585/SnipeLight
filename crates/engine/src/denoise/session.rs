@@ -18,7 +18,7 @@ impl Session {
         match loaded {
             Some(m) => m.device(self.denoise.settings.run_on()),
             #[cfg(feature = "denoise")]
-            None if self.denoise.active.as_ref().is_some_and(|a| a.id == lightcraft_denoise::builtin::ID) => {
+            None if self.denoise.active.as_ref().is_some_and(|a| a.id == snipelight_denoise::builtin::ID) => {
                 let onnx = self.denoise.active.as_ref().map(|a| a.onnx.clone()).unwrap_or_default();
                 builtin_card(&builtin_marker(&onnx)).device(self.denoise.settings.run_on())
             }
@@ -47,7 +47,7 @@ impl Session {
         let dir = self.denoise.models_dir.as_deref();
         self.denoise.settings = dir.map(read_settings).unwrap_or_default();
         let mut models = std::collections::BTreeMap::new();
-        let m = lightcraft_denoise::builtin::manifest();
+        let m = snipelight_denoise::builtin::manifest();
         let builtin = Active {
             id: m.id.clone(),
             onnx: dir.map(|d| d.join(&m.id)).unwrap_or_default(),
@@ -75,8 +75,8 @@ impl Session {
             let a = Active { id: pin.id, manifest: i.manifest, onnx: i.onnx, fingerprint, model, file_stamp };
             models.insert(a.id.clone(), a);
         }
-        let default_id = self.denoise.settings.model.as_deref().unwrap_or(lightcraft_denoise::builtin::ID);
-        let default = models.get(default_id).or_else(|| models.get(lightcraft_denoise::builtin::ID)).cloned();
+        let default_id = self.denoise.settings.model.as_deref().unwrap_or(snipelight_denoise::builtin::ID);
+        let default = models.get(default_id).or_else(|| models.get(snipelight_denoise::builtin::ID)).cloned();
         let changed = self.denoise.active.as_ref().map(|a| &a.fingerprint) != default.as_ref().map(|a| &a.fingerprint)
             || models.len() != self.denoise.registry.len()
             || models

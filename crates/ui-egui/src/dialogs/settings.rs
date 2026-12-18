@@ -12,12 +12,12 @@
 //!   `slideshow.playback` commands into the library's `prefs.json`,
 //!   so they travel with the library;
 //! - **agent settings** (AI Agents) in `agent-settings.json` in the config folder, where
-//!   `lightcraft-cli mcp` reads them too (`lightcraft_engine::agent_settings`).
+//!   `snipelight-cli mcp` reads them too (`snipelight_engine::agent_settings`).
 
 use egui::RichText;
 use serde_json::{Value, json};
 
-use crate::LightcraftApp;
+use crate::SnipeLightApp;
 use crate::state::{GridBadges, HOT_PIXEL_LIMIT_DEFAULT, HOT_PIXEL_LIMITS, PREVIEW_LIMITS, StartupView};
 use crate::theme::Tokens;
 use crate::widgets::register;
@@ -73,7 +73,7 @@ const CACHE_SIZES: [u32; 8] = [512, 1024, 2048, 4096, 8192, 51_200, 204_800, 0];
 const LABEL_W: f32 = 150.0;
 
 /// The page of `tab` (the tab bar in [`window`] switches `tab`).
-pub fn body(app: &mut LightcraftApp, ui: &mut egui::Ui, tab: &str) {
+pub fn body(app: &mut SnipeLightApp, ui: &mut egui::Ui, tab: &str) {
     let t = Tokens::get(ui.ctx());
     match tab {
         "import" => import_tab(app, ui, &t),
@@ -126,7 +126,7 @@ const PINNED_PAGE_MIN_HEIGHT: f32 = 100.0;
 /// up: a row's controls wrap ([`row`]) and paths are shortened ([`path_label`]).
 /// On Slideshow the slide preview is pinned between the tab bar and the page (where the room
 /// allows), and comes off that page's room.
-pub fn window(app: &mut LightcraftApp, ui: &mut egui::Ui, tab: &mut String, max_height: f32) {
+pub fn window(app: &mut SnipeLightApp, ui: &mut egui::Ui, tab: &mut String, max_height: f32) {
     ui.set_width((ui.ctx().content_rect().width() - 64.0).clamp(240.0, PAGE_SIZE.x));
     let top = ui.cursor().top();
     // The page drawn is the one that was open when the frame began: a tab clicked now opens on
@@ -298,7 +298,7 @@ struct Filter {
 
 impl Filter {
     /// The sections that have every word of `words` (lower case), in the order of the tabs.
-    fn found(&mut self, app: &mut LightcraftApp, words: &str, now: f64) -> Vec<Section> {
+    fn found(&mut self, app: &mut SnipeLightApp, words: &str, now: f64) -> Vec<Section> {
         let of = format!(
             "{}|{}|{:?}",
             app.ui.language.code(),
@@ -356,7 +356,7 @@ pub(crate) fn reading_for_filter(ctx: &egui::Context) -> bool {
 /// Slideshow is not asked to render, as nothing of it is shown. No setting is
 /// changed by it, as nothing is clicked. What a page does not draw is not found: the choices of
 /// a closed list, tooltips, and rows scrolled out of a list inside a page.
-fn sections(app: &mut LightcraftApp, now: f64) -> Vec<Section> {
+fn sections(app: &mut SnipeLightApp, now: f64) -> Vec<Section> {
     fn texts(shape: &egui::Shape, out: &mut Vec<(f32, String)>) {
         match shape {
             egui::Shape::Text(text) => out.push((text.pos.y, text.galley.job.text.clone())),
@@ -463,13 +463,13 @@ mod tests {
     /// that is disabled (`dialogs::show` does that while a prompt or the library window owns input)
     /// or not; what the filter holds afterwards.
     fn text_after_escape(enabled: bool) -> String {
-        let mut app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() });
+        let mut app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services { png: None, ..Default::default() });
         let ctx = egui::Context::default();
         crate::app::install_runtime(&ctx).expect("fresh filter test runtime");
         crate::theme::install_fonts(&ctx);
         let mut tab = "general".to_string();
         let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200.0, 900.0));
-        let mut pass = |app: &mut LightcraftApp, events: Vec<egui::Event>, enabled: bool| {
+        let mut pass = |app: &mut SnipeLightApp, events: Vec<egui::Event>, enabled: bool| {
             let input = egui::RawInput { screen_rect: Some(screen), events, ..Default::default() };
             let mut output = ctx.run_ui(input, |ui| {
                 if !enabled {

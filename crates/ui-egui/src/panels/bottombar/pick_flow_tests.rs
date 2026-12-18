@@ -1,7 +1,7 @@
 //! Actual bottom-bar Pick comparison and owner-lifecycle tests. No image frame, renderer, writer or services.
-use crate::{LightcraftApp, Services, headless::HeadlessView};
+use crate::{SnipeLightApp, Services, headless::HeadlessView};
 use egui::{Event, Id, Key, Modifiers, PointerButton, Pos2, Rect, Response};
-use lightcraft_catalog::{Flag, Op, Photo, PhotoId, Source};
+use snipelight_catalog::{Flag, Op, Photo, PhotoId, Source};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
@@ -25,7 +25,7 @@ impl Drop for Output {
     }
 }
 struct Review {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     compare: bool,
     ctx: egui::Context,
     tick: u32,
@@ -47,7 +47,7 @@ impl Review {
     fn new(compare: bool) -> Self {
         let old_language = crate::i18n::language();
         crate::i18n::set_language(crate::i18n::Locale::En);
-        let mut session = lightcraft_engine::Session::new();
+        let mut session = snipelight_engine::Session::new();
         for (id, flag) in [(101, Flag::None), (102, Flag::Reject), (103, Flag::None)] {
             let mut photo = Photo::new(PhotoId(id), Source::Demo { scene: 0 }, &format!("demo-{id}.jpg"), "JPEG", 64, 48, "2026-11-21T00:00:00");
             photo.flag = flag;
@@ -59,7 +59,7 @@ impl Review {
         }
         session.execute("library.select", &json!({"ids":[101,102],"active":101})).unwrap();
         session.recent_keywords = vec!["untouched recent".into()];
-        let mut app = LightcraftApp::new(session, Services { local_places: Some(vec![]), png: None, ..Default::default() });
+        let mut app = SnipeLightApp::new(session, Services { local_places: Some(vec![]), png: None, ..Default::default() });
         app.ui.auto_advance = false;
         app.run("view.photoGrid", json!({})).unwrap();
         if compare {
@@ -104,7 +104,7 @@ impl Review {
         r.observe("opened-actual-bottom-bar");
         r
     }
-    fn history(entries: &[lightcraft_engine::UndoEntry]) -> Value {
+    fn history(entries: &[snipelight_engine::UndoEntry]) -> Value {
         json!(entries.iter().map(|e| json!({"label":e.label,"op":e.op,"folder":format!("{:?}",e.folder)})).collect::<Vec<_>>())
     }
     fn mutable(&self) -> Value {

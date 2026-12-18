@@ -6,9 +6,9 @@
 
 use std::path::PathBuf;
 
-use lightcraft_catalog::{Op, Photo, Source};
+use snipelight_catalog::{Op, Photo, Source};
 
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 /// A temporary folder holding small PNGs; removes only its own folder when dropped.
 ///
@@ -61,8 +61,8 @@ impl SyntheticLibrary {
 
     /// A session whose library holds only the fixture photos, the first active and selected, with
     /// the file system loaders installed so Detail really decodes the PNGs.
-    pub(crate) fn app(&self) -> LightcraftApp {
-        let mut session = lightcraft_engine::Session::new().with_fs();
+    pub(crate) fn app(&self) -> SnipeLightApp {
+        let mut session = snipelight_engine::Session::new().with_fs();
         let mut ids = Vec::new();
         for (i, path) in self.photos.iter().enumerate() {
             let id = session.catalog.alloc_photo_id();
@@ -82,9 +82,9 @@ impl SyntheticLibrary {
             ids.push(id);
         }
         if let Some(first) = ids.first() {
-            session.selection = lightcraft_engine::Selection::single(*first);
+            session.selection = snipelight_engine::Selection::single(*first);
         }
-        LightcraftApp::new(session, Services { png: None, ..Default::default() })
+        SnipeLightApp::new(session, Services { png: None, ..Default::default() })
     }
 }
 
@@ -97,7 +97,7 @@ impl Drop for SyntheticLibrary {
 /// Write a `size` PNG (the size [`SyntheticLibrary::app`] records) with `pixel(x, y)` at `(x, y)`.
 fn write_png(path: &std::path::Path, [w, h]: [usize; 2], pixel: impl Fn(usize, usize) -> [u8; 4]) {
     let data: Vec<[u8; 4]> = (0..w * h).map(|p| pixel(p % w, p / w)).collect();
-    let img = lightcraft_raster::Rgba8 { width: w, height: h, data };
-    let png = lightcraft_codecs::encode_png(&lightcraft_codecs::EncodeImage::rgba8(&img), &lightcraft_codecs::EncodeMeta::default()).unwrap();
+    let img = snipelight_raster::Rgba8 { width: w, height: h, data };
+    let png = snipelight_codecs::encode_png(&snipelight_codecs::EncodeImage::rgba8(&img), &snipelight_codecs::EncodeMeta::default()).unwrap();
     std::fs::write(path, png).unwrap();
 }

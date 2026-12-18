@@ -16,7 +16,7 @@ enum Mode {
 }
 
 struct Fixture {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     mode: Mode,
     returned: Vec<&'static str>,
     asked: Arc<Mutex<Vec<crate::pick::PickRequest>>>,
@@ -39,10 +39,10 @@ fn fixture(width: f32, mode: Mode, busy: bool) -> Harness<'static, Fixture> {
         png: None,
         ..Default::default()
     };
-    let mut app = LightcraftApp::new(lightcraft_engine::Session::new(), services);
+    let mut app = SnipeLightApp::new(snipelight_engine::Session::new(), services);
     app.ui.view = crate::state::ViewMode::PhotoGrid;
     if matches!(mode, Mode::NoActionGrid) {
-        app.session.source = lightcraft_engine::LibrarySource::RecentlyDeleted;
+        app.session.source = snipelight_engine::LibrarySource::RecentlyDeleted;
     }
     #[cfg(not(target_arch = "wasm32"))]
     let blocked = busy.then(|| crate::lightroom_import::stall_import(&mut app));
@@ -228,7 +228,7 @@ fn empty_action_actual_owner_availability_labels_and_cancel_picker_once() {
         let asked = h.state().asked.lock().unwrap();
         assert_eq!(asked.len(), 1);
         assert_eq!(asked[0].kind, crate::pick::PickKind::Files);
-        assert_eq!(asked[0].filter.as_ref().unwrap().1, lightcraft_engine::import::EXTENSIONS);
+        assert_eq!(asked[0].filter.as_ref().unwrap().1, snipelight_engine::import::EXTENSIONS);
     }
     assert!(h.state().app.pending_picks.is_empty());
     assert!(h.state().app.ui.dialog.is_none());

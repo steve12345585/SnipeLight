@@ -1,5 +1,5 @@
 use super::*;
-use lightcraft_develop::{DevelopSettings, MaskComponent};
+use snipelight_develop::{DevelopSettings, MaskComponent};
 
 fn frame(w: usize, h: usize) -> Frame {
     Frame::new(w, h, &DevelopSettings::default(), true)
@@ -36,7 +36,7 @@ fn stored_segmentations_render_at_any_size_and_follow_the_crop() {
     }
     // cropped to the right half: nothing left selected
     let mut d = DevelopSettings::default();
-    d.crop.geometry.rect = lightcraft_geom::Rect::from_center(Point::new(0.75, 0.5), 0.5, 1.0);
+    d.crop.geometry.rect = snipelight_geom::Rect::from_center(Point::new(0.75, 0.5), 0.5, 1.0);
     let f = Frame::new(40, 20, &d, true);
     let shape = MaskShape::Prompt { text: "left".into(), seg: Some(seg), detail: vec![], edge: 0.0 };
     let a = shape_alpha(&shape, &f, 20, 20, &Rgb32f::new(20, 20), &Plane::new(20, 20), 0.0, None);
@@ -457,7 +457,7 @@ fn holding_the_brush_still_adds_no_coverage() {
 }
 
 /// A straight Feather 0 stroke of radius 20 px along row 50 of a 400 × 100 frame on `process`.
-fn straight_stroke(process: lightcraft_develop::Process, flow: f64, points: Vec<Point>) -> Plane {
+fn straight_stroke(process: snipelight_develop::Process, flow: f64, points: Vec<Point>) -> Plane {
     let (w, h) = (400, 100);
     let d = DevelopSettings { process: process.version(), ..Default::default() };
     let f = Frame::new(w, h, &d, true);
@@ -472,7 +472,7 @@ fn straight_stroke(process: lightcraft_develop::Process, flow: f64, points: Vec<
 /// the centre line less. Process V14 adds the flow per dab, r/4 apart: 90 % at Flow 25.
 #[test]
 fn flow_is_coverage_per_radius_travelled_as_in_lightroom() {
-    use lightcraft_develop::Process;
+    use snipelight_develop::Process;
     let line = vec![Point::new(0.1, 0.5), Point::new(0.9, 0.5)];
     for (flow, lightroom) in [(25.0, 0.41), (50.0, 0.76), (100.0, 1.0)] {
         let a = straight_stroke(Process::V15, flow, line.clone());
@@ -494,7 +494,7 @@ fn flow_is_coverage_per_radius_travelled_as_in_lightroom() {
 /// every pixel, a fast one far apart); before V15 a slow stroke laid more dabs and built up more.
 #[test]
 fn flow_does_not_depend_on_how_fast_the_stroke_was_painted() {
-    use lightcraft_develop::Process;
+    use snipelight_develop::Process;
     let fast = vec![Point::new(0.1, 0.5), Point::new(0.9, 0.5)];
     // one sample per output pixel
     let slow: Vec<Point> = (40..=360).map(|x| Point::new(x as f64 / 400.0, 0.5)).collect();
@@ -507,7 +507,7 @@ fn flow_does_not_depend_on_how_fast_the_stroke_was_painted() {
 /// A click (one dab) paints its flow on every process; Flow 100 paints fully.
 #[test]
 fn a_click_paints_its_flow() {
-    use lightcraft_develop::Process;
+    use snipelight_develop::Process;
     for p in [Process::V14, Process::V15] {
         let a = straight_stroke(p, 40.0, vec![Point::new(0.5, 0.5)]);
         assert!((a.get(200, 50) - 0.4).abs() < 1e-4, "{p:?}: {}", a.get(200, 50));
@@ -604,7 +604,7 @@ fn refine_edges_follows_the_photo() {
 /// sampled the way `mask.sampleColor` does (3×3 mean of the selection-space OkLab).
 #[test]
 fn color_range_keeps_to_the_sampled_colour() {
-    use lightcraft_color::{REC2020, SRGB, transfer::decode_srgb8};
+    use snipelight_color::{REC2020, SRGB, transfer::decode_srgb8};
     let (w, h) = (120usize, 40usize);
     let m = SRGB.to_space(&REC2020);
     let patch = |rgb: [u8; 3]| m.apply_f32(rgb.map(decode_srgb8));
@@ -615,7 +615,7 @@ fn color_range_keeps_to_the_sampled_colour() {
     let mut sample = [0f64; 3];
     for y in 19..=21 {
         for x in 29..=31 {
-            let lab = lightcraft_color::perceptual::oklab_from_2020(tonemap_for_select(img.data[y * w + x]));
+            let lab = snipelight_color::perceptual::oklab_from_2020(tonemap_for_select(img.data[y * w + x]));
             for k in 0..3 {
                 sample[k] += lab[k] as f64 / 9.0;
             }
@@ -663,7 +663,7 @@ fn sky_uses_the_sources_matte() {
     assert_eq!(shape_alpha(&MaskShape::Sky, &f, w, h, &img, &l, 0.0, Some(&hair)), heuristic);
     // rotated 90° clockwise, the source's left half is the top half; a preview and a larger
     // render agree
-    let s = lightcraft_develop::DevelopSettings { orientation: Orientation::Rotate90, ..Default::default() };
+    let s = snipelight_develop::DevelopSettings { orientation: Orientation::Rotate90, ..Default::default() };
     let f = Frame::new(w, h, &s, true);
     for (ow, oh) in [(100, 200), (25, 50)] {
         let small = Rgb32f::filled(ow, oh, [0.5, 0.7, 1.4]);
@@ -753,7 +753,7 @@ fn intersect_first_component_selects_its_shape() {
 }
 
 /// A straight stroke of radius 20 px along y = 50 of a 400 × 100 frame on `process`.
-fn feathered_stroke(process: lightcraft_develop::Process, flow: f64, feather: f64) -> Plane {
+fn feathered_stroke(process: snipelight_develop::Process, flow: f64, feather: f64) -> Plane {
     feathered_stroke_on(&DevelopSettings { process: process.version(), ..Default::default() }, flow, feather)
 }
 
@@ -769,7 +769,7 @@ fn feathered_stroke_on(d: &DevelopSettings, flow: f64, feather: f64) -> Plane {
 /// V1 to V15 accumulate the soft edges of overlapping dabs (r/4 apart) into a nearly hard one.
 #[test]
 fn a_stroke_is_feathered_as_one_dab_is() {
-    use lightcraft_develop::Process;
+    use snipelight_develop::Process;
     let r = 20.0;
     for feather in [100.0, 50.0] {
         let hard = r * (1.0 - feather / 100.0);
@@ -797,7 +797,7 @@ fn a_stroke_is_feathered_as_one_dab_is() {
 /// brush's falloff also weakened its centre (25 % at Flow 25), as each dab's flow was scaled by it.
 #[test]
 fn below_full_flow_the_centre_builds_up_whatever_the_feather_and_the_edge_falls_off() {
-    use lightcraft_develop::Process;
+    use snipelight_develop::Process;
     for flow in [25.0, 50.0] {
         let new = feathered_stroke(Process::V16, flow, 100.0);
         let hard = feathered_stroke(Process::V16, flow, 0.0);
@@ -817,7 +817,7 @@ fn below_full_flow_the_centre_builds_up_whatever_the_feather_and_the_edge_falls_
 /// A hard brush (Feather 0) paints the same on V15 and V16.
 #[test]
 fn a_hard_brush_is_unchanged_by_the_stroke_feather() {
-    use lightcraft_develop::Process;
+    use snipelight_develop::Process;
     for flow in [25.0, 100.0] {
         assert_eq!(feathered_stroke(Process::V16, flow, 0.0).data, feathered_stroke(Process::V15, flow, 0.0).data, "Flow {flow}");
     }
@@ -836,7 +836,7 @@ fn a_dab_with_no_flow_shapes_nothing() {
 /// An Auto Mask stroke keeps V15's accumulation on V16: its edge follows the photo, not the feather.
 #[test]
 fn an_auto_mask_stroke_keeps_v9_accumulation() {
-    use lightcraft_develop::Process;
+    use snipelight_develop::Process;
     let (w, h) = (400, 100);
     let img = Rgb32f::new(w, h);
     let paint = |p: Process| {

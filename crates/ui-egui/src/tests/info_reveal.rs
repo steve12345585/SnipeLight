@@ -7,14 +7,14 @@ use std::sync::mpsc::channel;
 use serde_json::json;
 
 use crate::headless::Headless;
-use crate::{LightcraftApp, Revealed, Services};
+use crate::{SnipeLightApp, Revealed, Services};
 
 const T: std::time::Duration = std::time::Duration::from_secs(10);
 
 #[test]
 fn the_info_reveal_button_reveals_only_the_shown_photo() {
-    use lightcraft_catalog::{Op, Photo, Source};
-    let mut session = lightcraft_engine::Session::new();
+    use snipelight_catalog::{Op, Photo, Source};
+    let mut session = snipelight_engine::Session::new();
     let mut ids = Vec::new();
     let mut files = Vec::new();
     for name in ["a.png", "b.png"] {
@@ -26,7 +26,7 @@ fn the_info_reveal_button_reveals_only_the_shown_photo() {
         files.push(path);
     }
     session.execute("library.select", &json!({"ids": ids, "active": ids[1]})).unwrap();
-    let mut h = Headless::new(LightcraftApp::new(session, Services { png: None, ..Default::default() }), [1300.0, 1600.0], 1.0);
+    let mut h = Headless::new(SnipeLightApp::new(session, Services { png: None, ..Default::default() }), [1300.0, 1600.0], 1.0);
     let (revealed, entered) = channel::<Vec<String>>();
     h.app.services.reveal_many = Some(Arc::new(move |paths: &[String]| {
         revealed.send(paths.to_vec()).map_err(|e| e.to_string())?;

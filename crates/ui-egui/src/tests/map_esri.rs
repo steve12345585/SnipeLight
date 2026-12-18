@@ -8,7 +8,7 @@ use std::time::Duration;
 use serde_json::json;
 
 use crate::headless::Headless;
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 const T: Duration = Duration::from_secs(20);
 const KEY: &str = "AAPK0123456789abcdef_TEST-key.x";
@@ -38,7 +38,7 @@ fn type_key(h: &mut Headless, text: &str) {
 
 #[test]
 fn the_esri_key_is_applied_on_return_and_never_shown_or_saved_with_the_window() {
-    let mut h = Headless::new(LightcraftApp::new(lightcraft_engine::Session::new(), Services::default()), [1300.0, 900.0], 1.0);
+    let mut h = Headless::new(SnipeLightApp::new(snipelight_engine::Session::new(), Services::default()), [1300.0, 900.0], 1.0);
     ok(&mut h, "engine.execute", json!({"command": "app.settings", "params": {"tab": "map"}}));
     frames(&mut h, 4);
     assert!(widget(&h, "settings:esriKeyStatus").is_some(), "the Map tab shows the key status");

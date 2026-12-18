@@ -9,10 +9,10 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use lightcraft_catalog::PhotoId;
-use lightcraft_codecs::{ChromaSubsampling, EncodeImage, EncodeMeta, Samples, encode_jpeg};
-use lightcraft_geom::Rect;
-use lightcraft_raster::Rgba8;
+use snipelight_catalog::PhotoId;
+use snipelight_codecs::{ChromaSubsampling, EncodeImage, EncodeMeta, Samples, encode_jpeg};
+use snipelight_geom::Rect;
+use snipelight_raster::Rgba8;
 use serde_json::json;
 
 use crate::Session;
@@ -119,7 +119,7 @@ fn setup(tag: &str) -> (PathBuf, Session, PhotoId, PathBuf) {
     let mut s = open(&dir);
     s.execute("library.import", &json!({"paths": [file.to_string_lossy()]})).unwrap();
     let p = s.catalog.photos().next().unwrap();
-    assert_eq!((p.kind, p.width, p.height), (lightcraft_catalog::MediaKind::Raw, W, H), "described by its largest preview");
+    assert_eq!((p.kind, p.width, p.height), (snipelight_catalog::MediaKind::Raw, W, H), "described by its largest preview");
     let id = p.id;
     (dir, s, id, file)
 }

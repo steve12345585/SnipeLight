@@ -1,4 +1,4 @@
-use crate::LightcraftApp;
+use crate::SnipeLightApp;
 use crate::headless::Headless;
 use crate::state::{Dialog, ViewMode};
 use serde_json::{Value, json};
@@ -7,7 +7,7 @@ use std::time::Duration;
 const WAIT: Duration = Duration::from_secs(10);
 
 fn app() -> Headless {
-    let mut app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), crate::Services { png: None, ..Default::default() });
+    let mut app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), crate::Services { png: None, ..Default::default() });
     app.ui.view = ViewMode::PhotoGrid;
     Headless::new(app, [1400.0, 1000.0], 1.0)
 }
@@ -42,7 +42,7 @@ fn rename_wave110_batch_preset_tags_and_confirm() {
     ask(&mut h, "ui.dialog.confirm", json!({}));
     assert_eq!(h.app.ui.dialog, None);
     for (id, expected) in ids.iter().zip(["Photo-005.", "Photo-006."]) {
-        let name = &h.app.session.catalog.photo(lightcraft_catalog::PhotoId(*id)).unwrap().file_name;
+        let name = &h.app.session.catalog.photo(snipelight_catalog::PhotoId(*id)).unwrap().file_name;
         assert!(name.starts_with(expected), "{name}");
     }
 }
@@ -58,7 +58,7 @@ fn rename_wave110_keyword_typing_replaces_name_and_return_applies() {
     assert_eq!(h.app.ui.dialog, Some(Dialog::RenameKeyword { from: "holiday".into(), to: "travel".into() }));
     ask(&mut h, "ui.key", json!({"key": "Enter"}));
     assert_eq!(h.app.ui.dialog, None);
-    let keywords = &h.app.session.catalog.photo(lightcraft_catalog::PhotoId(id)).unwrap().meta.keywords;
+    let keywords = &h.app.session.catalog.photo(snipelight_catalog::PhotoId(id)).unwrap().meta.keywords;
     assert!(keywords.contains(&"travel".to_string()) && !keywords.contains(&"holiday".to_string()), "{keywords:?}");
 }
 
@@ -68,13 +68,13 @@ fn rename_wave110_person_merge_requires_checkbox_and_undo_restores() {
     let ids: Vec<_> = h.app.session.catalog.photos().take(2).map(|p| p.id).collect();
     for (id, name) in ids.iter().zip(["Jane", "John"]) {
         let mut meta = h.app.session.catalog.photo(*id).unwrap().meta.clone();
-        meta.regions = vec![lightcraft_meta::Region {
-            rect: lightcraft_geom::Rect { x0: 0.2, y0: 0.2, x1: 0.5, y1: 0.6 },
-            kind: lightcraft_meta::RegionKind::Face,
+        meta.regions = vec![snipelight_meta::Region {
+            rect: snipelight_geom::Rect { x0: 0.2, y0: 0.2, x1: 0.5, y1: 0.6 },
+            kind: snipelight_meta::RegionKind::Face,
             name: Some(name.into()),
             description: None,
         }];
-        h.app.session.commit("setup", lightcraft_catalog::Op::SetMeta { id: *id, meta: Box::new(meta) }).unwrap();
+        h.app.session.commit("setup", snipelight_catalog::Op::SetMeta { id: *id, meta: Box::new(meta) }).unwrap();
     }
     h.app.ui.dialog = Some(Dialog::RenamePerson { from: "Jane".into(), to: "Jane".into(), merge: false });
     h.settle(WAIT);

@@ -546,7 +546,7 @@ fn shared_stem_sidecar_follows_only_its_owner() {
             let mut s = Session::new();
             let mut owner_photo = file_photo(1, &src.join(owner).to_string_lossy());
             if raw {
-                owner_photo.kind = lightcraft_catalog::MediaKind::Raw;
+                owner_photo.kind = snipelight_catalog::MediaKind::Raw;
             }
             s.catalog.apply(Op::AddPhoto { photo: Box::new(owner_photo) }).unwrap();
             s.catalog.apply(Op::AddPhoto { photo: Box::new(file_photo(2, &src.join(other).to_string_lossy())) }).unwrap();
@@ -619,7 +619,7 @@ fn undo_moves_the_stem_sidecar_as_the_rename_did() {
     s.catalog.apply(Op::AddPhoto { photo: Box::new(file_photo(1, &root.join("a.jpg").to_string_lossy())) }).unwrap();
     s.catalog.apply(Op::AddPhoto { photo: Box::new(file_photo(2, &root.join("a.tif").to_string_lossy())) }).unwrap();
     let mut raw = file_photo(3, &root.join("b.dng").to_string_lossy());
-    raw.kind = lightcraft_catalog::MediaKind::Raw;
+    raw.kind = snipelight_catalog::MediaKind::Raw;
     s.catalog.apply(Op::AddPhoto { photo: Box::new(raw) }).unwrap();
     let before = files_under(&root);
     s.execute("library.select", &serde_json::json!({"ids": [1], "active": 1})).unwrap();
@@ -649,7 +649,7 @@ fn a_lone_photo_renamed_beside_a_raw_leaves_the_stem_sidecar_to_an_uncatalogued_
     let mut s = Session::new();
     s.catalog.apply(Op::AddPhoto { photo: Box::new(file_photo(1, &root.join("a.jpg").to_string_lossy())) }).unwrap();
     let mut raw = file_photo(2, &root.join("b.dng").to_string_lossy());
-    raw.kind = lightcraft_catalog::MediaKind::Raw;
+    raw.kind = snipelight_catalog::MediaKind::Raw;
     s.catalog.apply(Op::AddPhoto { photo: Box::new(raw) }).unwrap();
     s.execute("library.select", &serde_json::json!({"ids": [1], "active": 1})).unwrap();
     s.execute("photo.rename", &serde_json::json!({"ids": [1], "template": "b"})).unwrap();
@@ -668,7 +668,7 @@ fn lone_photo_renamed_beside_a_raw(name: &str) -> (PathBuf, Session) {
     let mut s = Session::new();
     s.catalog.apply(Op::AddPhoto { photo: Box::new(file_photo(1, &root.join("a.jpg").to_string_lossy())) }).unwrap();
     let mut raw = file_photo(2, &root.join("b.dng").to_string_lossy());
-    raw.kind = lightcraft_catalog::MediaKind::Raw;
+    raw.kind = snipelight_catalog::MediaKind::Raw;
     s.catalog.apply(Op::AddPhoto { photo: Box::new(raw) }).unwrap();
     s.execute("library.select", &serde_json::json!({"ids": [1], "active": 1})).unwrap();
     s.execute("photo.rename", &serde_json::json!({"ids": [1], "template": "b"})).unwrap();
@@ -730,7 +730,7 @@ fn a_demoted_packet_stays_with_its_photo_on_the_next_rename() {
     s.catalog.apply(Op::AddPhoto { photo: Box::new(file_photo(1, &root.join("a.jpg").to_string_lossy())) }).unwrap();
     s.catalog.apply(Op::AddPhoto { photo: Box::new(file_photo(2, &root.join("a.tif").to_string_lossy())) }).unwrap();
     let mut raw = file_photo(3, &root.join("b.dng").to_string_lossy());
-    raw.kind = lightcraft_catalog::MediaKind::Raw;
+    raw.kind = snipelight_catalog::MediaKind::Raw;
     s.catalog.apply(Op::AddPhoto { photo: Box::new(raw) }).unwrap();
     let before = files_under(&root);
     s.execute("library.select", &serde_json::json!({"ids": [1], "active": 1})).unwrap();
@@ -764,7 +764,7 @@ fn undo_returns_a_lone_photos_stem_sidecar_from_beside_a_raw() {
     let mut s = Session::new();
     s.catalog.apply(Op::AddPhoto { photo: Box::new(file_photo(1, &root.join("a.jpg").to_string_lossy())) }).unwrap();
     let mut raw = file_photo(2, &root.join("b.dng").to_string_lossy());
-    raw.kind = lightcraft_catalog::MediaKind::Raw;
+    raw.kind = snipelight_catalog::MediaKind::Raw;
     s.catalog.apply(Op::AddPhoto { photo: Box::new(raw) }).unwrap();
     s.execute("library.select", &serde_json::json!({"ids": [1], "active": 1})).unwrap();
     s.execute("photo.rename", &serde_json::json!({"ids": [1], "template": "b"})).unwrap();
@@ -788,7 +788,7 @@ fn a_merged_undo_step_moves_the_stem_sidecar_as_the_first_rename_did() {
     s.catalog.apply(Op::AddPhoto { photo: Box::new(file_photo(1, &root.join("a.jpg").to_string_lossy())) }).unwrap();
     s.catalog.apply(Op::AddPhoto { photo: Box::new(file_photo(2, &root.join("a.tif").to_string_lossy())) }).unwrap();
     let mut raw = file_photo(3, &root.join("c.dng").to_string_lossy());
-    raw.kind = lightcraft_catalog::MediaKind::Raw;
+    raw.kind = snipelight_catalog::MediaKind::Raw;
     s.catalog.apply(Op::AddPhoto { photo: Box::new(raw) }).unwrap();
     let before = files_under(&root);
     s.execute("library.select", &serde_json::json!({"ids": [1], "active": 1})).unwrap();
@@ -818,7 +818,7 @@ fn a_merged_undo_step_takes_each_photos_own_first_decision() {
     for (id, name) in [(1, "a.jpg"), (2, "a.tif"), (3, "b.jpg"), (4, "b.dng")] {
         let mut p = file_photo(id, &root.join(name).to_string_lossy());
         if name.ends_with(".dng") {
-            p.kind = lightcraft_catalog::MediaKind::Raw;
+            p.kind = snipelight_catalog::MediaKind::Raw;
         }
         s.catalog.apply(Op::AddPhoto { photo: Box::new(p) }).unwrap();
     }
@@ -848,7 +848,7 @@ fn a_twice_merged_undo_step_moves_the_stem_sidecar_as_the_first_rename_did() {
     for (id, name) in [(1, "a.jpg"), (2, "a.tif"), (3, "d.dng")] {
         let mut p = file_photo(id, &root.join(name).to_string_lossy());
         if name.ends_with(".dng") {
-            p.kind = lightcraft_catalog::MediaKind::Raw;
+            p.kind = snipelight_catalog::MediaKind::Raw;
         }
         s.catalog.apply(Op::AddPhoto { photo: Box::new(p) }).unwrap();
     }
@@ -878,7 +878,7 @@ fn a_round_trip_merged_step_does_not_hide_the_later_decision() {
     for (id, name) in [(1, "a.jpg"), (2, "a.tif"), (3, "c.dng")] {
         let mut p = file_photo(id, &root.join(name).to_string_lossy());
         if name.ends_with(".dng") {
-            p.kind = lightcraft_catalog::MediaKind::Raw;
+            p.kind = snipelight_catalog::MediaKind::Raw;
         }
         s.catalog.apply(Op::AddPhoto { photo: Box::new(p) }).unwrap();
     }
@@ -912,7 +912,7 @@ fn a_merged_undo_step_keeps_a_later_demotion() {
     for (id, name) in [(1, "a.jpg"), (2, "a.tif"), (3, "b.tif"), (4, "c.dng")] {
         let mut p = file_photo(id, &root.join(name).to_string_lossy());
         if name.ends_with(".dng") {
-            p.kind = lightcraft_catalog::MediaKind::Raw;
+            p.kind = snipelight_catalog::MediaKind::Raw;
         }
         s.catalog.apply(Op::AddPhoto { photo: Box::new(p) }).unwrap();
     }
@@ -998,7 +998,7 @@ fn a_lone_file_with_a_stem_packet_is_demoted_beside_a_raw() {
     for (id, name) in [(1, "b.jpg"), (2, "c.dng")] {
         let mut p = file_photo(id, &root.join(name).to_string_lossy());
         if name.ends_with(".dng") {
-            p.kind = lightcraft_catalog::MediaKind::Raw;
+            p.kind = snipelight_catalog::MediaKind::Raw;
         }
         s.catalog.apply(Op::AddPhoto { photo: Box::new(p) }).unwrap();
     }
@@ -1024,7 +1024,7 @@ fn a_lone_file_copies_a_stem_packet_a_disk_sibling_shares_when_demoted() {
     let mut s = Session::new();
     s.catalog.apply(Op::AddPhoto { photo: Box::new(file_photo(1, &root.join("a.jpg").to_string_lossy())) }).unwrap();
     let mut raw = file_photo(2, &root.join("b.dng").to_string_lossy());
-    raw.kind = lightcraft_catalog::MediaKind::Raw;
+    raw.kind = snipelight_catalog::MediaKind::Raw;
     s.catalog.apply(Op::AddPhoto { photo: Box::new(raw) }).unwrap();
     s.execute("library.select", &serde_json::json!({"ids": [1], "active": 1})).unwrap();
     s.execute("photo.rename", &serde_json::json!({"ids": [1], "template": "b"})).unwrap();
@@ -1051,7 +1051,7 @@ fn a_merged_undo_step_keeps_a_later_sibling_step() {
     for (id, name) in [(1, "a.jpg"), (2, "a.tif"), (3, "c.dng")] {
         let mut p = file_photo(id, &root.join(name).to_string_lossy());
         if name.ends_with(".dng") {
-            p.kind = lightcraft_catalog::MediaKind::Raw;
+            p.kind = snipelight_catalog::MediaKind::Raw;
         }
         s.catalog.apply(Op::AddPhoto { photo: Box::new(p) }).unwrap();
     }
@@ -1081,7 +1081,7 @@ fn undo_leaves_an_own_packet_under_its_own_name() {
     s.catalog.apply(Op::AddPhoto { photo: Box::new(file_photo(1, &root.join("a.jpg").to_string_lossy())) }).unwrap();
     s.catalog.apply(Op::AddPhoto { photo: Box::new(file_photo(2, &root.join("a.tif").to_string_lossy())) }).unwrap();
     let mut raw = file_photo(3, &root.join("b.dng").to_string_lossy());
-    raw.kind = lightcraft_catalog::MediaKind::Raw;
+    raw.kind = snipelight_catalog::MediaKind::Raw;
     s.catalog.apply(Op::AddPhoto { photo: Box::new(raw) }).unwrap();
     let before = files_under(&root);
     s.execute("library.select", &serde_json::json!({"ids": [1], "active": 1})).unwrap();
@@ -1157,7 +1157,7 @@ impl MoveFs for Refuse {
 
 /// A library of generated files in a new temporary folder: each `(name, contents, catalogued as)` is written, and those
 /// with a kind are added to the library in order (ids from 1).
-fn generated_library(tag: &str, files: &[(&str, &str, Option<lightcraft_catalog::MediaKind>)]) -> (PathBuf, Session) {
+fn generated_library(tag: &str, files: &[(&str, &str, Option<snipelight_catalog::MediaKind>)]) -> (PathBuf, Session) {
     let root = crate::tests_xmp::temp_dir(tag);
     let mut s = Session::new();
     let mut id = 0;
@@ -1181,7 +1181,7 @@ fn rename_one(s: &mut Session, id: u64, template: &str) {
 /// `a.jpg` beside the raw `a.dng`, which owns `a.xmp`, renamed to `b` (it leaves the raw's packet), given a packet of its
 /// own at `b.xmp` there, then renamed to `c` beside the raw `c.dng` (the packet goes under the JPEG's own name).
 fn sibling_then_demoting_renames(tag: &str) -> (PathBuf, Session) {
-    use lightcraft_catalog::MediaKind::{Image, Raw};
+    use snipelight_catalog::MediaKind::{Image, Raw};
     let (root, mut s) = generated_library(
         tag,
         &[("a.jpg", "jpeg", Some(Image)), ("a.dng", "raw a", Some(Raw)), ("a.xmp", "raw a edits", None), ("c.dng", "raw c", Some(Raw))],
@@ -1223,7 +1223,7 @@ fn a_merged_sibling_then_demoting_rename_undoes_as_the_separate_steps_do() {
 /// each photo's packet with that photo only: undo and redo end where the steps one by one do.
 #[test]
 fn a_merged_undo_step_of_a_pair_moves_each_packet_with_its_own_photo() {
-    use lightcraft_catalog::MediaKind::Image;
+    use snipelight_catalog::MediaKind::Image;
     let files = [("a.jpg", "jpeg", Some(Image)), ("a.tif", "tiff", Some(Image)), ("a.xmp", "jpeg edits", None), ("a.tif.xmp", "tiff edits", None)];
     let (root, mut s) = generated_library("stem-merge-mixed-owners", &files);
     let before = files_under(&root);
@@ -1286,7 +1286,7 @@ fn a_failed_move_back_of_a_copied_stem_sidecar_keeps_the_copy_only_with_its_file
 /// `a.jpg`, owner of `a.xmp` beside `a.tif`, renamed to `b.jpg` beside the raw `b.dng`: the packet goes to `b.jpg.xmp`, and
 /// undo takes it back to `a.xmp` only by the rename's own decision (the library now has the JPEG beside the raw).
 fn demoting_pair(tag: &str) -> (PathBuf, Session) {
-    use lightcraft_catalog::MediaKind::{Image, Raw};
+    use snipelight_catalog::MediaKind::{Image, Raw};
     generated_library(
         tag,
         &[

@@ -7,16 +7,16 @@
 //! Every scope measures one small sRGB render of the photo ([`Slot::Scopes`], kept as
 //! [`crate::render::ScopeFrame`]), requested only while a scope is on. Each kind draws itself
 //! in its own module; an RGB parade joins as a [`Scope`] variant, a module here and
-//! the measurement in `lightcraft_raster::scope`, reading the same frame.
+//! the measurement in `snipelight_raster::scope`, reading the same frame.
 //!
 //! Hovering the photo marks the colour under the pointer on the scope, and the pixel readout under
 //! the histogram ([`crate::panels::pixel_values`]) writes it out: both read it from the scopes'
 //! frame at the same place in the cropped photo ([`hovered_color`]).
 
 use egui::{Pos2, Rect};
-use lightcraft_catalog::PhotoId;
+use snipelight_catalog::PhotoId;
 
-use crate::LightcraftApp;
+use crate::SnipeLightApp;
 use crate::render::{ScopeFrame, ScopeMeasurement, Slot};
 use crate::state::{BeforeAfter, Scope};
 
@@ -101,7 +101,7 @@ const PRIORITY: u32 = 80;
 /// Ask for the scopes' frame of `id` while anything reads it: a scope is on, or the pixel
 /// readout is on and the pointer is over the photo (only then: the readout alone costs no render
 /// while the pointer is elsewhere). Only the pass that draws for real asks.
-pub(crate) fn request_frame(app: &mut LightcraftApp, ui: &egui::Ui, id: PhotoId) {
+pub(crate) fn request_frame(app: &mut SnipeLightApp, ui: &egui::Ui, id: PhotoId) {
     let needed = !app.ui.scopes.is_empty() || (app.ui.pixel_values && hovered_point(app, ui.ctx()).is_some());
     if needed && crate::panels::detail::host::live(ui) {
         request(app, id);
@@ -111,7 +111,7 @@ pub(crate) fn request_frame(app: &mut LightcraftApp, ui: &egui::Ui, id: PhotoId)
 /// Draw the scopes for photo `id`: nothing when none is on, the plot of the one that is on, and with several a strip
 /// of tabs (in the order they were turned on) over the plot of the one in front. A polite live region says which one
 /// is in front.
-pub(crate) fn show(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
+pub(crate) fn show(app: &mut SnipeLightApp, ui: &mut egui::Ui, id: PhotoId) {
     let Some(front) = app.ui.scopes.front() else { return };
     if app.ui.scopes.on().len() > 1 {
         tabs(app, ui, front);
@@ -131,7 +131,7 @@ pub(crate) fn show(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
 
 /// The tab strip of the scopes that are on, `front` shown. One Tab stop: arrows move the focus along the tabs, a click,
 /// Space or Enter brings one forward, through `view.scopeFront` (and only in the pass that acts for real).
-fn tabs(app: &mut LightcraftApp, ui: &mut egui::Ui, front: Scope) {
+fn tabs(app: &mut SnipeLightApp, ui: &mut egui::Ui, front: Scope) {
     use std::borrow::Cow;
 
     use craft::behavior::{SelectionChange, keyed};
@@ -181,7 +181,7 @@ fn tabs(app: &mut LightcraftApp, ui: &mut egui::Ui, front: Scope) {
 
 /// Ask for the scopes' render of `id` as the loupe shows it: cropped, soft-proofed and with hidden
 /// grading wheels hidden, a draft while a control is being dragged.
-fn request(app: &mut LightcraftApp, id: PhotoId) {
+fn request(app: &mut SnipeLightApp, id: PhotoId) {
     let Some(job) = app.session.render_job(id, EDGE, EDGE, false, true) else { return };
     let job = if app.session.interaction.is_some() { job.draft() } else { job };
     let job = job.with_proof(app.ui.soft_proof.then_some(app.ui.proof)).with_hidden_grading(app.ui.grading_hidden_for(id));
@@ -189,7 +189,7 @@ fn request(app: &mut LightcraftApp, id: PhotoId) {
 }
 
 /// The scopes' frame for `id`, once one has been measured (the last one while the next renders).
-fn frame(app: &LightcraftApp, id: PhotoId) -> Option<&ScopeFrame> {
+fn frame(app: &SnipeLightApp, id: PhotoId) -> Option<&ScopeFrame> {
     app.renderer.scope_frame.as_ref().filter(|f| f.photo == id)
 }
 
@@ -202,7 +202,7 @@ enum State<'a> {
     Unavailable,
 }
 
-fn state(app: &LightcraftApp, id: PhotoId) -> State<'_> {
+fn state(app: &SnipeLightApp, id: PhotoId) -> State<'_> {
     let measured = app.ui.scopes.front().and_then(|s| app.renderer.scope_measurement(s)).filter(|m| m.photo == id);
     if let Some(m) = measured {
         return State::Measured(m);
@@ -219,19 +219,19 @@ fn state(app: &LightcraftApp, id: PhotoId) -> State<'_> {
 
 /// Whether the scope in front has a measurement to draw for `id` right now (an older frame's counts).
 #[cfg(test)]
-pub(crate) fn measured_now(app: &LightcraftApp, id: PhotoId) -> bool {
+pub(crate) fn measured_now(app: &SnipeLightApp, id: PhotoId) -> bool {
     matches!(state(app, id), State::Measured(_))
 }
 
 /// The colour of the photo under the pointer (sRGB), once the scopes' frame of `id` is measured.
-pub(crate) fn hovered_color(app: &LightcraftApp, ctx: &egui::Context, id: PhotoId) -> Option<[u8; 3]> {
+pub(crate) fn hovered_color(app: &SnipeLightApp, ctx: &egui::Context, id: PhotoId) -> Option<[u8; 3]> {
     let frame = frame(app, id)?;
-    lightcraft_raster::scope::color_at(&frame.image, hovered_point(app, ctx)?)
+    snipelight_raster::scope::color_at(&frame.image, hovered_point(app, ctx)?)
 }
 
 /// The point of the photo under the pointer, as a fraction of the cropped photo's width and
 /// height, while the pointer is over the edited photo in the loupe.
-pub(crate) fn hovered_point(app: &LightcraftApp, ctx: &egui::Context) -> Option<[f32; 2]> {
+pub(crate) fn hovered_point(app: &SnipeLightApp, ctx: &egui::Context) -> Option<[f32; 2]> {
     if app.ui.view != crate::state::ViewMode::Detail {
         return None;
     }

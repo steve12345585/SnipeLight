@@ -5,12 +5,12 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use lightcraft_catalog::PhotoId;
+use snipelight_catalog::PhotoId;
 use serde_json::json;
 
 use crate::headless::Headless;
 use crate::state::ViewMode;
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 const T: Duration = Duration::from_secs(30);
 const SETTLE: Duration = Duration::from_secs(60);
@@ -32,15 +32,15 @@ fn an_original_that_goes_offline_shows_a_mark_on_its_tile_and_a_pill_in_the_loup
     let dir = Dir(std::env::temp_dir().join(format!("lc-ui-offline-mark-{}", std::process::id())));
     let _ = std::fs::remove_dir_all(&dir.0);
     std::fs::create_dir_all(&dir.0).unwrap();
-    let img = lightcraft_raster::Rgba8::from_fn(48, 32, |x, y| [(x * 5) as u8, (y * 7) as u8, 90, 255]);
-    let o = lightcraft_engine::export::ExportOptions { format: lightcraft_engine::export::ExportFormat::Png, ..Default::default() };
+    let img = snipelight_raster::Rgba8::from_fn(48, 32, |x, y| [(x * 5) as u8, (y * 7) as u8, 90, 255]);
+    let o = snipelight_engine::export::ExportOptions { format: snipelight_engine::export::ExportFormat::Png, ..Default::default() };
     let file = dir.0.join("one.png");
-    std::fs::write(&file, lightcraft_engine::export::encode_image(&img, &o).unwrap()).unwrap();
-    let mut session = lightcraft_engine::Session::new().with_fs();
+    std::fs::write(&file, snipelight_engine::export::encode_image(&img, &o).unwrap()).unwrap();
+    let mut session = snipelight_engine::Session::new().with_fs();
     let r = session.execute("library.import", &json!({"paths": [file.to_string_lossy()]})).unwrap();
     let id = PhotoId(r["imported"][0].as_u64().unwrap());
 
-    let app = LightcraftApp::new(session, Services { png: None, ..Default::default() });
+    let app = SnipeLightApp::new(session, Services { png: None, ..Default::default() });
     let mut h = Headless::new(app, [1200.0, 800.0], 1.0);
     h.app.ui.view = ViewMode::PhotoGrid;
     h.settle(SETTLE);
@@ -74,15 +74,15 @@ fn a_rendered_loupe_shows_the_offline_pill_when_its_original_goes() {
     let dir = Dir(std::env::temp_dir().join(format!("lc-ui-offline-loupe-{}", std::process::id())));
     let _ = std::fs::remove_dir_all(&dir.0);
     std::fs::create_dir_all(&dir.0).unwrap();
-    let img = lightcraft_raster::Rgba8::from_fn(48, 32, |x, y| [(x * 5) as u8, (y * 7) as u8, 90, 255]);
-    let o = lightcraft_engine::export::ExportOptions { format: lightcraft_engine::export::ExportFormat::Png, ..Default::default() };
+    let img = snipelight_raster::Rgba8::from_fn(48, 32, |x, y| [(x * 5) as u8, (y * 7) as u8, 90, 255]);
+    let o = snipelight_engine::export::ExportOptions { format: snipelight_engine::export::ExportFormat::Png, ..Default::default() };
     let file = dir.0.join("one.png");
-    std::fs::write(&file, lightcraft_engine::export::encode_image(&img, &o).unwrap()).unwrap();
-    let mut session = lightcraft_engine::Session::new().with_fs();
+    std::fs::write(&file, snipelight_engine::export::encode_image(&img, &o).unwrap()).unwrap();
+    let mut session = snipelight_engine::Session::new().with_fs();
     let r = session.execute("library.import", &json!({"paths": [file.to_string_lossy()]})).unwrap();
     let id = PhotoId(r["imported"][0].as_u64().unwrap());
 
-    let app = LightcraftApp::new(session, Services { png: None, ..Default::default() });
+    let app = SnipeLightApp::new(session, Services { png: None, ..Default::default() });
     let mut h = Headless::new(app, [1200.0, 800.0], 1.0);
     let r = h.request("engine.execute", json!({"command": "library.select", "params": {"ids": [id.0]}}), T);
     assert_eq!(r["ok"], true, "{r}");

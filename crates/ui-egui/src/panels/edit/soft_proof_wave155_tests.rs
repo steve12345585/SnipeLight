@@ -1,7 +1,7 @@
 //! Wave155: no chooser, file-backed photos, ICC reads, or filesystem writes.
 use super::*;
 use crate::widgets::WidgetHit;
-use lightcraft_engine::proof::ProofIntent;
+use snipelight_engine::proof::ProofIntent;
 
 const PERCEPTUAL: &str = "button:proofIntent-perceptual";
 const RELATIVE: &str = "button:proofIntent-relative";
@@ -9,9 +9,9 @@ const PAPER: &str = "button:proofPaperInk";
 const COPY: &str = "button:createProofCopy";
 type Registries = (Vec<(String, Rect)>, Vec<(String, WidgetHit)>);
 
-fn fixture() -> (egui::Context, LightcraftApp, PhotoId) {
-    use lightcraft_catalog::{Op, Photo, Source};
-    let mut session = lightcraft_engine::Session::new();
+fn fixture() -> (egui::Context, SnipeLightApp, PhotoId) {
+    use snipelight_catalog::{Op, Photo, Source};
+    let mut session = snipelight_engine::Session::new();
     let mut ids = Vec::new();
     for scene in 0..2 {
         let id = session.catalog.alloc_photo_id();
@@ -20,7 +20,7 @@ fn fixture() -> (egui::Context, LightcraftApp, PhotoId) {
         ids.push(id);
     }
     session.execute("library.select", &json!({"ids": [ids[0].0, ids[1].0], "active": ids[1].0})).unwrap();
-    let mut app = LightcraftApp::new(session, crate::Services::default());
+    let mut app = SnipeLightApp::new(session, crate::Services::default());
     app.ui.soft_proof = true;
     let ctx = egui::Context::default();
     app.install_framework(&ctx);

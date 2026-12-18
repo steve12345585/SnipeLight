@@ -10,25 +10,25 @@ use std::sync::{Arc, Mutex};
 use serde_json::json;
 
 use crate::headless::Headless;
-use crate::{LightcraftApp, Revealed, Services};
+use crate::{SnipeLightApp, Revealed, Services};
 
 const T: std::time::Duration = std::time::Duration::from_secs(10);
 
 /// One photo in a fresh temp folder, with the Folders section in the sidebar.
 fn app() -> (Headless, PathBuf, String) {
-    use lightcraft_catalog::{Op, Photo, Source};
+    use snipelight_catalog::{Op, Photo, Source};
     let root = std::env::temp_dir().join(format!("lc-sidebar-reveal-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(&root).unwrap();
-    let mut session = lightcraft_engine::Session::new().with_fs();
-    let img = lightcraft_raster::Rgba8 { width: 8, height: 8, data: vec![[90, 120, 160, 255]; 64] };
-    let png = lightcraft_codecs::encode_png(&lightcraft_codecs::EncodeImage::rgba8(&img), &lightcraft_codecs::EncodeMeta::default()).unwrap();
+    let mut session = snipelight_engine::Session::new().with_fs();
+    let img = snipelight_raster::Rgba8 { width: 8, height: 8, data: vec![[90, 120, 160, 255]; 64] };
+    let png = snipelight_codecs::encode_png(&snipelight_codecs::EncodeImage::rgba8(&img), &snipelight_codecs::EncodeMeta::default()).unwrap();
     std::fs::write(root.join("beach.png"), png).unwrap();
     let id = session.catalog.alloc_photo_id();
     let photo =
         Photo::new(id, Source::File { path: root.join("beach.png").to_string_lossy().into() }, "beach.png", "PNG", 8, 8, "2026-01-01T10:00:00");
     session.catalog.apply(Op::AddPhoto { photo: Box::new(photo) }).unwrap();
-    let mut h = Headless::new(LightcraftApp::new(session, Services { png: None, ..Default::default() }), [1300.0, 1200.0], 1.0);
+    let mut h = Headless::new(SnipeLightApp::new(session, Services { png: None, ..Default::default() }), [1300.0, 1200.0], 1.0);
     let r = h.request("ui.set", json!({"view": "photoGrid", "leftPanel": true, "sidebar": ["folders"]}), T);
     assert_eq!(r["ok"], true, "{r}");
     for _ in 0..8 {

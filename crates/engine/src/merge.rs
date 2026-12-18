@@ -10,12 +10,12 @@
 
 use std::sync::Arc;
 
-use lightcraft_catalog::{PhotoId, Source};
-use lightcraft_develop::DevelopSettings;
-use lightcraft_merge::pano::MAX_MEGAPIXELS;
-use lightcraft_merge::{Deghost, Frame, HdrOptions, PanoOptions, Projection};
-use lightcraft_pipeline::{Quality, RenderRequest, SourceInfo};
-use lightcraft_raster::{Rgb32f, Rgba8};
+use snipelight_catalog::{PhotoId, Source};
+use snipelight_develop::DevelopSettings;
+use snipelight_merge::pano::MAX_MEGAPIXELS;
+use snipelight_merge::{Deghost, Frame, HdrOptions, PanoOptions, Projection};
+use snipelight_pipeline::{Quality, RenderRequest, SourceInfo};
+use snipelight_raster::{Rgb32f, Rgba8};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -121,7 +121,7 @@ impl MergeJob {
             }
             let bytes = (self.read)(path)?;
             // a raw without colour matrices of its own starts from the colour it has when opened alone (#965)
-            let f = lightcraft_merge::load_frame_with(&bytes, self.preview, orient, &crate::camera_preview::starting_colour_tags)
+            let f = snipelight_merge::load_frame_with(&bytes, self.preview, orient, &crate::camera_preview::starting_colour_tags)
                 .map_err(|e| format!("{path}: {e}"));
             let k = done.fetch_add(1, Relaxed) + 1;
             if !progress(at(k), "Reading photos") {
@@ -149,31 +149,31 @@ impl MergeJob {
             MergeKind::Hdr { hdr } => {
                 let frames = self.load(false, progress, (0.0, 0.3))?;
                 let p = sub(0.3, 0.9);
-                let mut r = lightcraft_merge::merge_hdr(frames, hdr, &p).map_err(err)?;
+                let mut r = snipelight_merge::merge_hdr(frames, hdr, &p).map_err(err)?;
                 lens = std::mem::take(&mut r.lens);
                 let info = json!({
                     "reference": self.sources[r.reference].0.0,
                     "ev": r.ev, "evExif": r.ev_exif,
                     "responseCurve": r.response.is_some(),
-                    "linearReason": r.linear.map(lightcraft_merge::response::Linear::code),
+                    "linearReason": r.linear.map(snipelight_merge::response::Linear::code),
                     "alignment": r.alignments.iter().map(|a| json!({"model": a.model, "inliers": a.inliers, "rmsPx": a.rms})).collect::<Vec<_>>(),
                 });
                 let ghost = (!r.ghost.data.is_empty()).then(|| r.ghost.oriented(r.orientation));
-                (r.radiance, r.color, r.orientation, r.metadata, r.baseline_exposure, lightcraft_merge::DngSamples::Half, None, info, ghost)
+                (r.radiance, r.color, r.orientation, r.metadata, r.baseline_exposure, snipelight_merge::DngSamples::Half, None, info, ghost)
             }
             MergeKind::Panorama { pano } => {
                 let frames = self.load(true, progress, (0.0, 0.25))?;
                 let p = sub(0.25, 0.9);
                 let fit = fit_in_memory(pano, pixels(&frames), crate::memory::total_ram());
-                let r = lightcraft_merge::stitch(frames, &fit, &p).map_err(err)?;
+                let r = snipelight_merge::stitch(frames, &fit, &p).map_err(err)?;
                 let info = pano_info(&r, &self.sources, 1, pano, &fit);
                 (
                     r.image,
                     r.color,
-                    lightcraft_geom::Orientation::Normal,
+                    snipelight_geom::Orientation::Normal,
                     r.metadata,
                     r.baseline_exposure,
-                    lightcraft_merge::DngSamples::U16,
+                    snipelight_merge::DngSamples::U16,
                     r.crop,
                     info,
                     None,
@@ -190,10 +190,10 @@ impl MergeJob {
                 let mut it = frames.into_iter();
                 let brackets: Vec<Vec<Frame>> = (0..groups).map(|_| it.by_ref().take(b).collect()).collect();
                 let p = sub(0.2, 0.6);
-                let results = lightcraft_merge::merge_hdr_brackets(brackets, hdr, &p).map_err(err)?;
+                let results = snipelight_merge::merge_hdr_brackets(brackets, hdr, &p).map_err(err)?;
                 // every bracket had the same curve, or none
                 let response_curve = results.iter().any(|r| r.response.is_some());
-                let linear_reason = results.iter().find_map(|r| r.linear).map(lightcraft_merge::response::Linear::code);
+                let linear_reason = results.iter().find_map(|r| r.linear).map(snipelight_merge::response::Linear::code);
                 let mut merged = Vec::new();
                 for r in results {
                     let mut f = Frame {
@@ -214,7 +214,7 @@ impl MergeJob {
                 }
                 let p = sub(0.6, 0.9);
                 let fit = fit_in_memory(pano, pixels(&merged), crate::memory::total_ram());
-                let r = lightcraft_merge::stitch(merged, &fit, &p).map_err(err)?;
+                let r = snipelight_merge::stitch(merged, &fit, &p).map_err(err)?;
                 let mut info = pano_info(&r, &self.sources, b, pano, &fit);
                 info["bracket"] = json!(b);
                 info["responseCurve"] = json!(response_curve);
@@ -222,10 +222,10 @@ impl MergeJob {
                 (
                     r.image,
                     r.color,
-                    lightcraft_geom::Orientation::Normal,
+                    snipelight_geom::Orientation::Normal,
                     r.metadata,
                     r.baseline_exposure,
-                    lightcraft_merge::DngSamples::Half,
+                    snipelight_merge::DngSamples::Half,
                     r.crop,
                     info,
                     None,
@@ -241,8 +241,8 @@ impl MergeJob {
                 self.sources.iter().map(|(_, p)| std::path::Path::new(p).file_name().and_then(|n| n.to_str()).unwrap_or(p)).collect();
             metadata.caption = Some(format!("Merged from {}", names.join(", ")));
         }
-        metadata.software = Some("LightCraft Photo Merge".into());
-        let dng = lightcraft_merge::write_linear_dng(&image, &color, orientation, &metadata, baseline, samples, &lens).map_err(err)?;
+        metadata.software = Some("SnipeLight Photo Merge".into());
+        let dng = snipelight_merge::write_linear_dng(&image, &color, orientation, &metadata, baseline, samples, &lens).map_err(err)?;
         info["width"] = json!(image.width);
         info["height"] = json!(image.height);
         let preview = match self.preview {
@@ -257,7 +257,7 @@ impl MergeJob {
 /// `asked` is what the command asked for, `fit` what ran (held to memory): when the panorama came
 /// out smaller than the photos' own resolution, `limit` says why (`memory`, `size`: Lightroom's
 /// 512 MP / 65,000 px, or `asked`).
-fn pano_info(r: &lightcraft_merge::PanoResult, sources: &[(PhotoId, String)], bracket: usize, asked: &PanoOptions, fit: &PanoOptions) -> Value {
+fn pano_info(r: &snipelight_merge::PanoResult, sources: &[(PhotoId, String)], bracket: usize, asked: &PanoOptions, fit: &PanoOptions) -> Value {
     let megapixels = (r.image.width * r.image.height) as f64 / 1e6;
     let native = r.native_megapixels;
     let why = if fit.max_megapixels < asked.max_megapixels && fit.max_megapixels < native {
@@ -289,7 +289,7 @@ fn pano_info(r: &lightcraft_merge::PanoResult, sources: &[(PhotoId, String)], br
 /// Keep source order and report only the observed outcome, not an inferred scene cause.
 fn pano_source_info(
     used_frames: &[usize],
-    pairs: &[lightcraft_merge::pano::camera::PairDiagnostic],
+    pairs: &[snipelight_merge::pano::camera::PairDiagnostic],
     sources: &[(PhotoId, String)],
     bracket: usize,
 ) -> Value {
@@ -365,7 +365,7 @@ fn render_preview(
     edge: usize,
     auto: bool,
     crop: Option<[f64; 4]>,
-    ghost: Option<&lightcraft_raster::Plane>,
+    ghost: Option<&snipelight_raster::Plane>,
 ) -> std::result::Result<Rgba8, String> {
     let (src, info) = crate::files::load_bytes(dng, edge)?;
     let mut s = DevelopSettings::for_raw(info.as_shot_temp, info.as_shot_tint);
@@ -373,10 +373,10 @@ fn render_preview(
         apply_auto(&mut s, &src, &info);
     }
     if let Some(c) = crop {
-        s.crop.geometry.rect = lightcraft_geom::Rect::from_xywh(c[0], c[1], c[2], c[3]);
+        s.crop.geometry.rect = snipelight_geom::Rect::from_xywh(c[0], c[1], c[2], c[3]);
     }
     let req = RenderRequest { quality: Quality::Full, apply_crop: false, ..RenderRequest::fit(edge, edge) };
-    let mut img = lightcraft_pipeline::render(&src, &info, &s, &req).image;
+    let mut img = snipelight_pipeline::render(&src, &info, &s, &req).image;
     if let Some(g) = ghost {
         let (w, h) = (img.width, img.height);
         for y in 0..h {
@@ -409,7 +409,7 @@ fn render_preview(
 }
 
 fn apply_auto(s: &mut DevelopSettings, src: &Rgb32f, info: &SourceInfo) {
-    let a = lightcraft_pipeline::auto::auto_tone(src, info, s);
+    let a = snipelight_pipeline::auto::auto_tone(src, info, s);
     s.light.exposure = a.exposure;
     s.light.contrast = a.contrast;
     s.light.highlights = a.highlights;
@@ -464,7 +464,7 @@ impl Session {
         let mut sources = Vec::new();
         let mut seen = std::collections::HashSet::new();
         for id in ids.iter().filter(|id| seen.insert(**id)) {
-            let p = self.catalog.photo(*id).ok_or(lightcraft_catalog::CatalogError::NoPhoto(*id))?;
+            let p = self.catalog.photo(*id).ok_or(snipelight_catalog::CatalogError::NoPhoto(*id))?;
             match &p.source {
                 Source::File { path } => sources.push((*id, path.clone())),
                 Source::Demo { .. } => return Err(EngineError::Other(format!("{} is a demo photo; Photo Merge needs photo files", p.file_name))),
@@ -484,7 +484,7 @@ impl Session {
     /// apply Auto Settings / the auto crop. Returns `{id, path, …info}`.
     pub fn finish_merge(&mut self, job: &MergeJob, out: MergeOutput) -> Result<Value> {
         let first = &job.sources.first().ok_or_else(|| EngineError::Other("nothing merged".into()))?.1;
-        let output_hash = lightcraft_preview::hash_bytes(&out.dng).to_string();
+        let output_hash = snipelight_preview::hash_bytes(&out.dng).to_string();
         // Import deduplicates by content. Reuse an existing merge only while its live source has
         // matching bytes; stale, missing or deleted rows fail before another file is published.
         let candidates: Vec<(PhotoId, String, bool)> = self
@@ -508,7 +508,7 @@ impl Session {
                     Some(read) => read(path).ok(),
                     None => std::fs::read(path).ok(),
                 };
-                bytes.is_some_and(|bytes| lightcraft_preview::hash_bytes(&bytes).to_string() == output_hash)
+                bytes.is_some_and(|bytes| snipelight_preview::hash_bytes(&bytes).to_string() == output_hash)
             })
             .cloned();
         let (id, path, reused) = if let Some((id, path, _)) = valid_existing {
@@ -520,7 +520,7 @@ impl Session {
             )));
         } else {
             // A new file under a free name (never replacing one), complete and synced before it appears.
-            let path = lightcraft_catalog::safe_file::write_new_unique(&mut output_names(first, job.kind.suffix()), &out.dng)
+            let path = snipelight_catalog::safe_file::write_new_unique(&mut output_names(first, job.kind.suffix()), &out.dng)
                 .map_err(|e| EngineError::Other(format!("could not write the merged DNG next to {first}: {e}")))?
                 .to_string_lossy()
                 .to_string();
@@ -553,7 +553,7 @@ impl Session {
             && let Some(d) = self.develop_of(id)
         {
             let mut d = (*d).clone();
-            d.crop.geometry.rect = lightcraft_geom::Rect::from_xywh(c[0], c[1], c[2], c[3]);
+            d.crop.geometry.rect = snipelight_geom::Rect::from_xywh(c[0], c[1], c[2], c[3]);
             self.set_develop(id, d, "Auto Crop")?;
         }
         let mut info = out.info;

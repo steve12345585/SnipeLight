@@ -16,7 +16,7 @@ const GROUPS: [(&str, bool, usize); 4] = [("Artistic", false, 3), ("Artistic", t
 
 struct Frames {
     view: HeadlessView,
-    app: LightcraftApp,
+    app: SnipeLightApp,
     now: f64,
     width: f32,
     enabled: bool,
@@ -31,7 +31,7 @@ impl Frames {
     fn new() -> Self {
         let view = HeadlessView::new();
         view.ctx.enable_accesskit();
-        let app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), crate::Services::default());
+        let app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), crate::Services::default());
         app.install_framework(&view.ctx);
         Self { view, app, now: 0.0, width: 420.0, enabled: true, rects: vec![], hits: vec![], elements: vec![], expanded: vec![], bodies: vec![] }
     }

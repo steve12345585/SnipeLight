@@ -9,10 +9,10 @@ pub struct MapUi {
     pub center_lon: f64,
     pub zoom: f64,
     pub navigator_zoom: f64,
-    pub filter: lightcraft_engine::map::LocationFilter,
+    pub filter: snipelight_engine::map::LocationFilter,
     pub show_filter_bar: bool,
     pub locked: bool,
-    pub active_pin_photo: Option<lightcraft_catalog::PhotoId>,
+    pub active_pin_photo: Option<snipelight_catalog::PhotoId>,
     pub tracklog_path: Option<String>,
     pub tracklog_visible: bool,
     pub legend_open: bool,
@@ -35,10 +35,10 @@ pub struct MapUi {
     pub menu_for: Vec<u64>,
     /// The area Visible on Map narrows the photos to (the view's, once it rested). Not saved.
     #[serde(skip)]
-    pub applied_area: Option<lightcraft_catalog::rules::GpsArea>,
+    pub applied_area: Option<snipelight_catalog::rules::GpsArea>,
     /// The view's area last seen, and when it was first seen (to wait for the view to rest).
     #[serde(skip)]
-    pub seen_area: Option<(lightcraft_catalog::rules::GpsArea, f64)>,
+    pub seen_area: Option<(snipelight_catalog::rules::GpsArea, f64)>,
     /// The saved location picked in the list (its handles are shown). Not saved.
     #[serde(skip)]
     pub active_location: Option<u64>,
@@ -89,7 +89,7 @@ impl Default for MapUi {
             center_lon: -73.2,
             zoom: 12.0,
             navigator_zoom: 3.0,
-            filter: lightcraft_engine::map::LocationFilter::None,
+            filter: snipelight_engine::map::LocationFilter::None,
             show_filter_bar: true,
             locked: false,
             active_pin_photo: None,

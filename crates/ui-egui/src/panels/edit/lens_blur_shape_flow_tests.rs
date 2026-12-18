@@ -1,13 +1,13 @@
 //! Actual common Develop/Lens Blur parent, standard SDK buttons, original glyphs and genuine command equivalence.
 //! No canvas, files, forced focus, behavioral substitute or native/window visual acceptance.
-use crate::LightcraftApp;
+use crate::SnipeLightApp;
 use crate::headless::HeadlessView;
 use crate::state::RightPanel;
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect};
-use lightcraft_catalog::{Op, Photo, PhotoId, Source};
-use lightcraft_develop::{FocusArea, FocusShape as S, Mask};
-use lightcraft_engine::{Selection, Session};
-use lightcraft_geom::Point;
+use snipelight_catalog::{Op, Photo, PhotoId, Source};
+use snipelight_develop::{FocusArea, FocusShape as S, Mask};
+use snipelight_engine::{Selection, Session};
+use snipelight_geom::Point;
 use serde_json::Value;
 use serde_json::json;
 use std::collections::VecDeque;
@@ -44,7 +44,7 @@ fn drain(mut output: egui::FullOutput) {
     output.shapes.clear();
 }
 struct Fixture {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     photos: [PhotoId; 3],
     width: f32,
@@ -91,7 +91,7 @@ impl Fixture {
             develop.masks = [17, 93].map(|id| Mask { id, name: "Same focus name".into(), ..Default::default() }).to_vec();
             session.set_develop(photo, develop, "Fixture develop").unwrap();
         }
-        let mut app = LightcraftApp::new(session, crate::Services { png: None, local_places: Some(vec![]), ..Default::default() });
+        let mut app = SnipeLightApp::new(session, crate::Services { png: None, local_places: Some(vec![]), ..Default::default() });
         app.run("library.select", json!({"ids":[photos[0].0,photos[1].0],"active":photos[0].0})).unwrap();
         // Initial UI fixture configuration only; every tested preset/section/selection action uses real input/commands.
         app.ui.right = RightPanel::Edit;

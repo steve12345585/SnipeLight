@@ -1,8 +1,8 @@
 //! Additive route evidence; the original fourteen behavioral checks remain unchanged.
 use super::*;
 use crate::{Services, headless::HeadlessView};
-use lightcraft_catalog::{Op, Photo, PhotoId, Source};
-use lightcraft_engine::{Selection, Session};
+use snipelight_catalog::{Op, Photo, PhotoId, Source};
+use snipelight_engine::{Selection, Session};
 use serde_json::json;
 struct Locale(crate::i18n::Locale);
 impl Drop for Locale {
@@ -26,7 +26,7 @@ fn create_album_actual_parent_publishes_sdk_name_and_checkbox_owners() {
         )
         .unwrap();
     session.selection = Selection::single(PhotoId(101));
-    let mut app = LightcraftApp::new(session, Services { png: None, local_places: Some(vec![]), ..Default::default() });
+    let mut app = SnipeLightApp::new(session, Services { png: None, local_places: Some(vec![]), ..Default::default() });
     app.ui.settings.gpu = false;
     app.run("dialog.newAlbum", json!({"name":"SDK route"})).unwrap();
     let document = json!({"catalog":app.session.catalog,"selection":app.session.selection,"journal":app.session.journal,"settings":app.ui.settings,"commits":app.session.commits()});

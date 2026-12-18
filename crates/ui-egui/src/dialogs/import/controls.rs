@@ -108,7 +108,7 @@ pub(super) fn select(ui: &mut egui::Ui, id: &str, label: &str, value: &str, opti
 }
 
 /// Slider and exact-value keyboard field retain existing IDs and double-click reset, without adding buttons.
-pub(super) fn number(ui: &mut egui::Ui, spec: &lightcraft_develop::controls::ControlSpec, value: f64) -> Option<f64> {
+pub(super) fn number(ui: &mut egui::Ui, spec: &snipelight_develop::controls::ControlSpec, value: f64) -> Option<f64> {
     let mut current = value;
     ui.horizontal(|ui| {
         let label = ui.label(crate::i18n::tr(spec.label));

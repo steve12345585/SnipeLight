@@ -1,10 +1,10 @@
 //! Physical-input per-photo AI Denoise workflow through the actual right/Edit/Detail animated drawer.
 //! The native baseline and public-Checkbox candidate use this exact file. No fake focus, hits, SDK intent, command or catalog. Inert private raw sentinels are not decoded.
-use crate::{LightcraftApp, Services, headless::HeadlessView, state::RightPanel};
+use crate::{SnipeLightApp, Services, headless::HeadlessView, state::RightPanel};
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect};
-use lightcraft_catalog::{HistoryStep, MediaKind, Op, Photo, PhotoId, Source, Version};
-use lightcraft_develop::DevelopSettings;
-use lightcraft_engine::{Selection, Session};
+use snipelight_catalog::{HistoryStep, MediaKind, Op, Photo, PhotoId, Source, Version};
+use snipelight_develop::DevelopSettings;
+use snipelight_engine::{Selection, Session};
 use serde_json::{Value, json};
 use std::{collections::VecDeque, sync::Arc};
 
@@ -96,7 +96,7 @@ impl Drop for Owned {
 }
 
 struct Fixture {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     photos: [PhotoId; 5],
     width: f32,
@@ -162,7 +162,7 @@ impl Fixture {
             session.commit("Per-photo fixture", Op::AddPhoto { photo: Box::new(p) }).unwrap();
         }
         session.selection = Selection::single(photos[0]);
-        let mut app = LightcraftApp::new(session, Services { png: None, local_places: Some(vec![]), ..Default::default() });
+        let mut app = SnipeLightApp::new(session, Services { png: None, local_places: Some(vec![]), ..Default::default() });
         app.set_simulated_clock(Some(0.0));
         app.run("library.select", json!({"ids":[101,102,103,104,105],"active":101})).unwrap();
         app.ui.right = RightPanel::Edit;
@@ -205,7 +205,7 @@ impl Fixture {
     fn normal() -> Self {
         Self::new(crate::state::RIGHT_WIDTH.default, crate::i18n::Locale::En)
     }
-    fn history(entries: &[lightcraft_engine::UndoEntry]) -> Value {
+    fn history(entries: &[snipelight_engine::UndoEntry]) -> Value {
         json!(entries.iter().map(|e| json!({"label":e.label,"op":e.op,"folder":format!("{:?}",e.folder)})).collect::<Vec<_>>())
     }
     fn document(&self) -> Value {
@@ -549,7 +549,7 @@ fn denoise_photo_sdk_rendered_and_preview_only_sources_stay_disabled() {
     for index in [3, 4] {
         let mut f = Fixture::normal();
         f.select(&[0, 1, 2, 3, 4], index);
-        assert_eq!(f.app.session.denoise_photo_state(f.photos[index]), lightcraft_engine::denoise::PhotoState::NotApplicable);
+        assert_eq!(f.app.session.denoise_photo_state(f.photos[index]), snipelight_engine::denoise::PhotoState::NotApplicable);
         let before = f.state();
         f.click(KEY);
         f.key(Key::Space);

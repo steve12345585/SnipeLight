@@ -1,4 +1,4 @@
-//! One continuous real-file journey. Stage as `tests::real_journey` in lightcraft-ui-egui.
+//! One continuous real-file journey. Stage as `tests::real_journey` in snipelight-ui-egui.
 //! No synthetic catalog, file-probe/loader mock, memory store, host picker, or app process.
 //!
 //! Its executor names the private tmp and a fresh case directory; the server's job runner (`task.py`) binds
@@ -10,21 +10,21 @@
 //! ```text
 //! mkdir -m 700 -p $PRIVATE
 //! python3 /home/codex/work/maintenance/task.py run --job-id … --task … --kind build --source <checkout> --evidence … \
-//!   --env TMPDIR=$PRIVATE --env LIGHTCRAFT_REAL_JOURNEY_ROOT=$PRIVATE/lc-real-journey-<unique> \
-//!   -- cargo test -p lightcraft-ui-egui --lib -- --ignored tests::real_journey --test-threads=1
+//!   --env TMPDIR=$PRIVATE --env SNIPELIGHT_REAL_JOURNEY_ROOT=$PRIVATE/lc-real-journey-<unique> \
+//!   -- cargo test -p snipelight-ui-egui --lib -- --ignored tests::real_journey --test-threads=1
 //! ```
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use lightcraft_catalog::{Photo, PhotoId, Source};
-use lightcraft_engine::Session;
-use lightcraft_engine::export::{ExportOptions, export_photo};
+use snipelight_catalog::{Photo, PhotoId, Source};
+use snipelight_engine::Session;
+use snipelight_engine::export::{ExportOptions, export_photo};
 use serde_json::{Value, json};
 
 use crate::headless::Headless;
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 const REQUEST: Duration = Duration::from_secs(20);
 const SETTLE: Duration = Duration::from_secs(30);
@@ -42,9 +42,9 @@ fn execute(h: &mut Headless, command: &str, params: Value) -> Value {
 }
 
 /// What to do when the executor bound neither variable.
-const HOW_TO_RUN: &str = "bind TMPDIR to a private tmp (mode 700, not /tmp) and LIGHTCRAFT_REAL_JOURNEY_ROOT to a fresh \
+const HOW_TO_RUN: &str = "bind TMPDIR to a private tmp (mode 700, not /tmp) and SNIPELIGHT_REAL_JOURNEY_ROOT to a fresh \
      $TMPDIR/lc-real-journey-<unique>: task.py run ... --env TMPDIR=$PRIVATE --env \
-     LIGHTCRAFT_REAL_JOURNEY_ROOT=$PRIVATE/lc-real-journey-<unique> -- cargo test -p lightcraft-ui-egui --lib -- --ignored \
+     SNIPELIGHT_REAL_JOURNEY_ROOT=$PRIVATE/lc-real-journey-<unique> -- cargo test -p snipelight-ui-egui --lib -- --ignored \
      tests::real_journey (see the module docs)";
 
 /// The executor must bind TMPDIR to its admitted private tmp and pass a fresh direct child.
@@ -55,7 +55,7 @@ fn fresh_root() -> PathBuf {
     assert!(tmp.is_absolute());
     let tmp = tmp.canonicalize().expect("private TMPDIR must already exist");
     assert_ne!(tmp, Path::new("/tmp"), "never use the shared system tmp");
-    let root = PathBuf::from(std::env::var_os("LIGHTCRAFT_REAL_JOURNEY_ROOT").expect(HOW_TO_RUN));
+    let root = PathBuf::from(std::env::var_os("SNIPELIGHT_REAL_JOURNEY_ROOT").expect(HOW_TO_RUN));
     assert!(root.is_absolute());
     assert_eq!(root.parent(), Some(tmp.as_path()), "case must be a direct child of private TMPDIR");
     let name = root.file_name().unwrap().to_str().unwrap();
@@ -67,11 +67,11 @@ fn fresh_root() -> PathBuf {
 }
 
 fn fixture(path: &Path, variant: usize) -> Vec<u8> {
-    let image = lightcraft_raster::Rgba8::from_fn(64, 48, |x, y| {
+    let image = snipelight_raster::Rgba8::from_fn(64, 48, |x, y| {
         // Dark, non-neutral, non-clipping gradients; each fixture has distinct bytes and pixels.
         [(24 + x + variant * 19) as u8, (16 + y + variant * 11) as u8, (20 + (x + y) / 3 + variant * 7) as u8, 255]
     });
-    let bytes = lightcraft_codecs::encode_png(&lightcraft_codecs::EncodeImage::rgba8(&image), &lightcraft_codecs::EncodeMeta::default()).unwrap();
+    let bytes = snipelight_codecs::encode_png(&snipelight_codecs::EncodeImage::rgba8(&image), &snipelight_codecs::EncodeMeta::default()).unwrap();
     std::fs::write(path, &bytes).unwrap();
     bytes
 }
@@ -94,7 +94,7 @@ fn headless(session: Session, out: &Path) -> Headless {
         })),
         ..Default::default() // no native picker, external opener, Photos action, or background writer
     };
-    Headless::new(LightcraftApp::new(session, services), [1400.0, 900.0], 1.0)
+    Headless::new(SnipeLightApp::new(session, services), [1400.0, 900.0], 1.0)
 }
 
 fn photo(h: &Headless, id: PhotoId) -> Photo {
@@ -105,8 +105,8 @@ fn selected(h: &Headless, chosen: PhotoId, other: PhotoId) {
     assert_eq!(h.app.session.selection.ids, vec![chosen]);
     assert_eq!(h.app.session.selection.active, Some(chosen));
     assert!(!h.app.session.selection.ids.contains(&other));
-    assert_eq!(h.app.session.selection.state_of(chosen), lightcraft_engine::SelectionState::Active);
-    assert_eq!(h.app.session.selection.state_of(other), lightcraft_engine::SelectionState::NotSelected);
+    assert_eq!(h.app.session.selection.state_of(chosen), snipelight_engine::SelectionState::Active);
+    assert_eq!(h.app.session.selection.state_of(other), snipelight_engine::SelectionState::NotSelected);
 }
 
 fn copied_path(p: &Photo, library: &Path, expected: &[u8]) -> PathBuf {
@@ -119,12 +119,12 @@ fn copied_path(p: &Photo, library: &Path, expected: &[u8]) -> PathBuf {
     path
 }
 
-fn png_pixels(bytes: &[u8]) -> lightcraft_raster::Rgb32f {
+fn png_pixels(bytes: &[u8]) -> snipelight_raster::Rgb32f {
     assert!(bytes.starts_with(b"\x89PNG\r\n\x1a\n"));
-    let header = lightcraft_codecs::read_header(bytes).unwrap();
+    let header = snipelight_codecs::read_header(bytes).unwrap();
     assert_eq!((header.width, header.height), (32, 24));
-    assert_eq!(header.format, lightcraft_codecs::Format::Png);
-    let decoded = lightcraft_codecs::decode(bytes, Default::default()).unwrap();
+    assert_eq!(header.format, snipelight_codecs::Format::Png);
+    let decoded = snipelight_codecs::decode(bytes, Default::default()).unwrap();
     assert_eq!((decoded.image.width, decoded.image.height), (32, 24));
     assert!(decoded.image.data.iter().flatten().all(|v| v.is_finite()));
     decoded.image
@@ -172,7 +172,7 @@ struct Journey {
 struct Rendered {
     baseline: Vec<u8>,
     reference: Vec<u8>,
-    reference_pixels: lightcraft_raster::Rgb32f,
+    reference_pixels: snipelight_raster::Rgb32f,
     before_edit: Photo,
     edited: Photo,
     undo_count: usize,
@@ -185,7 +185,7 @@ struct Persisted {
 }
 
 /// Total light in a rendered image: a brighter render must sum higher.
-fn energy(img: &lightcraft_raster::Rgb32f) -> f64 {
+fn energy(img: &snipelight_raster::Rgb32f) -> f64 {
     img.data.iter().flatten().map(|v| f64::from(*v)).sum()
 }
 
@@ -350,7 +350,7 @@ fn write_evidence(root: &Path, j: &Journey, p: &Persisted, delivered: &[u8]) {
 }
 
 #[test]
-#[ignore = "needs a private TMPDIR and LIGHTCRAFT_REAL_JOURNEY_ROOT; run with --ignored (see the module docs)"]
+#[ignore = "needs a private TMPDIR and SNIPELIGHT_REAL_JOURNEY_ROOT; run with --ignored (see the module docs)"]
 #[cfg(not(target_arch = "wasm32"))]
 fn persistent_selected_import_develop_undo_redo_reopen_export() {
     let root = fresh_root();

@@ -10,13 +10,13 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 use crate::headless::Headless;
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 const T: Duration = Duration::from_secs(20);
 
 fn demo() -> (Headless, Vec<u64>) {
     let mut h = Headless::new(
-        LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() }),
+        SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services { png: None, ..Default::default() }),
         [1300.0, 1000.0],
         1.0,
     );
@@ -206,7 +206,7 @@ fn settings_map_picks_the_source_applies_a_custom_server_only_on_confirm_and_cle
 #[test]
 fn show_in_map_on_the_first_visit_keeps_the_photos_place() {
     let mut h = Headless::new(
-        LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() }),
+        SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services { png: None, ..Default::default() }),
         [1300.0, 1000.0],
         1.0,
     );

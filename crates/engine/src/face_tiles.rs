@@ -13,9 +13,9 @@
 //! needs its edits rendered, which the camera's display-referred JPEG can't take the way the raw
 //! does, so it keeps the full develop render.
 
-use lightcraft_geom::Rect;
-use lightcraft_raster::Rgba8;
-use lightcraft_raster::resample::{Filter, resize};
+use snipelight_geom::Rect;
+use snipelight_raster::Rgba8;
+use snipelight_raster::resample::{Filter, resize};
 
 use crate::media::PreviewLoader;
 

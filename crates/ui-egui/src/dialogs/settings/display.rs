@@ -1,17 +1,17 @@
 use super::appearance::appearance;
 use super::widgets::{check, choices, heading, hint, path_label, row};
-use super::{GridBadges, LightcraftApp, RichText, Tokens, Value, json};
+use super::{GridBadges, SnipeLightApp, RichText, Tokens, Value, json};
 use crate::widgets::register;
 
 // ---------------------------------------------------------------------------------- Interface
 
 /// The monitor profile (`app.displayProfile`): previews are shown through the display's ICC
 /// profile, so wide-gamut and calibrated displays show colours as they are.
-pub(super) fn display_tab(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
+pub(super) fn display_tab(app: &mut SnipeLightApp, ui: &mut egui::Ui, t: &Tokens) {
     monitor_profile_sdk(app, ui, t);
 }
 
-fn monitor_profile_sdk(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
+fn monitor_profile_sdk(app: &mut SnipeLightApp, ui: &mut egui::Ui, t: &Tokens) {
     use craft::ui::contract::{Props as _, Show as _};
     let real = !ui.is_sizing_pass() && !craft::ui::runtime::measure::active(ui.ctx());
     heading(ui, t, "Monitor profile");
@@ -68,8 +68,8 @@ fn monitor_profile_sdk(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
         }
         row(ui, t, crate::i18n::tr("Type"), |ui| {
             let kind = match d.profile.kind {
-                lightcraft_engine::display::DisplayKind::MatrixTrc => crate::i18n::tr("Matrix/TRC"),
-                lightcraft_engine::display::DisplayKind::Lut => crate::i18n::tr("LUT-based"),
+                snipelight_engine::display::DisplayKind::MatrixTrc => crate::i18n::tr("Matrix/TRC"),
+                snipelight_engine::display::DisplayKind::Lut => crate::i18n::tr("LUT-based"),
             };
             ui.label(RichText::new(kind).color(t.text));
         });
@@ -91,7 +91,7 @@ fn monitor_profile_sdk(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
     hint(ui, t, crate::i18n::tr("Profiles assigned in your desktop's colour settings are usually in ~/.local/share/icc."));
 }
 
-pub(super) fn interface_tab(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
+pub(super) fn interface_tab(app: &mut SnipeLightApp, ui: &mut egui::Ui, t: &Tokens) {
     let system = app.system_theme(ui.ctx());
     appearance(ui, t, &mut app.ui.settings, system);
     let mut reduce = app.reduce_motion();
@@ -151,7 +151,7 @@ pub(super) fn interface_tab(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Toke
 /// which, the three lines each of Info 1 and Info 2 shows, which of them shows briefly when the
 /// photo changes, and whether the loupe shows its loading and rendering message
 /// (`view.viewOptions`). Changes apply as they are made.
-pub(in super::super) fn view_options(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
+pub(in super::super) fn view_options(app: &mut SnipeLightApp, ui: &mut egui::Ui, t: &Tokens) {
     use crate::state::{InfoOverlay as I, LoupeInfo, LoupeInfoField as F};
     heading(ui, t, "Loupe View");
     let mut show = app.ui.info_overlay != I::Off;
@@ -256,7 +256,7 @@ mod loupe_view_options_flow_tests;
 /// would keep the fade short for good, even when Escape gives the slide back or the gesture is let
 /// go at a slide that allows the longer fade again.
 pub(super) fn duration_slider(
-    app: &mut LightcraftApp,
+    app: &mut SnipeLightApp,
     ui: &mut egui::Ui,
     id: &str,
     label: &str,
@@ -268,7 +268,7 @@ pub(super) fn duration_slider(
     let shape = Shape { label, lo: *range.start(), hi: *range.end(), unit: "s", step: 0.1, log: key == "slideDuration" };
     // the settings the gesture began with, kept for its previews and its save
     let start_key = controls::owner(id).with("gesture-start");
-    let held = |ui: &egui::Ui| ui.data(|d| d.get_temp::<lightcraft_engine::slideshow::PlaybackSettings>(start_key));
+    let held = |ui: &egui::Ui| ui.data(|d| d.get_temp::<snipelight_engine::slideshow::PlaybackSettings>(start_key));
     for step in controls::slider(ui, controls::owner(id), id, &shape, value) {
         match step {
             Step::Begin(_) => {
@@ -296,7 +296,7 @@ pub(super) fn duration_slider(
             }
             // The gesture is over, saved or given back: nothing of it waits for the next change, so
             // a later one-pass change can't write its old settings back over what was changed since.
-            Step::End => ui.data_mut(|d| d.remove::<lightcraft_engine::slideshow::PlaybackSettings>(start_key)),
+            Step::End => ui.data_mut(|d| d.remove::<snipelight_engine::slideshow::PlaybackSettings>(start_key)),
         }
     }
 }
@@ -309,7 +309,7 @@ pub(super) fn duration_slider(
 /// only. A file that can't be used is an error and changes nothing. Returns the profile in use:
 /// `{path, description, kind (matrix|lut), primaries {red, green, blue: [x, y]}}`, with
 /// `path: null, screen: true` for the screen's profile.
-pub fn display_profile(app: &mut LightcraftApp, p: &Value) -> Result<Value, String> {
+pub fn display_profile(app: &mut SnipeLightApp, p: &Value) -> Result<Value, String> {
     let path = match p.get("path") {
         None => None,
         Some(Value::Null) => Some(String::new()),
@@ -317,7 +317,7 @@ pub fn display_profile(app: &mut LightcraftApp, p: &Value) -> Result<Value, Stri
         Some(_) => return Err("app.displayProfile: path must be a string or null".into()),
     };
     if let Some(path) = path {
-        let d = lightcraft_engine::display::Display::load_opt(&path).map_err(|e| format!("app.displayProfile: {e}"))?;
+        let d = snipelight_engine::display::Display::load_opt(&path).map_err(|e| format!("app.displayProfile: {e}"))?;
         app.renderer.set_display(d);
         app.ui.settings.display_profile = path.clone();
         app.display_applied = Some(path);

@@ -11,17 +11,17 @@ use serde_json::json;
 use crate::headless::Headless;
 use crate::state::{Dialog, RightPanel, ViewMode};
 use crate::tests_fixtures::SyntheticLibrary;
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 const T: Duration = Duration::from_secs(20);
 const SETTLE: Duration = Duration::from_secs(120);
 
 fn demo() -> Headless {
     let services = Services { png: None, ..Default::default() };
-    detail(LightcraftApp::new(lightcraft_engine::Session::with_demo(), services))
+    detail(SnipeLightApp::new(snipelight_engine::Session::with_demo(), services))
 }
 
-fn detail(app: LightcraftApp) -> Headless {
+fn detail(app: SnipeLightApp) -> Headless {
     let mut h = Headless::new(app, [1400.0, 900.0], 1.0);
     let r = h.request("ui.set", json!({"view": "detail"}), T);
     assert_eq!(r["ok"], true, "{r}");
@@ -330,13 +330,13 @@ fn view(h: &mut Headless, p: serde_json::Value) {
 }
 
 /// Make `id` the only selected, active photo.
-fn select(h: &mut Headless, id: lightcraft_catalog::PhotoId) {
+fn select(h: &mut Headless, id: snipelight_catalog::PhotoId) {
     let r = h.request("engine.execute", json!({"command": "library.select", "params": {"ids": [id.0], "active": id.0}}), T);
     assert_eq!(r["ok"], true, "{r}");
 }
 
 /// The demo library in Photo Grid with its middle photo selected: the photos in view, and that one.
-fn grid_demo() -> (Headless, Vec<lightcraft_catalog::PhotoId>, lightcraft_catalog::PhotoId) {
+fn grid_demo() -> (Headless, Vec<snipelight_catalog::PhotoId>, snipelight_catalog::PhotoId) {
     let mut h = demo();
     view(&mut h, json!({ "view": "photoGrid" }));
     let vis = h.app.session.visible_cloned();

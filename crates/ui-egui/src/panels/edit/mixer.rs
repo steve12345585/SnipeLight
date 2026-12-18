@@ -4,7 +4,7 @@ use craft::ui::contract::{Bind, Props as _, Show as _};
 use super::curve::set_tat;
 use super::sliders::{control, sub_title};
 use super::{
-    BAND_COLORS, Color32, DevelopSettings, Icon, LightcraftApp, Sense, Stroke, Tokens, apply_slider_out, controls, hex, json, paint, register,
+    BAND_COLORS, Color32, DevelopSettings, Icon, SnipeLightApp, Sense, Stroke, Tokens, apply_slider_out, controls, hex, json, paint, register,
     text_button, vec2,
 };
 use egui::{Align2, pos2};
@@ -22,7 +22,7 @@ const BAND_NAMES: [&str; 8] = ["Red", "Orange", "Yellow", "Green", "Aqua", "Blue
 /// A Color Mixer targeted adjustment (`tat:hue|sat|lum`) whose button the mixer's layout no
 /// longer shows is put down: a B&W photo shows Luminance's only, Point Color none, HSL only the chosen group's (all three in
 /// All), Color mode all three. Dragging on the photo would otherwise change a hidden group.
-pub(crate) fn drop_hidden_mixer_tool(app: &mut LightcraftApp) {
+pub(crate) fn drop_hidden_mixer_tool(app: &mut SnipeLightApp) {
     // a B&W photo's mixer is its B&W mix, with only the Luminance targeted adjustment
     let bw = app.session.active().and_then(|id| app.session.develop_of(id)).is_some_and(|d| crate::is_bw(&d));
     // Point Color's picker lives on its own tab, which a B&W photo doesn't have
@@ -52,7 +52,7 @@ fn mixer_band_picker(ui: &mut egui::Ui, selected: usize, bw: bool) -> Option<usi
     use craft::ui::choice::RadioGroup;
     use craft::ui::contract::ShowContainer as _;
 
-    let bands = lightcraft_develop::MIXER_BANDS;
+    let bands = snipelight_develop::MIXER_BANDS;
     let label = crate::i18n::tr(if bw { "B&W Mixer" } else { "Color Mixer" });
     let real = !ui.is_sizing_pass() && !craft::ui::runtime::measure::active(ui.ctx());
     let interactive = real && ui.is_enabled();
@@ -122,7 +122,7 @@ fn mixer_band_picker(ui: &mut egui::Ui, selected: usize, bw: bool) -> Option<usi
 /// adjusts by HSL (Hue | Saturation | Luminance | All: eight colour sliders per group, each group
 /// with its targeted adjustment) or by Color (one colour at a time). The same develop controls
 /// (`mixer.<band>.<hue|sat|lum>`) either way; a B&W photo shows its B&W mix.
-pub(super) fn mixer(app: &mut LightcraftApp, ui: &mut egui::Ui, d: &DevelopSettings) {
+pub(super) fn mixer(app: &mut SnipeLightApp, ui: &mut egui::Ui, d: &DevelopSettings) {
     // (the B&W mix keeps its own Luminance targeted adjustment; a picker it doesn't show is put down first)
     if crate::is_bw(d) {
         drop_hidden_mixer_tool(app);
@@ -207,7 +207,7 @@ pub(super) fn mixer(app: &mut LightcraftApp, ui: &mut egui::Ui, d: &DevelopSetti
                 }
             });
         });
-        for (band, name) in lightcraft_develop::MIXER_BANDS.iter().zip(BAND_NAMES) {
+        for (band, name) in snipelight_develop::MIXER_BANDS.iter().zip(BAND_NAMES) {
             let id = format!("mixer.{band}.{key}");
             let Some(spec) = controls::find(&id) else { continue };
             // labelled by the colour alone: the group says what it adjusts (a screen reader hears both)
@@ -241,9 +241,9 @@ fn group_tab(ui: &mut egui::Ui, id: &str, label: &str, active: bool) -> crate::w
 }
 
 /// The Mixer by colour (and a B&W photo's mix): a dot per colour, then that colour's sliders.
-fn mixer_by_color(app: &mut LightcraftApp, ui: &mut egui::Ui, d: &DevelopSettings) {
+fn mixer_by_color(app: &mut SnipeLightApp, ui: &mut egui::Ui, d: &DevelopSettings) {
     let t = Tokens::get(ui.ctx());
-    let bands = lightcraft_develop::MIXER_BANDS;
+    let bands = snipelight_develop::MIXER_BANDS;
     let sel = bands.iter().position(|b| *b == app.ui.mixer_mode).unwrap_or(0);
     if let Some(index) = mixer_band_picker(ui, sel, crate::is_bw(d))
         && let Some(band) = bands.get(index)
@@ -293,10 +293,10 @@ fn mixer_by_color(app: &mut LightcraftApp, ui: &mut egui::Ui, d: &DevelopSetting
 
 /// Display colour of an OkLCh sample (lightness, chroma, hue in degrees).
 fn oklch_color(l: f64, c: f64, h_deg: f64) -> Color32 {
-    use lightcraft_color::perceptual::{lch_to_lab, oklab_to_2020};
+    use snipelight_color::perceptual::{lch_to_lab, oklab_to_2020};
     let lin = oklab_to_2020(lch_to_lab([l as f32, c as f32, (h_deg as f32).to_radians()]));
-    let s = lightcraft_color::REC2020.to_space(&lightcraft_color::SRGB).apply_f32(lin);
-    let e = s.map(|v| (lightcraft_color::transfer::linear_to_srgb(v.clamp(0.0, 1.0)) * 255.0).round() as u8);
+    let s = snipelight_color::REC2020.to_space(&snipelight_color::SRGB).apply_f32(lin);
+    let e = s.map(|v| (snipelight_color::transfer::linear_to_srgb(v.clamp(0.0, 1.0)) * 255.0).round() as u8);
     Color32::from_rgb(e[0], e[1], e[2])
 }
 
@@ -366,7 +366,7 @@ fn point_color_visualize(ui: &mut egui::Ui, value: &mut bool) {
 
 /// Point Color: swatches of the samples (+ the eyedropper), the selected sample's shifts and range,
 /// and "Visualize range".
-pub(super) fn point_color(app: &mut LightcraftApp, ui: &mut egui::Ui, d: &DevelopSettings) {
+pub(super) fn point_color(app: &mut SnipeLightApp, ui: &mut egui::Ui, d: &DevelopSettings) {
     let t = Tokens::get(ui.ctx());
     let n = d.point_colors.len();
     // The last sample may have just been deleted. Lay out a valid sample even in
@@ -379,7 +379,7 @@ pub(super) fn point_color(app: &mut LightcraftApp, ui: &mut egui::Ui, d: &Develo
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 5.0;
             let active = app.ui.tool == "pointColor";
-            let full = n >= lightcraft_develop::MAX_POINT_COLORS;
+            let full = n >= snipelight_develop::MAX_POINT_COLORS;
             if crate::widgets::icon_button(
                 ui,
                 "pointColorPicker",

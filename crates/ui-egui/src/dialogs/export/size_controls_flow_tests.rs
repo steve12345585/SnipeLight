@@ -1,9 +1,9 @@
 //! Actual installed Export Size input. No file IO, writers, export/preview workers or app logic loop.
-use crate::LightcraftApp;
+use crate::SnipeLightApp;
 use crate::headless::HeadlessView;
 use crate::state::Dialog;
 use egui::{Event, Key, Modifiers, PointerButton, Rect};
-use lightcraft_engine::export::{ExportOptions, Resize, ResizeMode as R};
+use snipelight_engine::export::{ExportOptions, Resize, ResizeMode as R};
 use serde_json::{Value, json};
 
 struct Output(egui::FullOutput);
@@ -17,7 +17,7 @@ impl Drop for Output {
 }
 
 struct Review {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     tick: u32,
     rects: Vec<(String, Rect)>,
@@ -26,8 +26,8 @@ struct Review {
 }
 impl Review {
     fn new() -> Self {
-        let app = LightcraftApp::new(
-            lightcraft_engine::Session::with_demo(),
+        let app = SnipeLightApp::new(
+            snipelight_engine::Session::with_demo(),
             crate::Services { local_places: Some(vec![]), png: None, ..Default::default() },
         );
         let ctx = egui::Context::default();
@@ -350,7 +350,7 @@ fn export_album_warning_does_not_move_the_rows_below() {
 #[test]
 fn export_remove_location_stays_in_view_for_originals() {
     let mut r = Review::new();
-    for format in [lightcraft_engine::export::ExportFormat::Original, lightcraft_engine::export::ExportFormat::Dng] {
+    for format in [snipelight_engine::export::ExportFormat::Original, snipelight_engine::export::ExportFormat::Dng] {
         let Some(Dialog::Export { opts, .. }) = &mut r.app.ui.dialog else { panic!("not Export") };
         (opts.format, opts.remove_location) = (format, true);
         r.frame(vec![]);

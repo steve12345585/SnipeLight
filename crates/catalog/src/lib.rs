@@ -1,4 +1,4 @@
-//! The LightCraft library (catalog).
+//! The SnipeLight library (catalog).
 //!
 //! State changes only through [`Op`]s. [`Catalog::apply`] returns the inverse op, which gives:
 //! - **persistence**: ops are appended to a log (JSON lines) and replayed on load after the last
@@ -45,7 +45,7 @@ use index::file_path;
 pub use index::{file_name_index_key, folder_index_key, photo_folder_index_key};
 pub use journal::{Journal, LoadReport, PersistStats, SnapshotPolicy, SnapshotTiming};
 pub use keywords::KeywordNode;
-use lightcraft_develop::{DenoiseModelPin, DevelopSettings};
+use snipelight_develop::{DenoiseModelPin, DevelopSettings};
 pub use local::{DEFAULT_FORGET_DAYS, ForgetPlan, LocalRecords, folder_of};
 pub use lock::{LibraryLock, LockError, LockOwner};
 pub use model::*;
@@ -72,9 +72,9 @@ pub enum CatalogError {
     Corrupt(String),
     #[error("catalog storage: {0}")]
     Io(String),
-    /// The library was written by a newer LightCraft (a newer catalog format, or a change this
+    /// The library was written by a newer SnipeLight (a newer catalog format, or a change this
     /// version doesn't know). Nothing was read into the session and nothing was modified.
-    #[error("this library was written by a newer version of LightCraft ({0}); update LightCraft to open it. The library was left unchanged.")]
+    #[error("this library was written by a newer version of SnipeLight ({0}); update SnipeLight to open it. The library was left unchanged.")]
     Newer(String),
     /// A batch failed, and rolling back what it had applied failed too: the catalog is not as it was, and part of
     /// the batch stays. `remaining` is what is left of the rollback (applied in order, it takes the catalog back to
@@ -241,7 +241,7 @@ pub enum Op {
     /// The lens data a photo's file carries (what Reload finds when it was read after import).
     SetEmbeddedLens {
         id: PhotoId,
-        lens: Option<Box<lightcraft_develop::EmbeddedLens>>,
+        lens: Option<Box<snipelight_develop::EmbeddedLens>>,
     },
     /// The lens database a lens-profile lookup read a photo's file against and found no profile in (see
     /// [`Photo::lens_checked`]; empty = none). Bookkeeping: nothing a tally or a render depends on.
@@ -309,7 +309,7 @@ pub struct Catalog {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     folder_records: BTreeMap<String, FolderRecord>,
     /// Segmentation grids shared by this snapshot's masks: each distinct grid's data once, in
-    /// first-appearance order, referenced by index from the masks ([`lightcraft_develop::\
+    /// first-appearance order, referenced by index from the masks ([`snipelight_develop::\
     /// SegMask::grid`] is a position here). A serialization detail of snapshots
     /// ([`journal`]): never held in the live catalog — [`Catalog::repair`] resolves the
     /// references and clears the table when a snapshot is read.

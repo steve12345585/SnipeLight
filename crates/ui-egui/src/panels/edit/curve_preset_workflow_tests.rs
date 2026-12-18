@@ -5,11 +5,11 @@ use std::collections::HashMap;
 use super::*;
 use crate::widgets::{WidgetHit, take_registries};
 use egui::{Event, Key, Modifiers, PointerButton, Vec2};
-use lightcraft_develop::ToneCurve;
+use snipelight_develop::ToneCurve;
 
 struct PresetFrames {
     ctx: egui::Context,
-    app: LightcraftApp,
+    app: SnipeLightApp,
     time: f64,
     rects: Vec<(String, Rect)>,
     hits: Vec<(String, WidgetHit)>,
@@ -22,7 +22,7 @@ impl PresetFrames {
         crate::theme::install_fonts(&ctx);
         crate::theme::apply(&ctx);
         ctx.enable_accesskit();
-        let mut app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), crate::Services { png: None, ..Default::default() });
+        let mut app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), crate::Services { png: None, ..Default::default() });
         app.install_framework(&ctx);
         app.ui.curve_channel = channel.into();
         for channel in ["master", "red", "green", "blue"] {
@@ -52,7 +52,7 @@ impl PresetFrames {
     fn frame(&mut self, events: Vec<Event>) {
         self.frame_checked(events, 0, |_, _| {});
     }
-    fn frame_checked(&mut self, events: Vec<Event>, mode: u8, mut after: impl FnMut(&egui::Ui, &LightcraftApp)) {
+    fn frame_checked(&mut self, events: Vec<Event>, mode: u8, mut after: impl FnMut(&egui::Ui, &SnipeLightApp)) {
         let _ = take_registries(&self.ctx);
         self.time += 0.02;
         let raw = crate::headless::HeadlessView::raw_input(Vec2::new(900.0, 1400.0), 1.0, self.time, events);
@@ -205,7 +205,7 @@ fn secondary_delete_cancel_does_not_leak_to_reopened_or_builtin_preset() {
     assert_eq!(snapshot(&f.app), before);
 }
 
-fn snapshot(app: &LightcraftApp) -> serde_json::Value {
+fn snapshot(app: &SnipeLightApp) -> serde_json::Value {
     json!({"photo":app.session.catalog.photo(app.session.active().unwrap()).unwrap(),"presets":app.session.curve_presets,"journal":app.session.journal,"undo":app.session.undo.len(),"redo":app.session.redo.len(),"selection":app.session.selection,"revision":app.session.catalog.revision,"commits":app.session.commits(),"dialog":app.ui.dialog})
 }
 fn key(f: &mut PresetFrames, k: Key) {

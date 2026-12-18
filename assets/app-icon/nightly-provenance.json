@@ -1,26 +1,26 @@
 {
-  "title": "LightCraft Nightly deep-background icons",
+  "title": "SnipeLight Nightly deep-background icons",
   "author": "@skylartaylor",
   "license": "MIT OR Apache-2.0",
   "inputs": [
     {
-      "path": "assets/app-icon/hicolor/256x256/apps/ai.storyteller.lightcraft.png",
-      "sha256": "57e58898ea1a1012ebafe1472e2438db2f02886a0e022c6abf88bcb71b690fc3",
+      "path": "assets/app-icon/hicolor/256x256/apps/com.snipebrowser.snipelight.png",
+      "sha256": "c5f4723f26147051af3fcb7940af24aac18509c4e20411a3c51cf226128c524b",
       "purpose": "Windows/Linux full-bleed 256 px master"
     },
     {
-      "path": "assets/app-icon/lightcraft-macos-512.png",
-      "sha256": "650dfc3a821e70e47d806e9eb4a4065de46bb518d78052708b4ed9722307151e",
+      "path": "assets/app-icon/snipelight-macos-512.png",
+      "sha256": "9d174b7126c9b8bffe36e057230c2aa7cded240697e6fdbc655561c33ddcfcf6",
       "purpose": "padded macOS 512 px master; the 16/32/64 px icns slots are downsampled from it, never upscaled"
     },
     {
-      "path": "assets/app-icon/lightcraft.ico",
-      "sha256": "ef198753b4eca2e252553890a345cba48884998d6515fc36a67fb441c583999b",
+      "path": "assets/app-icon/snipelight.ico",
+      "sha256": "e569db4ab13b9a201e9ee450c5167ed14039e0e6ada0770f06ac4c8ad10db820",
       "purpose": "the nine committed full-bleed frames"
     },
     {
-      "path": "assets/app-icon/lightcraft.icns",
-      "sha256": "73b594f33963d14ba8533cd9e5bf96fd8d37a1ac2a2cf78e81ba180235692f3b",
+      "path": "assets/app-icon/snipelight.icns",
+      "sha256": "fc9742a1237d5e5163b4a8507405da6d84870e6608b4ec17cfd4097345f5ec6f",
       "purpose": "the committed padded macOS frames"
     }
   ],
@@ -38,10 +38,10 @@
     "generator_sha256": "dff74f2a243d205c1babb8ebfa2d528bb8696b13839215f5f824447b09bf89f8"
   },
   "outputs": {
-    "assets/app-icon/lightcraft-nightly.png": "b92530460f2fc49cb768fd8b12be957b5d1cbaf2f82e89b335bc64193283d4c3",
-    "assets/app-icon/lightcraft-nightly.ico": "69a0c3f003dbf74d7ecb29252c1fbae4ca594a2744ee67cdbb2f3a8c85db0304",
-    "assets/app-icon/lightcraft-nightly-1024.png": "caa27ef797c22e6a2a95928341a717c6c5784acd5c09ce5547cefcf482617ddb",
-    "assets/app-icon/lightcraft-nightly.icns": "e738bbb001f347459c7ef1994c2c38f42570992238ad4bcf6d041ec7335a3767"
+    "assets/app-icon/snipelight-nightly.png": "b92530460f2fc49cb768fd8b12be957b5d1cbaf2f82e89b335bc64193283d4c3",
+    "assets/app-icon/snipelight-nightly.ico": "e569db4ab13b9a201e9ee450c5167ed14039e0e6ada0770f06ac4c8ad10db820",
+    "assets/app-icon/snipelight-nightly-1024.png": "e1f796ccc35fc8eb912d8293bff8b2cb43c7e950253680ed2aa8f46a1eeaf94b",
+    "assets/app-icon/snipelight-nightly.icns": "fc9742a1237d5e5163b4a8507405da6d84870e6608b4ec17cfd4097345f5ec6f"
   },
   "ico_frame_sizes": [
     16,

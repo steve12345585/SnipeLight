@@ -1,5 +1,5 @@
 //! Observe original/native-preservation preset-popup keyboard behavior; do not invent parity expectations.
-use crate::{LightcraftApp, Services, headless::Headless};
+use crate::{SnipeLightApp, Services, headless::Headless};
 use serde_json::{Value, json};
 use std::time::Duration;
 const T: Duration = Duration::from_secs(20);
@@ -37,7 +37,7 @@ fn snapshot(h: &Headless) -> Value {
 }
 fn probe(key: &str, tab_first: bool) {
     // Use a real in-memory session without rendering demo photos.
-    let mut h = Headless::new(LightcraftApp::new(lightcraft_engine::Session::new(), Services::default()), [1400.0, 1100.0], 1.0);
+    let mut h = Headless::new(SnipeLightApp::new(snipelight_engine::Session::new(), Services::default()), [1400.0, 1100.0], 1.0);
     assert!(h.settle(T));
     ask(&mut h, "engine.execute", json!({"command":"app.settings","params":{"tab":"import"}}));
     let before = snapshot(&h);

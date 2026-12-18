@@ -1,11 +1,11 @@
 //! Reusable behavioral suite: include beside keywording.rs in either source tree.
 use std::time::Duration;
 
-use lightcraft_catalog::PhotoId;
+use snipelight_catalog::PhotoId;
 use serde_json::{Value, json};
 
 use crate::headless::Headless;
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 const T: Duration = Duration::from_secs(20);
 const SETTLE: Duration = Duration::from_secs(120);
@@ -17,7 +17,7 @@ fn ask(h: &mut Headless, method: &str, params: Value) {
 }
 
 fn setup() -> (Headless, Vec<u64>) {
-    let app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() });
+    let app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services { png: None, ..Default::default() });
     let mut h = Headless::new(app, [1400.0, 1000.0], 1.0);
     let photos: Vec<u64> = h.app.session.visible_cloned().iter().take(3).map(|p| p.0).collect();
     assert_eq!(photos.len(), 3);
@@ -241,10 +241,10 @@ fn hidden_drafts_are_discarded_when_photo_targets_or_library_change() {
             }
             _ => {
                 let library = h.app.session.library_generation();
-                let stores = lightcraft_engine::library::LibraryStores {
+                let stores = snipelight_engine::library::LibraryStores {
                     dir: "keyword-draft-replacement".into(),
-                    catalog: Box::new(lightcraft_catalog::MemStore::new()),
-                    files: Box::new(lightcraft_catalog::MemStore::new()),
+                    catalog: Box::new(snipelight_catalog::MemStore::new()),
+                    files: Box::new(snipelight_catalog::MemStore::new()),
                     on_disk: false,
                 };
                 h.app.session.open_library_in(stores, true).unwrap();

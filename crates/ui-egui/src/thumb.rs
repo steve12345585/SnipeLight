@@ -9,10 +9,10 @@
 //! [`preview_pill_place`], pure functions of the room on offer).
 
 use egui::{Align2, Color32, Painter, Rect, Sense, Stroke, pos2, vec2};
-use lightcraft_catalog::{Flag, Photo, PhotoId, StackId};
+use snipelight_catalog::{Flag, Photo, PhotoId, StackId};
 
 use crate::{
-    LightcraftApp,
+    SnipeLightApp,
     icons::{Icon, paint},
     theme::Tokens,
     widgets::register,
@@ -435,7 +435,7 @@ pub(crate) struct Thumb<'a> {
 
 /// Draws the overlay; returns the stack badge's response, which covers part of the cell, so that
 /// its caller can give it the cell's context menu.
-pub(crate) fn overlay(app: &mut LightcraftApp, ui: &mut egui::Ui, th: &Thumb) -> Option<egui::Response> {
+pub(crate) fn overlay(app: &mut SnipeLightApp, ui: &mut egui::Ui, th: &Thumb) -> Option<egui::Response> {
     let t = Tokens::get(ui.ctx());
     let m = th.surface.metrics();
     let photo = th.photo;
@@ -478,12 +478,12 @@ pub(crate) fn overlay(app: &mut LightcraftApp, ui: &mut egui::Ui, th: &Thumb) ->
 }
 
 /// Whether a thumbnail's failure is only that its original is online only and no picture of it is kept
-/// ([`lightcraft_engine::media::ONLINE_ONLY`]).
+/// ([`snipelight_engine::media::ONLINE_ONLY`]).
 pub(crate) fn online_only(error: &str) -> bool {
-    error == lightcraft_engine::media::ONLINE_ONLY
+    error == snipelight_engine::media::ONLINE_ONLY
 }
 
-fn failure_mark(app: &LightcraftApp, ui: &mut egui::Ui, th: &Thumb, t: &Tokens, error: &str) {
+fn failure_mark(app: &SnipeLightApp, ui: &mut egui::Ui, th: &Thumb, t: &Tokens, error: &str) {
     let id = th.photo.id;
     let side = (th.rect.width().min(th.rect.height()) * 0.4).clamp(12.0, 22.0);
     let icon = Rect::from_center_size(th.rect.center(), vec2(side, side));
@@ -492,7 +492,7 @@ fn failure_mark(app: &LightcraftApp, ui: &mut egui::Ui, th: &Thumb, t: &Tokens, 
     paint(&clipped(ui, th), icon, mark, t.text);
     let target = icon.expand(4.0).intersect(th.rect);
     register(ui, th.surface.widget(Mark::Failed, id), target);
-    let offline = matches!(&th.photo.source, lightcraft_catalog::Source::File { path } if app.session.media.availability.is_offline(path));
+    let offline = matches!(&th.photo.source, snipelight_catalog::Source::File { path } if app.session.media.availability.is_offline(path));
     let text = failure_text(offline, error);
     let resp = ui.interact(target, egui::Id::unique((th.surface, "thumb-failed", id.0)), Sense::hover()).on_hover_text(&text);
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, text.replace('\n', ": ")));
@@ -500,15 +500,15 @@ fn failure_mark(app: &LightcraftApp, ui: &mut egui::Ui, th: &Thumb, t: &Tokens, 
 
 /// Whether the photo's original is offline (a cached answer, checked off the UI thread; unknown counts as
 /// online) and, when it is, whether a smart preview stands in for it.
-pub(crate) fn offline_original(app: &LightcraftApp, photo: &Photo) -> Option<bool> {
-    let lightcraft_catalog::Source::File { path } = &photo.source else { return None };
+pub(crate) fn offline_original(app: &SnipeLightApp, photo: &Photo) -> Option<bool> {
+    let snipelight_catalog::Source::File { path } = &photo.source else { return None };
     let avail = &app.session.media.availability;
     if !avail.is_offline(path) {
         return None;
     }
     Some(app.session.media.smart_dir.as_ref().is_some_and(|d| {
-        let shard = lightcraft_engine::smart::sharded_file_path(d, photo);
-        let legacy = d.join(lightcraft_engine::smart::file_name(photo));
+        let shard = snipelight_engine::smart::sharded_file_path(d, photo);
+        let legacy = d.join(snipelight_engine::smart::file_name(photo));
         avail.exists(&shard.to_string_lossy()) == Some(true) || avail.exists(&legacy.to_string_lossy()) == Some(true)
     }))
 }
@@ -619,7 +619,7 @@ fn marks_row(ctx: &egui::Context, p: &Painter, t: &Tokens, m: &Metrics, th: &Thu
 /// `i/n` on the members of an expanded one; a click collapses or expands the stack. It gives up
 /// its icon, then the `i/` of `i/n`, on a narrow photo, and is never painted outside the photo.
 /// Returns the badge's rectangle (as laid out, before clipping) and its response.
-fn stack_badge(app: &mut LightcraftApp, ui: &mut egui::Ui, th: &Thumb, t: &Tokens, sid: StackId, pos: usize) -> Option<(Rect, egui::Response)> {
+fn stack_badge(app: &mut SnipeLightApp, ui: &mut egui::Ui, th: &Thumb, t: &Tokens, sid: StackId, pos: usize) -> Option<(Rect, egui::Response)> {
     let m = th.surface.metrics();
     let st = app.session.catalog.stack(sid)?;
     let (n, collapsed) = (st.photos.len(), st.collapsed);
@@ -1022,7 +1022,7 @@ mod tests {
         let broken = failure_text(false, "bad header");
         assert!(broken.contains("can't be opened") && broken.contains("Reload from Disk") && !broken.contains("Locate"), "{broken}");
         // an online-only original isn't broken: the grid just doesn't download it
-        let cloud = failure_text(false, lightcraft_engine::media::ONLINE_ONLY);
+        let cloud = failure_text(false, snipelight_engine::media::ONLINE_ONLY);
         assert!(cloud.contains("Online only") && !cloud.contains("can't be opened") && !cloud.contains("Reload"), "{cloud}");
     }
 }

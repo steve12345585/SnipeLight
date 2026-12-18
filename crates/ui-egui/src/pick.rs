@@ -1,6 +1,6 @@
 //! Native file dialogs for commands, off the UI thread (#191). A synchronous dialog blocks the
 //! thread that shows it, and on the desktop that was the UI thread: the window stopped answering
-//! the compositor (GNOME marked LightCraft "not responding" and offered to kill it), the menu the
+//! the compositor (GNOME marked SnipeLight "not responding" and offered to kill it), the menu the
 //! command came from stayed drawn, and the control channel went quiet until the dialog closed.
 //!
 //! A host that can run a dialog elsewhere installs a [`Picker`] in `Services`: it starts the
@@ -10,7 +10,7 @@
 //! web, where browser pickers are asynchronous already; tests) answer through the synchronous
 //! services as before.
 
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 use serde_json::{Value, json};
 use std::sync::mpsc::{Receiver, TryRecvError};
 
@@ -74,7 +74,7 @@ pub struct Pending {
     key: &'static str,
     kind: PickKind,
     rx: Receiver<Vec<String>>,
-    /// The library open when the dialog was asked for ([`lightcraft_engine::Session::library_generation`]): photo
+    /// The library open when the dialog was asked for ([`snipelight_engine::Session::library_generation`]): photo
     /// ids in `params` are numbered per library, so in another one they name other photos.
     library: u64,
 }
@@ -94,7 +94,7 @@ pub enum Picked {
 /// in; a dialog already up for the command is not opened twice. Without one, `now` asks the
 /// synchronous service.
 pub fn ask(
-    app: &mut LightcraftApp,
+    app: &mut SnipeLightApp,
     command: &str,
     params: &Value,
     key: &'static str,
@@ -135,7 +135,7 @@ pub fn with_answer(params: &Value, key: &str, kind: PickKind, paths: &[String]) 
 
 /// Each frame: run the commands whose dialogs have closed with something chosen; forget the
 /// cancelled ones and those whose dialog went away without an answer.
-pub fn poll(app: &mut LightcraftApp, ctx: &egui::Context) {
+pub fn poll(app: &mut SnipeLightApp, ctx: &egui::Context) {
     if app.pending_picks.is_empty() {
         return;
     }
@@ -210,7 +210,7 @@ mod tests {
     /// sender that answers it. Frames run through the headless harness, so [`poll`] and the import
     /// scan happen as in the app.
     fn app_with_picker() -> (Headless, Asked) {
-        let mut app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Default::default());
+        let mut app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), Default::default());
         let asked: Asked = Default::default();
         let a = asked.clone();
         app.services.picker = Some(Box::new(move |req| {
@@ -225,10 +225,10 @@ mod tests {
 
     fn photo_in(dir: &std::path::Path) -> String {
         std::fs::create_dir_all(dir).unwrap();
-        let img = lightcraft_raster::Rgba8::from_fn(16, 12, |x, y| [(x * 9) as u8, (y * 11) as u8, 50, 255]);
-        let o = lightcraft_engine::export::ExportOptions { format: lightcraft_engine::export::ExportFormat::Png, ..Default::default() };
+        let img = snipelight_raster::Rgba8::from_fn(16, 12, |x, y| [(x * 9) as u8, (y * 11) as u8, 50, 255]);
+        let o = snipelight_engine::export::ExportOptions { format: snipelight_engine::export::ExportFormat::Png, ..Default::default() };
         let path = dir.join("one.png");
-        std::fs::write(&path, lightcraft_engine::export::encode_image(&img, &o).unwrap()).unwrap();
+        std::fs::write(&path, snipelight_engine::export::encode_image(&img, &o).unwrap()).unwrap();
         path.to_string_lossy().to_string()
     }
 
@@ -255,7 +255,7 @@ mod tests {
             let asked = asked.lock().unwrap();
             assert_eq!(asked.len(), 1);
             assert_eq!(asked[0].0.kind, PickKind::Files);
-            assert_eq!(asked[0].0.filter.as_ref().map(|f| f.1), Some(lightcraft_engine::import::EXTENSIONS));
+            assert_eq!(asked[0].0.filter.as_ref().map(|f| f.1), Some(snipelight_engine::import::EXTENSIONS));
         }
         // asking again while it is up opens no second dialog
         assert_eq!(h.app.run("file.addPhotos", json!({})).unwrap(), Value::Null);
@@ -312,12 +312,12 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         let into = dir.join("into");
         std::fs::create_dir_all(&into).unwrap();
-        let mut session = lightcraft_engine::Session::new().with_fs();
+        let mut session = snipelight_engine::Session::new().with_fs();
         session.open_library(dir.join("lib-a"), false).unwrap();
         let first = photo_in(&dir.join("a"));
         session.execute("library.import", &json!({"paths": [first]})).unwrap();
         let id = session.active().unwrap().0;
-        let mut app = LightcraftApp::new(session, Default::default());
+        let mut app = SnipeLightApp::new(session, Default::default());
         let asked: Asked = Default::default();
         let a = asked.clone();
         app.services.picker = Some(Box::new(move |req| {
@@ -347,7 +347,7 @@ mod tests {
     fn without_a_picker_the_synchronous_dialog_answers_at_once() {
         let dir = std::env::temp_dir().join(format!("lc-pick-sync-{}", std::process::id()));
         let photo = photo_in(&dir);
-        let mut app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Default::default());
+        let mut app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), Default::default());
         let p = photo.clone();
         app.services.pick_files = Some(Box::new(move || vec![p.clone()]));
         let mut h = Headless::new(app, [1200.0, 800.0], 1.0);
@@ -355,7 +355,7 @@ mod tests {
         assert!(h.app.pending_picks.is_empty());
         assert_eq!(import_sources(&mut h), Some(vec![photo]));
         // and a host with neither shows nothing, as before
-        let mut bare = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Default::default());
+        let mut bare = SnipeLightApp::new(snipelight_engine::Session::with_demo(), Default::default());
         assert_eq!(bare.run("file.addPhotos", json!({})).unwrap(), Value::Null);
         assert!(bare.run("file.importPresets", json!({})).is_err(), "no dialog on this platform");
         let _ = std::fs::remove_dir_all(&dir);

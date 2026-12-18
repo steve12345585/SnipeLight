@@ -11,14 +11,14 @@ use craft::ui::display::Divider;
 use craft::ui::menu::{Menu, MenuItem};
 
 use egui::{Align2, Rect, Sense, pos2, vec2};
-use lightcraft_develop::{ControlSpec, Preset, Section, Track};
-use lightcraft_engine::presets::PresetList;
+use snipelight_develop::{ControlSpec, Preset, Section, Track};
+use snipelight_engine::presets::PresetList;
 use serde_json::json;
 
 use crate::icons::Icon;
 use crate::theme::Tokens;
 use crate::widgets::{divider, icon_button, slider};
-use crate::{HoverPreview, LightcraftApp};
+use crate::{HoverPreview, SnipeLightApp};
 
 mod sdk;
 
@@ -34,22 +34,22 @@ const THUMB_EDGE: usize = 128;
 struct AppliedPreset {
     id: String,
     amount: f64,
-    selected: Vec<lightcraft_catalog::PhotoId>,
-    active: Option<lightcraft_catalog::PhotoId>,
+    selected: Vec<snipelight_catalog::PhotoId>,
+    active: Option<snipelight_catalog::PhotoId>,
     commits: u64,
 }
 
 impl AppliedPreset {
-    fn new(session: &lightcraft_engine::Session, id: String, amount: f64) -> Self {
+    fn new(session: &snipelight_engine::Session, id: String, amount: f64) -> Self {
         Self { id, amount, selected: session.selection.ids.clone(), active: session.active(), commits: session.commits() }
     }
 
-    fn is_current(&self, session: &lightcraft_engine::Session) -> bool {
+    fn is_current(&self, session: &snipelight_engine::Session) -> bool {
         self.selected == session.selection.ids && self.active == session.active() && !self.is_stale(session)
     }
 
     /// A later edit, undo or redo (on any photo) owns the undo step: the slider may never replace it.
-    fn is_stale(&self, session: &lightcraft_engine::Session) -> bool {
+    fn is_stale(&self, session: &snipelight_engine::Session) -> bool {
         !(self.commits == session.commits()
             && session.interaction.is_none()
             && session.redo.is_empty()
@@ -64,14 +64,14 @@ impl AppliedPreset {
 /// photo still has exactly those settings, so it is still marked on coming back to the photo
 /// (issue #2392) and drops once the photo is edited further.
 #[derive(Clone, Default)]
-struct AppliedByPhoto(std::collections::HashMap<lightcraft_catalog::PhotoId, (String, Arc<lightcraft_develop::DevelopSettings>)>);
+struct AppliedByPhoto(std::collections::HashMap<snipelight_catalog::PhotoId, (String, Arc<snipelight_develop::DevelopSettings>)>);
 
 impl AppliedByPhoto {
     const ID: &'static str = "preset-applied-by-photo";
 
     /// Remember `preset` on the photos `preset.apply` just changed (the selection, else the active
     /// photo; an active photo outside the selection wasn't changed and isn't marked).
-    fn remember(ctx: &egui::Context, session: &lightcraft_engine::Session, preset: &str) {
+    fn remember(ctx: &egui::Context, session: &snipelight_engine::Session, preset: &str) {
         let id = egui::Id::unique(Self::ID);
         let mut map: Self = ctx.data(|d| d.get_temp(id)).unwrap_or_default();
         for photo in session.selected() {
@@ -83,7 +83,7 @@ impl AppliedByPhoto {
     }
 
     /// The preset to mark for `photo`: the one it was given, while its settings are unchanged since.
-    fn of(ctx: &egui::Context, session: &lightcraft_engine::Session, photo: Option<lightcraft_catalog::PhotoId>) -> Option<String> {
+    fn of(ctx: &egui::Context, session: &snipelight_engine::Session, photo: Option<snipelight_catalog::PhotoId>) -> Option<String> {
         let photo = photo?;
         let map: Self = ctx.data(|d| d.get_temp(egui::Id::unique(Self::ID)))?;
         let (preset, then) = map.0.get(&photo)?;
@@ -94,7 +94,7 @@ impl AppliedByPhoto {
 
 /// The Presets panel: the Favorites section of starred presets on top (issue #1999), then the
 /// groups of built-in and user presets, each row applying its preset on click.
-pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui) {
+pub fn show(app: &mut SnipeLightApp, ui: &mut egui::Ui) {
     let measuring = craft::ui::runtime::measure::active(ui.ctx());
     let t = Tokens::get(ui.ctx());
     egui::Frame::NONE.fill(t.chrome).stroke(egui::Stroke::new(1.0, t.divider)).show(ui, |ui| {
@@ -325,7 +325,7 @@ pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui) {
                     {
                         AppliedByPhoto::remember(ui.ctx(), &app.session, &pid);
                         ui.data_mut(|d| d.insert_temp(amt_id, AppliedPreset::new(&app.session, pid.clone(), 100.0)));
-                        ui.data_mut(|d| d.remove::<(lightcraft_catalog::PhotoId, Preset, String)>(egui::Id::unique("last-preset-hover")));
+                        ui.data_mut(|d| d.remove::<(snipelight_catalog::PhotoId, Preset, String)>(egui::Id::unique("last-preset-hover")));
                         app.toast(ui.ctx(), crate::i18n::tr_format!("Preset: {name}", name = name));
                     }
                     let (builtin, group) = (pr.builtin, pr.group.clone());
@@ -392,14 +392,14 @@ pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui) {
             if app.hover_preview.is_none()
                 && let Some(id) = active
                 && let Some((saved_id, saved_preset, saved_label)) =
-                    ui.data(|d| d.get_temp::<(lightcraft_catalog::PhotoId, Preset, String)>(last_hover_id))
+                    ui.data(|d| d.get_temp::<(snipelight_catalog::PhotoId, Preset, String)>(last_hover_id))
                 && saved_id == id
                 && let Some(s) = app.session.preset_applied(id, &saved_preset, 1.0)
             {
                 app.hover_preview = Some(HoverPreview { label: saved_label, settings: s });
             }
         } else if !measuring {
-            ui.data_mut(|d| d.remove::<(lightcraft_catalog::PhotoId, Preset, String)>(last_hover_id));
+            ui.data_mut(|d| d.remove::<(snipelight_catalog::PhotoId, Preset, String)>(last_hover_id));
         }
     });
 }
@@ -466,17 +466,17 @@ mod tests {
 
     use egui_kittest::{Harness, kittest::Queryable};
 
-    fn panel_harness(height: f32) -> Harness<'static, LightcraftApp> {
-        let mut app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), crate::Services { png: None, ..Default::default() });
+    fn panel_harness(height: f32) -> Harness<'static, SnipeLightApp> {
+        let mut app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), crate::Services { png: None, ..Default::default() });
         app.ui.preset_thumbs = false;
         // The production host installs the app's semibold/font families before its first pass.
-        // Installing the SDK alone is not a replacement for LightCraft's font setup.
+        // Installing the SDK alone is not a replacement for SnipeLight's font setup.
         let ctx = egui::Context::default();
         crate::theme::install_fonts(&ctx);
         crate::theme::apply(&ctx);
         app.install_framework(&ctx);
         let mut h = Harness::builder().with_context(ctx).with_size(vec2(320.0, height)).build_ui_state(
-            |ui, app: &mut LightcraftApp| {
+            |ui, app: &mut SnipeLightApp| {
                 crate::widgets::take_registries(ui.ctx());
                 app.hover_preview = None;
                 let measuring = ui.data(|d| d.get_temp::<bool>(egui::Id::unique("preset-test-measure"))).unwrap_or(false);
@@ -493,7 +493,7 @@ mod tests {
         h
     }
 
-    fn first_row(h: &Harness<'_, LightcraftApp>) -> String {
+    fn first_row(h: &Harness<'_, SnipeLightApp>) -> String {
         h.state()
             .widgets
             .iter()
@@ -502,7 +502,7 @@ mod tests {
             .expect("visible real preset row")
     }
 
-    fn pointer(h: &mut Harness<'_, LightcraftApp>, widget: &str, button: egui::PointerButton) {
+    fn pointer(h: &mut Harness<'_, SnipeLightApp>, widget: &str, button: egui::PointerButton) {
         let rect = h.state().widgets.iter().find(|(id, _)| id == widget).unwrap().1;
         let pos = rect.center();
         h.event(egui::Event::PointerMoved(pos));
@@ -741,7 +741,7 @@ mod tests {
 
     #[test]
     fn amount_slider_does_not_undo_a_later_edit() {
-        let mut session = lightcraft_engine::Session::with_demo();
+        let mut session = snipelight_engine::Session::with_demo();
         let pid = "lc.golden-hour";
         session.execute("preset.apply", &json!({"id": pid})).unwrap();
         let state = AppliedPreset::new(&session, pid.into(), 100.0);
@@ -753,7 +753,7 @@ mod tests {
 
     #[test]
     fn amount_slider_does_not_undo_on_another_photo() {
-        let mut session = lightcraft_engine::Session::with_demo();
+        let mut session = snipelight_engine::Session::with_demo();
         let pid = "lc.golden-hour";
         session.execute("preset.apply", &json!({"id": pid})).unwrap();
         let state = AppliedPreset::new(&session, pid.into(), 100.0);

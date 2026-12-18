@@ -1,6 +1,6 @@
 use super::widgets::{field, heading, hint, row};
-use super::{LightcraftApp, RichText, Tokens, json, register};
-use lightcraft_engine::activity::{Activity, Cancel};
+use super::{SnipeLightApp, RichText, Tokens, json, register};
+use snipelight_engine::activity::{Activity, Cancel};
 
 // ----------------------------------------------------------------------------------------- Map
 
@@ -8,7 +8,7 @@ use lightcraft_engine::activity::{Activity, Cancel};
 const ARCGIS_SIGN_UP: &str = "https://location.arcgis.com";
 
 /// The project's map documentation (sources, the OSM policy, Esri, privacy).
-const MAP_DOCS: &str = "https://github.com/storytold/lightcraft/blob/main/docs/map.md";
+const MAP_DOCS: &str = "https://github.com/steve12345585/snipelight/blob/main/docs/map.md";
 
 /// A measurement of the tile cache (bytes, tiles) running on a worker thread: it lands here.
 type CacheJob = std::sync::Arc<std::sync::Mutex<Option<(u64, u64)>>>;
@@ -47,7 +47,7 @@ fn measure_cache(root: Option<std::path::PathBuf>, activity: &Activity) -> Cache
         root,
         activity,
         std::sync::Arc::new(|root: &std::path::Path| {
-            let info = std::panic::catch_unwind(|| lightcraft_engine::map::cache::info(root)).unwrap_or_default();
+            let info = std::panic::catch_unwind(|| snipelight_engine::map::cache::info(root)).unwrap_or_default();
             (info.bytes, info.tiles)
         }),
     )
@@ -102,11 +102,11 @@ fn measure_cache_with(root: Option<std::path::PathBuf>, activity: &Activity, mea
 /// with Apply or Return, never while typing; a refused one shows why and changes nothing), the tile
 /// cache's size with Delete Cached Tiles, what the tile server sees, then the Esri key. (After PR #921's
 /// map settings, Jason Baldwin.)
-pub(super) fn map_tab(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
+pub(super) fn map_tab(app: &mut SnipeLightApp, ui: &mut egui::Ui, t: &Tokens) {
     let id = egui::Id::unique("settings:mapDraft");
     let mut d: MapDraft = ui.data_mut(|m| m.get_temp::<MapDraft>(id)).unwrap_or_default();
     if !d.seeded {
-        if let lightcraft_engine::map::TileSource::Custom { url_template, attribution, max_zoom, .. } = app.session.map.source() {
+        if let snipelight_engine::map::TileSource::Custom { url_template, attribution, max_zoom, .. } = app.session.map.source() {
             d.template = url_template.clone();
             d.attribution = attribution.clone();
             d.max_zoom = max_zoom.to_string();
@@ -115,7 +115,7 @@ pub(super) fn map_tab(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
     }
     heading(ui, t, crate::i18n::tr("Map tiles"));
     let current = app.session.map.effective_source();
-    let custom_now = matches!(current, lightcraft_engine::map::TileSource::Custom { .. });
+    let custom_now = matches!(current, snipelight_engine::map::TileSource::Custom { .. });
     let mut chosen: Option<String> = None;
     row(ui, t, crate::i18n::tr("Tile source"), |ui| {
         ui.horizontal_wrapped(|ui| {
@@ -175,7 +175,7 @@ pub(super) fn map_tab(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
         ui,
         t,
         crate::i18n::tr(
-            "A tile server sees which tiles you look at (so roughly which places), your IP address and LightCraft's name and version; nothing else leaves the machine. Offline fetches nothing. A custom server's address may carry your own key, on your own responsibility.",
+            "A tile server sees which tiles you look at (so roughly which places), your IP address and SnipeLight's name and version; nothing else leaves the machine. Offline fetches nothing. A custom server's address may carry your own key, on your own responsibility.",
         ),
     );
     // the cache, measured at most every 5 seconds on a worker thread (it walks the cache folder);
@@ -232,7 +232,7 @@ pub(super) fn map_tab(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
 /// The ArcGIS API key the Esri layers need. The key typed here is applied with Apply or Return
 /// (never while typing), then the field empties: the key is never shown again, only whether one is
 /// set. It is kept outside `ui.json` and the library (`map.setEsriKey`).
-fn esri_key(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
+fn esri_key(app: &mut SnipeLightApp, ui: &mut egui::Ui, t: &Tokens) {
     heading(ui, t, crate::i18n::tr("Esri map layers"));
     hint(
         ui,
@@ -292,7 +292,7 @@ fn esri_key(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
         ui,
         t,
         crate::i18n::tr(
-            "Give the key only the static basemap tiles privilege. It is kept in LightCraft's settings folder (map-keys.json), never in your library, and sent only to Esri's tile server. Choose the style in the Map view's Map Style list.",
+            "Give the key only the static basemap tiles privilege. It is kept in SnipeLight's settings folder (map-keys.json), never in your library, and sent only to Esri's tile server. Choose the style in the Map view's Map Style list.",
         ),
     );
 }

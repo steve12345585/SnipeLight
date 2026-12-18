@@ -4,10 +4,10 @@
 use super::*;
 use crate::headless::HeadlessView;
 use egui::{Event, Key, Modifiers, PointerButton, Rect, vec2};
-use lightcraft_catalog::MemStore;
-use lightcraft_engine::Session;
-use lightcraft_engine::library::LibraryStores;
-use lightcraft_engine::slideshow::SLIDE_MIN;
+use snipelight_catalog::MemStore;
+use snipelight_engine::Session;
+use snipelight_engine::library::LibraryStores;
+use snipelight_engine::slideshow::SLIDE_MIN;
 
 const SLIDE: &str = "slider:slideshowSlide";
 const FADE: &str = "slider:slideshowFade";
@@ -23,7 +23,7 @@ impl Drop for Drain {
 }
 
 struct Fixture {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     files: MemStore,
     tick: u32,
@@ -48,7 +48,7 @@ impl Fixture {
             )
             .unwrap();
         session.execute("slideshow.playback", &json!({"slideDuration": 4.0, "fadeDuration": 3.0})).unwrap();
-        let app = LightcraftApp::new(session, crate::Services { local_places: Some(vec![]), png: None, ..Default::default() });
+        let app = SnipeLightApp::new(session, crate::Services { local_places: Some(vec![]), png: None, ..Default::default() });
         let ctx = egui::Context::default();
         crate::theme::install_fonts(&ctx);
         crate::theme::apply(&ctx);

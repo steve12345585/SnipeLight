@@ -1,11 +1,11 @@
 {
   "schema": "craft-nightly-release-policy/v3",
-  "repository": "storytold/lightcraft",
+  "repository": "steve12345585/snipelight",
   "repository_id": 1398185212,
   "producer_workflow_id": 430015151,
   "producer_workflow_path": ".github/workflows/nightly.yml",
   "producer_tooling_revision": "main",
-  "producer_workflow_ref": "storytold/craft-common-actions/.github/workflows/nightly-unsigned.yml@main",
+  "producer_workflow_ref": "steve12345585/snipe-common-actions/.github/workflows/nightly-unsigned.yml@main",
   "signer_workflow_path": ".github/workflows/nightly-sign.yml",
   "signer_tooling_revision": "main",
   "release_branch": "nightly-signer",
@@ -19,8 +19,8 @@
   "max_age_seconds": 86400,
   "candidate_policy": {
     "schema": "craft-nightly-candidate-policy/v3",
-    "epoch": "lightcraft-nightly-20261124",
-    "repository": "storytold/lightcraft",
+    "epoch": "snipelight-nightly-20261124",
+    "repository": "steve12345585/snipelight",
     "branch": "main",
     "required_workflows": [
       {
@@ -42,10 +42,10 @@
     ],
     "sonar": {
       "organization": "storytold",
-      "project": "storytold_lightcraft",
+      "project": "storytold_snipelight",
       "app_id": 12526,
       "check_name": "SonarCloud Code Analysis",
-      "details_url": "https://sonarcloud.io/dashboard?id=storytold_lightcraft&branch=main",
+      "details_url": "https://sonarcloud.io/dashboard?id=storytold_snipelight&branch=main",
       "issue_types": [
         "VULNERABILITY"
       ],

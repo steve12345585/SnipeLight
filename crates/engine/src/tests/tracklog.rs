@@ -2,7 +2,7 @@
 //! offset, clearing, refused files (the loaded log stays), and tagging from it
 //! (`photo.autoTagTracklog {loaded: true}`) in one undo step.
 
-use lightcraft_catalog::{Op, PhotoId};
+use snipelight_catalog::{Op, PhotoId};
 use serde_json::json;
 
 use crate::{EngineError, Session};
@@ -200,7 +200,7 @@ fn auto_tag_from_the_loaded_track_uses_its_active_track_and_offset_in_one_undo_s
     assert_eq!((r["tagged"].as_u64(), r["assumedUtc"].as_u64()), (Some(3), Some(0)), "the track's offset counts: {r}");
     assert_eq!(s.undo.len(), depth + 1, "one undo step");
     let log = s.map.track.as_ref().unwrap().log.clone();
-    let t = |iso: &str| lightcraft_meta::DateTime::parse_iso(iso).unwrap().unix_seconds() as f64;
+    let t = |iso: &str| snipelight_meta::DateTime::parse_iso(iso).unwrap().unix_seconds() as f64;
     for (id, utc) in ids.iter().zip(["2026-05-01T10:00:30Z", "2026-05-01T14:05:00Z", "2026-05-01T12:00:30Z"]) {
         let (want, _) = log.locate(t(utc), 600.0).unwrap();
         let (la, lo) = gps(&s, *id).unwrap();

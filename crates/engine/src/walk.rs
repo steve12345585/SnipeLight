@@ -511,7 +511,7 @@ mod tests {
         };
         if !(junction("Shortcut") && junction("Other")) {
             std::fs::remove_dir_all(root).unwrap();
-            lightcraft_testkit::skip!(System, "the temporary folder's volume does not accept junctions");
+            snipelight_testkit::skip!(System, "the temporary folder's volume does not accept junctions");
             return;
         }
         let ignores_case = root.join("shortcut").exists();

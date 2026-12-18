@@ -3,9 +3,9 @@
 use super::*;
 use crate::headless::HeadlessView;
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect};
-use lightcraft_catalog::{Op, Photo, Source};
-use lightcraft_develop::DevelopSettings;
-use lightcraft_engine::{Selection, Session};
+use snipelight_catalog::{Op, Photo, Source};
+use snipelight_develop::DevelopSettings;
+use snipelight_engine::{Selection, Session};
 use serde_json::Value;
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::Arc;
@@ -30,7 +30,7 @@ fn drain(mut output: egui::FullOutput) {
     output.shapes.clear();
 }
 struct Fixture {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     photos: [PhotoId; 2],
     probe: Probe,
@@ -63,7 +63,7 @@ impl Fixture {
             d.light.exposure = if n == 0 { 0.25 } else { -0.5 };
             s.set_develop(id, d, "Fixture develop").unwrap();
         }
-        let mut app = LightcraftApp::new(s, crate::Services { png: None, local_places: Some(vec![]), ..Default::default() });
+        let mut app = SnipeLightApp::new(s, crate::Services { png: None, local_places: Some(vec![]), ..Default::default() });
         for id in photos {
             app.run("library.select", json!({"ids":[id.0],"active":id.0})).unwrap();
             if eyes {
@@ -400,7 +400,7 @@ fn red_eye_actual_parent_red_and_pet_numeric_drags_target_one_correction_with_on
             assert_eq!(photo.history.len(), history.len() + 1);
             assert_eq!(&photo.history[..history.len()], history.as_slice());
             assert_eq!(photo.history.last().unwrap().settings.as_ref(), &expected);
-            assert_eq!(photo.history.last().unwrap().label, lightcraft_develop::controls::find(&cid).unwrap().label);
+            assert_eq!(photo.history.last().unwrap().label, snipelight_develop::controls::find(&cid).unwrap().label);
             assert_eq!(f.metadata(), metadata, "all photo fields outside develop/history/edit timestamp remain intact");
             assert!(f.app.session.interaction.is_none() && f.app.ui.dragging_control.is_none());
             let commands = &f.app.session.journal[journal..];
@@ -494,7 +494,7 @@ fn red_eye_actual_parent_retained_catchlight_has_natural_owner_exact_pet_index_a
     f.actual_owner(CATCH);
     f.click(CATCH);
     let mut expected = before.clone();
-    expected.red_eye[1].catchlight = Some(lightcraft_geom::Point::new(-0.35, -0.35));
+    expected.red_eye[1].catchlight = Some(snipelight_geom::Point::new(-0.35, -0.35));
     assert_eq!(f.develop(), expected);
     assert_eq!(f.other(), other);
     assert_eq!(f.app.session.undo.len(), undo + 1);
@@ -770,7 +770,7 @@ fn red_eye_actual_parent_post_selection_immediate_enter_belongs_to_observed_catc
     let old_edited = before_photo.edited.clone();
     let old_settings = before_photo.develop.clone();
     let mut expected_settings = (*old_settings).clone();
-    expected_settings.red_eye[1].catchlight = Some(lightcraft_geom::Point::new(-0.35, -0.35));
+    expected_settings.red_eye[1].catchlight = Some(snipelight_geom::Point::new(-0.35, -0.35));
     let expected_inverse = Op::Batch {
         ops: vec![
             Op::SetHistory { id: f.photos[1], history: old_history.clone() },

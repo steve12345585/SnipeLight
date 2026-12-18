@@ -6,10 +6,10 @@
 //! slider, found by the control's name (`widgets::queue_value_nudge`), as one `Set` on its display scale, so every
 //! adapter treats it as the typed value it already handles.
 
-use lightcraft_catalog::PhotoId;
-use lightcraft_develop::controls;
+use snipelight_catalog::PhotoId;
+use snipelight_develop::controls;
 
-use crate::LightcraftApp;
+use crate::SnipeLightApp;
 
 /// The Left/Right presses taken from the input this batch, for the shortcut pass to read back.
 #[derive(Clone, Default)]
@@ -28,7 +28,7 @@ fn photo_key() -> egui::Id {
 }
 
 /// Whether the hover keys may act: the Edit panel is on screen and nothing else owns the keyboard or the pointer.
-fn available(app: &LightcraftApp, ctx: &egui::Context) -> bool {
+fn available(app: &SnipeLightApp, ctx: &egui::Context) -> bool {
     app.ui.right == crate::state::RightPanel::Edit
         && !app.ui.fullscreen
         && app.ui.dialog.is_none()
@@ -52,7 +52,7 @@ fn develop_control(name: &str) -> bool {
 }
 
 /// Runs first among the Edit panel's key hooks (see `edit::prepare_keys`). A nudge belongs to this one host pass.
-pub(crate) fn prepare_keys(app: &LightcraftApp, ctx: &egui::Context, raw: &mut egui::RawInput) {
+pub(crate) fn prepare_keys(app: &SnipeLightApp, ctx: &egui::Context, raw: &mut egui::RawInput) {
     crate::widgets::drop_value_nudge(ctx);
     ctx.data_mut(|data| {
         data.remove::<HeldKeys>(held_key());
@@ -121,7 +121,7 @@ pub(crate) fn prepare_keys(app: &LightcraftApp, ctx: &egui::Context, raw: &mut e
 
 /// Drops a waiting nudge that has nothing to land on: the photo changed, or the hover keys are no longer available.
 /// The row that would apply it drops it too when it is disabled.
-pub(crate) fn guard(app: &LightcraftApp, ctx: &egui::Context) {
+pub(crate) fn guard(app: &SnipeLightApp, ctx: &egui::Context) {
     if !crate::widgets::value_nudge_pending(ctx) {
         return;
     }

@@ -8,14 +8,14 @@ use egui::Pos2;
 use serde_json::{Value, json};
 
 use crate::headless::Headless;
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 /// Paris ×3, London ×2, New York ×1 on the demo library's first six photos.
 const PLACES: [(f64, f64); 6] =
     [(48.8584, 2.2945), (48.8606, 2.3376), (48.8530, 2.3499), (51.5007, -0.1246), (51.5081, -0.0759), (40.7484, -73.9857)];
 
 fn demo(size: [f32; 2]) -> (Headless, Vec<u64>) {
-    let mut h = Headless::new(LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() }), size, 1.0);
+    let mut h = Headless::new(SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services { png: None, ..Default::default() }), size, 1.0);
     let ids: Vec<u64> = h.app.session.visible_cloned().iter().take(6).map(|p| p.0).collect();
     for (id, (lat, lon)) in ids.iter().zip(PLACES) {
         h.app.run("photo.setGps", json!({"ids": [id], "lat": lat, "lon": lon})).unwrap();
@@ -267,7 +267,7 @@ fn opening_another_library_forgets_the_saved_location_state() {
     m.active_location = Some(id);
     m.confirm_delete = Some(id);
     m.renaming = Some((id, "Home".into()));
-    m.active_pin_photo = Some(lightcraft_catalog::PhotoId(1));
+    m.active_pin_photo = Some(snipelight_catalog::PhotoId(1));
     m.private_view_shown.push((id, 1, 2));
     let r = h.app.run("app.openLibrary", json!({"path": dir.join("second").to_string_lossy()}));
     assert!(r.is_ok(), "{r:?}");

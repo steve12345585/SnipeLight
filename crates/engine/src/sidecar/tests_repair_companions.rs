@@ -2,7 +2,7 @@
 use super::*;
 use crate::rename::{MoveFs, RealFs};
 use crate::tests_xmp::{same_path_for_volume, same_path_or_file};
-use lightcraft_catalog::{Op, Photo, Source};
+use snipelight_catalog::{Op, Photo, Source};
 use serde_json::json;
 
 struct Faults(Vec<PathBuf>);
@@ -35,7 +35,7 @@ impl MoveFs for Faults {
 }
 fn packet(marker: &str) -> String {
     format!(
-        r#"<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmlns:fixture="urn:lightcraft:companion-test" xmp:Rating="2" fixture:Marker="{marker}"/></rdf:RDF></x:xmpmeta>"#
+        r#"<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmlns:fixture="urn:snipelight:companion-test" xmp:Rating="2" fixture:Marker="{marker}"/></rdf:RDF></x:xmpmeta>"#
     )
 }
 fn queues(s: &Session) -> Vec<crate::rename::SidecarMove> {
@@ -249,7 +249,7 @@ fn queued_owned_stem_retry_moves_the_packet_after_batch_rollback() {
     std::fs::write(&shared, &bytes).unwrap();
     let mut s = session(&a);
     let mut photo = Photo::new(PhotoId(2), Source::File { path: b.to_string_lossy().into_owned() }, "a.dng", "DNG", 4, 3, "");
-    photo.kind = lightcraft_catalog::MediaKind::Raw;
+    photo.kind = snipelight_catalog::MediaKind::Raw;
     s.catalog.apply(Op::AddPhoto { photo: Box::new(photo) }).unwrap();
     s.xmp.auto_write = false;
 

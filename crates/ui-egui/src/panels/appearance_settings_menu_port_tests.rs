@@ -1,7 +1,7 @@
 //! Actual appearance-button owner, installed SDK, and raw headless pointer/keyboard input.
 //! Dialog values witness successful UI effects, not raw app.run attempts: UI commands bypass the engine journal.
 use super::appearance_button;
-use crate::LightcraftApp;
+use crate::SnipeLightApp;
 use crate::state::{AppearanceMode, Dialog};
 use crate::theme::{ThemeKind, Tokens};
 use crate::widgets::{WidgetHit, take_registries};
@@ -22,7 +22,7 @@ enum Mode {
 
 struct Frames {
     ctx: Context,
-    app: LightcraftApp,
+    app: SnipeLightApp,
     mode: Mode,
     time: f64,
     rects: Vec<(String, Rect)>,
@@ -51,7 +51,7 @@ impl Frames {
             png: None,
             ..Default::default()
         };
-        let mut app = LightcraftApp::new(lightcraft_engine::Session::new(), services);
+        let mut app = SnipeLightApp::new(snipelight_engine::Session::new(), services);
         let favorite = ThemeKind::ALL.iter().find(|kind| !kind.is_dark()).unwrap().id().to_owned();
         app.ui.settings.favorite_themes = vec![favorite.clone()];
         app.ui.settings.appearance_mode = AppearanceMode::Dark;

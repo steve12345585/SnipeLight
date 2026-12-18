@@ -3,10 +3,10 @@
 use super::*;
 use crate::headless::HeadlessView;
 use egui::{Event, Key, Modifiers, PointerButton, Rect};
-use lightcraft_catalog::{Op, Photo, Source};
-use lightcraft_develop::{DevelopSettings, Spot, SpotMode};
-use lightcraft_engine::{Selection, Session, SourceLevel};
-use lightcraft_geom::Point;
+use snipelight_catalog::{Op, Photo, Source};
+use snipelight_develop::{DevelopSettings, Spot, SpotMode};
+use snipelight_engine::{Selection, Session, SourceLevel};
+use snipelight_geom::Point;
 use serde_json::Value;
 use std::sync::Arc;
 
@@ -32,7 +32,7 @@ impl Drop for Drain {
     }
 }
 struct Fixture {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     ids: [PhotoId; 2],
     owner: PhotoId,
@@ -89,12 +89,12 @@ impl Fixture {
             // Source-picking and the dust command use genuine engine code over bounded
             // cached pixels. No synthetic command result or network/filesystem service.
             for level in [SourceLevel::Thumb, SourceLevel::Preview, SourceLevel::Full] {
-                s.media.insert(id, level, Arc::new(lightcraft_raster::Rgb32f::filled(192, 128, [0.4, 0.4, 0.4])));
+                s.media.insert(id, level, Arc::new(snipelight_raster::Rgb32f::filled(192, 128, [0.4, 0.4, 0.4])));
             }
         }
         s.selection = Selection::single(ids[0]);
         s.active_spot = selected;
-        let mut app = LightcraftApp::new(s, crate::Services { local_places: Some(vec![]), png: None, ..Default::default() });
+        let mut app = SnipeLightApp::new(s, crate::Services { local_places: Some(vec![]), png: None, ..Default::default() });
         app.ui.right = crate::state::RightPanel::Remove;
         app.ui.tool = "remove".into();
         app.ui.visualize_spots = false;
@@ -510,7 +510,7 @@ fn remove_find_dust_uses_the_real_command_on_memory_pixels_once_without_false_ed
         .app
         .session
         .render_job(f.ids[0], 1600, 1600, false, false)
-        .map(|job| (job.level, matches!(job.source, lightcraft_engine::media::SourceRef::Loaded(_))));
+        .map(|job| (job.level, matches!(job.source, snipelight_engine::media::SourceRef::Loaded(_))));
     assert_eq!(prepared, Some((SourceLevel::Preview, true)), "Dust must use the fixture's actual cached pixels");
     f.click("button:findDust");
     assert_eq!(

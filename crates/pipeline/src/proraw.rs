@@ -32,7 +32,7 @@
 //! render keeps the chain up to white and lifts the highlights past it as it does a camera curve
 //! (`camera_hdr_lift`), so its midtones match the SDR render.
 
-use lightcraft_develop::{DevelopSettings, Process};
+use snipelight_develop::{DevelopSettings, Process};
 
 use crate::SourceInfo;
 use crate::light_v3::{PRO_Y, prophoto_matrices};
@@ -610,11 +610,11 @@ impl ProRawMap {
         let Some((peak, lift)) = &self.hdr else {
             return d;
         };
-        let up = tone_eval(lift, lightcraft_color::luminance_2020(c));
+        let up = tone_eval(lift, snipelight_color::luminance_2020(c));
         if up <= 0.0 {
             return d;
         }
-        let o = lightcraft_color::luminance_2020(d);
+        let o = snipelight_color::luminance_2020(d);
         let lifted = (o + up).min(*peak);
         let mut d = if o > 1e-9 { d.map(|v| v * lifted / o) } else { [lifted; 3] };
         let mx = d[0].max(d[1]).max(d[2]);
@@ -764,7 +764,7 @@ mod tests {
             let (h0, h1) = (hue(c), hue(out));
             assert!((h0.0 - h1.0).abs() < 1e-3 && h0.1 == h1.1 && h0.2 == h1.2, "{c:?} → {out:?}");
             // an S-curve saturates where the same map on luminance keeps the ratios
-            let y = lightcraft_color::luminance_2020(c);
+            let y = snipelight_color::luminance_2020(c);
             let by_luma = c.map(|v| v * t.apply(y) / y);
             assert!(sat(out) > sat(by_luma) + 0.01, "{c:?}: {} vs {}", sat(out), sat(by_luma));
         }
@@ -923,7 +923,7 @@ mod tests {
         assert!(active(&s, &info).is_some(), "V17 activates ProRAW");
         s.process = Process::V16.version();
         assert!(active(&s, &info).is_none(), "V16 keeps the camera-curve path");
-        s.process = lightcraft_develop::ProcessVersion(9);
+        s.process = snipelight_develop::ProcessVersion(9);
         assert_eq!(s.process.process(), Process::V8);
         assert!(active(&s, &info).is_none(), "numeric 9 keeps the V8 fallback");
         s.process = Process::V17.version();

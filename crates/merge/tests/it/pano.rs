@@ -2,17 +2,17 @@
 //! (longitude/latitude map) and photographed by pinhole cameras with known rotations and focal
 //! length. The stitch must recover the geometry and reproduce the environment without seams.
 
-use lightcraft_merge::frame::Frame;
-use lightcraft_merge::linalg::{self, M3};
-use lightcraft_merge::no_progress;
-use lightcraft_merge::pano::{PanoOptions, Projection, stitch};
-use lightcraft_raster::Rgb32f;
+use snipelight_merge::frame::Frame;
+use snipelight_merge::linalg::{self, M3};
+use snipelight_merge::no_progress;
+use snipelight_merge::pano::{PanoOptions, Projection, stitch};
+use snipelight_raster::Rgb32f;
 
 const THETA: f64 = 200.0; // degrees of longitude covered by the environment map
 const PHI: f64 = 70.0;
 
 fn env() -> Rgb32f {
-    let scene = lightcraft_scenes::demo_library().into_iter().find(|s| s.kind == lightcraft_scenes::Kind::Canyon).unwrap();
+    let scene = snipelight_scenes::demo_library().into_iter().find(|s| s.kind == snipelight_scenes::Kind::Canyon).unwrap();
     let img = scene.render(2400, 840);
     let mut l: Vec<f32> = img.data.iter().map(|p| p[1]).collect();
     l.sort_by(|a, b| a.total_cmp(b));
@@ -61,7 +61,7 @@ struct Shot {
     gain: f32,
 }
 
-fn run(shots: &[Shot], f: f64, opts: &PanoOptions) -> (lightcraft_merge::pano::PanoResult, Vec<M3>, Rgb32f) {
+fn run(shots: &[Shot], f: f64, opts: &PanoOptions) -> (snipelight_merge::pano::PanoResult, Vec<M3>, Rgb32f) {
     let e = env();
     let rs: Vec<M3> = shots.iter().map(|s| rot(s.yaw, s.pitch, s.roll)).collect();
     let frames: Vec<Frame> = shots.iter().zip(&rs).map(|(s, r)| shoot(&e, r, f, 800, 600, s.gain)).collect();
@@ -84,7 +84,7 @@ fn run(shots: &[Shot], f: f64, opts: &PanoOptions) -> (lightcraft_merge::pano::P
 
 /// Check the recovered geometry and compare the panorama with the environment rendered through the
 /// recovered projection; returns (median, p99) of the log error over covered pixels.
-fn check(res: &lightcraft_merge::pano::PanoResult, rs: &[M3], e: &Rgb32f, f: f64) -> (f32, f32, f32) {
+fn check(res: &snipelight_merge::pano::PanoResult, rs: &[M3], e: &Rgb32f, f: f64) -> (f32, f32, f32) {
     let cams: Vec<_> = res.cameras.iter().map(|c| c.expect("all frames used")).collect();
     for c in &cams {
         assert!((c.f - f).abs() / f < 0.01, "focal {} vs {f}", c.f);
@@ -113,7 +113,7 @@ fn check(res: &lightcraft_merge::pano::PanoResult, rs: &[M3], e: &Rgb32f, f: f64
     let (bx, by) = res.origin;
     // the environment rendered through the recovered geometry (alpha 0 where it has no data)
     let mut truth = Rgb32f::new(w, h);
-    let mut talpha = lightcraft_raster::Plane::new(w, h);
+    let mut talpha = snipelight_raster::Plane::new(w, h);
     for y in 0..h {
         for x in 0..w {
             let d = res.projection.inverse(x as f64 + 0.5 + bx, y as f64 + 0.5 + by, scale);
@@ -167,7 +167,7 @@ fn ppm(path: &str, img: &Rgb32f) {
 }
 
 /// Per column: mean change of log luminance to the next column (where both are covered).
-fn column_steps(img: &Rgb32f, alpha: &lightcraft_raster::Plane) -> Vec<Option<f32>> {
+fn column_steps(img: &Rgb32f, alpha: &snipelight_raster::Plane) -> Vec<Option<f32>> {
     let (w, h) = (img.width, img.height);
     (0..w - 1)
         .map(|x| {
@@ -241,7 +241,7 @@ fn auto_projection_and_finishing() {
 
 #[test]
 fn unrelated_photos_do_not_stitch() {
-    let a = lightcraft_scenes::demo_library();
+    let a = snipelight_scenes::demo_library();
     let frames: Vec<Frame> = a.iter().take(2).map(|s| Frame::from_linear_rec2020(s.render(400, 300), None)).collect();
     assert!(stitch(frames, &PanoOptions::default(), &no_progress).is_err());
 }
@@ -251,7 +251,7 @@ fn unrelated_photos_do_not_stitch() {
 /// before any frame is worked on.
 #[test]
 fn a_stitch_of_more_than_the_frame_cap_is_refused_up_front() {
-    let frames: Vec<Frame> = (0..lightcraft_merge::pano::MAX_FRAMES + 1)
+    let frames: Vec<Frame> = (0..snipelight_merge::pano::MAX_FRAMES + 1)
         .map(|i| Frame::from_linear_rec2020(Rgb32f::from_fn(8, 8, |_, _| [(i % 255) as f32 / 255.0, 0.0, 0.0]), None))
         .collect();
     let err = stitch(frames, &PanoOptions::default(), &no_progress).unwrap_err();
@@ -263,14 +263,14 @@ fn moving_texture_registration_remains_conservative() {
     let e = env();
     let rs: Vec<M3> = [-22.0, 0.0, 21.0].into_iter().map(|yaw| rot(yaw, 0.0, 0.0)).collect();
     let clean: Vec<Frame> = rs.iter().map(|r| shoot(&e, r, 800.0, 800, 600, 1.0)).collect();
-    let (cameras, _, rms) = lightcraft_merge::pano::register(&clean, &no_progress).unwrap();
+    let (cameras, _, rms) = snipelight_merge::pano::register(&clean, &no_progress).unwrap();
     assert_eq!(cameras.iter().flatten().count(), 3);
     eprintln!("three clean frames: used=3, rms={rms:.4}");
     let mut moving = clean;
     for (i, frame) in moving.iter_mut().enumerate() {
         // An original textured band changes independently between exposures. Keep the
         // surrounding scene fixed to the known cameras. This is not a waterfall model.
-        let mut rng = lightcraft_merge::ransac::Rng::new(1765 + i as u64);
+        let mut rng = snipelight_merge::ransac::Rng::new(1765 + i as u64);
         let cells: Vec<f32> = (0..80 * 36).map(|_| rng.unit() as f32).collect();
         for y in 120..480 {
             for x in 0..800 {
@@ -279,9 +279,9 @@ fn moving_texture_registration_remains_conservative() {
             }
         }
     }
-    let result = lightcraft_merge::pano::register(&moving, &no_progress);
+    let result = snipelight_merge::pano::register(&moving, &no_progress);
     eprintln!("three moving-texture frames: {result:?}");
-    assert!(matches!(result, Err(lightcraft_merge::MergeError::NoOverlap(_))));
+    assert!(matches!(result, Err(snipelight_merge::MergeError::NoOverlap(_))));
 }
 
 /// Issue #1455: a panorama came out at 40 MP whatever its photos' resolution. It now keeps their
@@ -289,14 +289,14 @@ fn moving_texture_registration_remains_conservative() {
 /// and a NaN one (from an agent) is no size at all, not a 0.1 MP thumbnail.
 #[test]
 fn panoramas_keep_the_photos_resolution_unless_asked() {
-    assert_eq!(PanoOptions::default().max_megapixels, lightcraft_merge::pano::MAX_MEGAPIXELS);
+    assert_eq!(PanoOptions::default().max_megapixels, snipelight_merge::pano::MAX_MEGAPIXELS);
     let shots = [
         Shot { yaw: -22.0, pitch: 0.5, roll: 0.3, gain: 1.0 },
         Shot { yaw: 0.0, pitch: -0.4, roll: 0.0, gain: 1.0 },
         Shot { yaw: 21.0, pitch: 0.8, roll: -0.4, gain: 1.0 },
     ];
     let opts = |max_megapixels: f64| PanoOptions { projection: Projection::Perspective, max_megapixels, ..Default::default() };
-    let mp = |r: &lightcraft_merge::pano::PanoResult| (r.image.width * r.image.height) as f64 / 1e6;
+    let mp = |r: &snipelight_merge::pano::PanoResult| (r.image.width * r.image.height) as f64 / 1e6;
     let full = run(&shots, 800.0, &PanoOptions { projection: Projection::Perspective, ..Default::default() }).0;
     assert!((mp(&full) / full.native_megapixels - 1.0).abs() < 0.02, "{} MP for {} MP", mp(&full), full.native_megapixels);
     let quarter = run(&shots, 800.0, &opts(full.native_megapixels / 4.0)).0;
@@ -336,7 +336,7 @@ fn the_lens_focal_length_sets_the_native_scale() {
 /// still register every frame with the right geometry.
 #[test]
 fn a_ten_frame_grid_registers_from_the_shortlisted_pairs() {
-    use lightcraft_merge::pano::camera::PairStatus;
+    use snipelight_merge::pano::camera::PairStatus;
     let yaws = [-56.0, -28.0, 0.0, 28.0, 56.0];
     let top = yaws.iter().enumerate().map(|(k, &yaw)| Shot { yaw, pitch: 10.0, roll: 0.4 * k as f64 - 0.8, gain: 1.0 });
     let bottom = yaws.iter().enumerate().rev().map(|(k, &yaw)| Shot { yaw, pitch: -10.0, roll: 0.5 - 0.3 * k as f64, gain: 1.0 });

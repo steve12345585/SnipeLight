@@ -2,10 +2,10 @@
 //! headroom) is "photographed" at several exposures with clipping, sensor noise, 14-bit
 //! quantisation and small handheld shifts; the merge must recover the radiance.
 
-use lightcraft_merge::frame::Frame;
-use lightcraft_merge::hdr::{Deghost, HdrOptions, merge_hdr};
-use lightcraft_merge::no_progress;
-use lightcraft_raster::Rgb32f;
+use snipelight_merge::frame::Frame;
+use snipelight_merge::hdr::{Deghost, HdrOptions, merge_hdr};
+use snipelight_merge::no_progress;
+use snipelight_raster::Rgb32f;
 
 const W: usize = 640;
 const H: usize = 420;
@@ -27,7 +27,7 @@ impl Rng {
 
 /// Scene radiance (with margin), scaled so the median is ≈ 0.18 at exposure 1.
 fn truth() -> Rgb32f {
-    let scene = lightcraft_scenes::demo_library().into_iter().find(|s| s.kind == lightcraft_scenes::Kind::OceanSunset).unwrap();
+    let scene = snipelight_scenes::demo_library().into_iter().find(|s| s.kind == snipelight_scenes::Kind::OceanSunset).unwrap();
     let img = scene.render(W + 2 * M, H + 2 * M);
     let mut l: Vec<f32> = img.data.iter().map(|p| p[1]).collect();
     l.sort_by(|a, b| a.total_cmp(b));
@@ -88,7 +88,7 @@ fn bracket_merge_recovers_radiance_and_alignment() {
     for i in [0, 2] {
         let a = &r.alignments[i];
         for (x, y) in [(50.0, 50.0), (W as f64 - 50.0, H as f64 - 50.0), (320.0, 200.0)] {
-            let p = a.h.apply(lightcraft_geom::Point::new(x, y));
+            let p = a.h.apply(snipelight_geom::Point::new(x, y));
             let err = ((p.x - x - shifts[i].0 as f64).powi(2) + (p.y - y - shifts[i].1 as f64).powi(2)).sqrt();
             assert!(err < 0.3, "frame {i} ({}, {} inliers, rms {:.3}): alignment error {err:.3} px", a.model, a.inliers, a.rms);
         }
@@ -278,7 +278,7 @@ fn camera_curve(x: f32) -> f32 {
 /// Photograph `t` at exposure `k` as a camera writing an 8-bit sRGB JPEG would: the tone curve `tone`, then the sRGB
 /// encoding in 256 levels; decoded back as the codecs do (the sRGB curve undone, the tone curve not).
 fn shoot_display(t: &Rgb32f, k: f32, tone: fn(f32) -> f32) -> Frame {
-    use lightcraft_color::transfer::{linear_to_srgb, srgb_to_linear};
+    use snipelight_color::transfer::{linear_to_srgb, srgb_to_linear};
     let img = Rgb32f::from_fn(W, H, |x, y| t.get(x + M, y + M).map(|v| srgb_to_linear((linear_to_srgb(tone(v * k)) * 255.0).round() / 255.0)));
     Frame { display_referred: true, ..Frame::from_linear_rec2020(img, Some((k as f64).log2())) }
 }
@@ -369,7 +369,7 @@ fn a_cancel_while_a_jpeg_bracket_is_linearised_stops_before_the_ratio_pass() {
         !(opened && f >= 0.45)
     };
     let r = merge_hdr(frames, &NO_ALIGN, &progress);
-    assert!(matches!(r, Err(lightcraft_merge::MergeError::Cancelled)), "the merge stops");
+    assert!(matches!(r, Err(snipelight_merge::MergeError::Cancelled)), "the merge stops");
     let last = calls.lock().map(|c| c.last().copied()).ok().flatten();
     assert!(last.is_some_and(|f| f < 0.55), "cancel seen at {last:?}, before the deghost stage (0.55)");
 }
@@ -381,17 +381,17 @@ fn a_cancel_while_a_jpeg_bracket_is_linearised_stops_before_the_ratio_pass() {
 fn an_hdr_avif_is_not_taken_for_a_display_encoding() {
     let (w, h) = (32u32, 32u32);
     let ramp: Vec<f32> = (0..w * h).flat_map(|i| [(i % w) as f32 / 8.0; 3]).collect();
-    for transfer in [lightcraft_codecs::HdrTransfer::Pq, lightcraft_codecs::HdrTransfer::Hlg] {
-        let hdr = lightcraft_codecs::encode_avif_hdr(w, h, &ramp, 95, 10, &Default::default(), transfer).unwrap();
-        let f = lightcraft_merge::load_frame(&hdr, None, false).unwrap();
+    for transfer in [snipelight_codecs::HdrTransfer::Pq, snipelight_codecs::HdrTransfer::Hlg] {
+        let hdr = snipelight_codecs::encode_avif_hdr(w, h, &ramp, 95, 10, &Default::default(), transfer).unwrap();
+        let f = snipelight_merge::load_frame(&hdr, None, false).unwrap();
         assert!(f.image.data.iter().any(|p| p[0] > 1.0), "the {transfer:?} decode keeps its highlights");
         assert!(!f.display_referred, "{transfer:?} is not a display encoding");
     }
     let bytes: Vec<u8> = (0..w * h).flat_map(|i| [(i % w * 8) as u8; 3]).collect();
     let sdr =
-        lightcraft_codecs::encode_png(&lightcraft_codecs::EncodeImage::new(w, h, 3, lightcraft_codecs::Samples::U8(&bytes)), &Default::default())
+        snipelight_codecs::encode_png(&snipelight_codecs::EncodeImage::new(w, h, 3, snipelight_codecs::Samples::U8(&bytes)), &Default::default())
             .unwrap();
-    assert!(lightcraft_merge::load_frame(&sdr, None, false).unwrap().display_referred, "an 8-bit PNG is");
+    assert!(snipelight_merge::load_frame(&sdr, None, false).unwrap().display_referred, "an 8-bit PNG is");
 }
 
 /// Each channel's curve was scaled so that its top level is 1.0, but no sample weighs the top level: it is extrapolated,
@@ -423,7 +423,7 @@ fn a_neutral_grey_stays_neutral_when_one_channel_never_reaches_the_highlights() 
 
 /// [`shoot_display`] with JPEG-like noise: `sigma` levels of Gaussian noise on the 8-bit code values.
 fn shoot_noisy(t: &Rgb32f, k: f32, sigma: f32, seed: u64) -> Frame {
-    use lightcraft_color::transfer::{linear_to_srgb, srgb_to_linear};
+    use snipelight_color::transfer::{linear_to_srgb, srgb_to_linear};
     let mut rng = Rng(seed * 0x9e37_79b9 + 11);
     let mut img = t.clone();
     for p in img.data.iter_mut() {
@@ -439,9 +439,9 @@ fn shoot_noisy(t: &Rgb32f, k: f32, sigma: f32, seed: u64) -> Frame {
 /// other, leaving the written DNG tone-curved while the preview showed it linearised (wanikhawar on #4854).
 #[test]
 fn a_noisy_bracket_gets_the_same_curve_at_preview_size_and_at_full_size() {
-    use lightcraft_merge::response::{FIT_EDGE, recover};
-    use lightcraft_raster::resample::{Filter, fit};
-    let scene = lightcraft_scenes::demo_library().into_iter().find(|s| s.kind == lightcraft_scenes::Kind::OceanSunset).unwrap();
+    use snipelight_merge::response::{FIT_EDGE, recover};
+    use snipelight_raster::resample::{Filter, fit};
+    let scene = snipelight_scenes::demo_library().into_iter().find(|s| s.kind == snipelight_scenes::Kind::OceanSunset).unwrap();
     let img = scene.render(2 * FIT_EDGE, 4 * FIT_EDGE / 3);
     let mut l: Vec<f32> = img.data.iter().map(|p| p[1]).collect();
     l.sort_by(|a, b| a.total_cmp(b));
@@ -474,8 +474,8 @@ fn an_hdr_panoramas_brackets_share_one_curve() {
     let bracket = |scene: &Rgb32f| -> Vec<Frame> { [0.25f32, 1.0, 4.0].iter().map(|k| shoot_display(scene, *k, camera_curve)).collect() };
     let alone = merge_hdr(bracket(&patches), &NO_ALIGN, &no_progress).unwrap();
     assert!(alone.response.is_none(), "on its own, the flat position gets no curve");
-    assert_eq!(alone.linear, Some(lightcraft_merge::response::Linear::TooFewLevels), "and says why");
-    let r = lightcraft_merge::merge_hdr_brackets(vec![bracket(&t), bracket(&patches)], &NO_ALIGN, &no_progress).unwrap();
+    assert_eq!(alone.linear, Some(snipelight_merge::response::Linear::TooFewLevels), "and says why");
+    let r = snipelight_merge::merge_hdr_brackets(vec![bracket(&t), bracket(&patches)], &NO_ALIGN, &no_progress).unwrap();
     let curves: Vec<_> = r.iter().map(|r| r.response.clone()).collect();
     assert!(curves[0].is_some(), "the panorama gets a curve");
     assert_eq!(curves[0], curves[1], "every position the same one");

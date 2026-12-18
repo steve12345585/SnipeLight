@@ -8,14 +8,14 @@ use crate::headless::HeadlessView;
 use crate::state::{Dialog, ViewMode};
 use crate::widgets::{WidgetHit, take_registries};
 use egui::{Event, Key, Modifiers, PointerButton};
-use lightcraft_catalog::{Op, Photo, PhotoId, Source};
+use snipelight_catalog::{Op, Photo, PhotoId, Source};
 
 const CANONICAL: &str = "Jane Doe";
 const REQUESTED: &str = "jane doe";
 
 struct Frames {
     ctx: egui::Context,
-    app: LightcraftApp,
+    app: SnipeLightApp,
     time: f64,
     rects: Vec<(String, Rect)>,
     hits: Vec<(String, WidgetHit)>,
@@ -33,18 +33,18 @@ impl Frames {
         ctx.enable_accesskit();
         craft::ui::install(&ctx, craft::ui::InstallSpec::new(craft::host::target::ShellInfo::default(), Arc::new(craft::window::system::NoWindows)))
             .unwrap();
-        let mut session = lightcraft_engine::Session::new();
+        let mut session = snipelight_engine::Session::new();
         for (n, name) in [(1, CANONICAL), (2, REQUESTED), (3, "John Roe")] {
             let mut photo = Photo::new(PhotoId(n), Source::Demo { scene: 0 }, "synthetic.jpg", "JPEG", 32, 32, "2026-01-01T00:00:00");
-            photo.meta.regions = vec![lightcraft_meta::Region {
-                rect: lightcraft_geom::Rect { x0: 0.1, y0: 0.1, x1: 0.5, y1: 0.5 },
-                kind: lightcraft_meta::RegionKind::Face,
+            photo.meta.regions = vec![snipelight_meta::Region {
+                rect: snipelight_geom::Rect { x0: 0.1, y0: 0.1, x1: 0.5, y1: 0.5 },
+                kind: snipelight_meta::RegionKind::Face,
                 name: Some(name.into()),
                 description: None,
             }];
             session.commit("fixture", Op::AddPhoto { photo: Box::new(photo) }).unwrap();
         }
-        let mut app = LightcraftApp::new(session, crate::Services::default());
+        let mut app = SnipeLightApp::new(session, crate::Services::default());
         app.ui.view = ViewMode::People;
         app.ui.person_page = Some(REQUESTED.into());
         app.caches.person_page = Some((

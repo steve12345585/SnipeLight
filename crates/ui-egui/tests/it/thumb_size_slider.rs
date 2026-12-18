@@ -3,24 +3,24 @@
 use egui::accesskit::{Action, ActionRequest, Role};
 use egui::vec2;
 use egui_kittest::{Harness, kittest::NodeT};
-use lightcraft_ui_egui::{
-    LightcraftApp, Services,
+use snipelight_ui_egui::{
+    SnipeLightApp, Services,
     state::{RightPanel, THUMB_SIZE_MAX, THUMB_SIZE_MIN, THUMB_SIZE_STEP, ViewMode},
 };
 
 const NAME: &str = "Thumbnail size";
 
-fn grid() -> Harness<'static, LightcraftApp> {
-    let mut app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() });
+fn grid() -> Harness<'static, SnipeLightApp> {
+    let mut app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services { png: None, ..Default::default() });
     app.headless_host = true;
     app.ui.view = ViewMode::PhotoGrid;
     app.ui.right = RightPanel::None;
     // the framework runtime routes keys and AccessKit actions; it installs before the first pass, as the app's host does
     let mut h = Harness::builder()
         .with_size(vec2(1500.0, 950.0))
-        .with_context_setup(|ctx| LightcraftApp::new(lightcraft_engine::Session::new(), Services::default()).install_framework(ctx))
+        .with_context_setup(|ctx| SnipeLightApp::new(snipelight_engine::Session::new(), Services::default()).install_framework(ctx))
         .build_ui_state(
-            |ui, app: &mut LightcraftApp| {
+            |ui, app: &mut SnipeLightApp| {
                 app.logic(&ui.ctx().clone());
                 app.ui(ui);
             },
@@ -31,7 +31,7 @@ fn grid() -> Harness<'static, LightcraftApp> {
 }
 
 /// The node named "Thumbnail size": its role, value, range and the actions it takes.
-fn node(h: &Harness<'_, LightcraftApp>) -> Option<(Role, Option<f64>, Option<f64>, Option<f64>, bool, bool)> {
+fn node(h: &Harness<'_, SnipeLightApp>) -> Option<(Role, Option<f64>, Option<f64>, Option<f64>, bool, bool)> {
     h.root().children_recursive().map(|n| n.accesskit_node()).find(|n| n.label().as_deref() == Some(NAME)).map(|n| {
         (
             n.role(),

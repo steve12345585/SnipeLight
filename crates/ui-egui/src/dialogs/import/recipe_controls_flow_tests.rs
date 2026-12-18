@@ -1,9 +1,9 @@
 //! Real Import-parent recipe input, not direct recipe/name setters. No app logic/import worker tick.
-use super::{ImportDialog, LightcraftApp, body};
+use super::{ImportDialog, SnipeLightApp, body};
 use crate::headless::HeadlessView;
 use crate::state::Dialog;
 use egui::{Event, Key, Modifiers, PointerButton, Rect};
-use lightcraft_engine::import::ImportCandidate;
+use snipelight_engine::import::ImportCandidate;
 use serde_json::{Value, json};
 use std::path::PathBuf;
 
@@ -18,7 +18,7 @@ impl Drop for Output {
 }
 
 struct Review {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     dir: PathBuf,
     bytes: Vec<u8>,
@@ -29,10 +29,10 @@ struct Review {
 }
 impl Review {
     fn new() -> Self {
-        let dir = std::env::temp_dir().join(format!("lc-recipe-flow-{}-{}", std::process::id(), lightcraft_preview::next_tick()));
+        let dir = std::env::temp_dir().join(format!("lc-recipe-flow-{}-{}", std::process::id(), snipelight_preview::next_tick()));
         std::fs::create_dir_all(&dir).unwrap();
-        let image = lightcraft_raster::Rgba8 { width: 24, height: 16, data: vec![[53, 81, 19, 255]; 24 * 16] };
-        let bytes = lightcraft_codecs::encode_png(&lightcraft_codecs::EncodeImage::rgba8(&image), &Default::default()).unwrap();
+        let image = snipelight_raster::Rgba8 { width: 24, height: 16, data: vec![[53, 81, 19, 255]; 24 * 16] };
+        let bytes = snipelight_codecs::encode_png(&snipelight_codecs::EncodeImage::rgba8(&image), &Default::default()).unwrap();
         let path = dir.join("private-source.png");
         std::fs::write(&path, &bytes).unwrap();
         let candidate = ImportCandidate {
@@ -44,8 +44,8 @@ impl Review {
             file_size: bytes.len() as u64,
             ..Default::default()
         };
-        let mut app = LightcraftApp::new(
-            lightcraft_engine::Session::new().with_fs(),
+        let mut app = SnipeLightApp::new(
+            snipelight_engine::Session::new().with_fs(),
             crate::Services { local_places: Some(vec![]), png: None, ..Default::default() },
         );
         // A private scanned-input fixture, not a setter standing in for any recipe interaction.
@@ -210,7 +210,7 @@ impl Review {
         let params = task.params.clone();
         let mut parsed = params.clone();
         parsed["paths"] = json!(paths);
-        let request = lightcraft_engine::cmd::library::import_params(&self.app.session, &parsed).expect("actual import parser accepts queued recipe");
+        let request = snipelight_engine::cmd::library::import_params(&self.app.session, &parsed).expect("actual import parser accepts queued recipe");
         let expected: Vec<(String, f64)> = params
             .get("recipe")
             .and_then(Value::as_array)

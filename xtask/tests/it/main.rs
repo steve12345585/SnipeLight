@@ -51,8 +51,8 @@ impl Workspace {
             .current_dir(&self.0)
             .env("CARGO_MANIFEST_DIR", self.0.join("xtask"))
             .env("CARGO", self.0.join("cargo"))
-            .env("LIGHTCRAFT_CI_LOCK", "off")
-            .env_remove("LIGHTCRAFT_NEXTEST");
+            .env("SNIPELIGHT_CI_LOCK", "off")
+            .env_remove("SNIPELIGHT_NEXTEST");
         command
     }
 }
@@ -99,7 +99,7 @@ fn a_map_check_cannot_start_cargo_when_the_ci_lock_is_unavailable() {
     ws.fake_cargo(&[("empty", "exit 0")]);
     let occupied_path = ws.0.join("not-a-directory");
     fs::write(&occupied_path, "").unwrap();
-    let output = ws.xtask(&["shard-map", "--check"]).env("LIGHTCRAFT_CI_LOCK", occupied_path).output().unwrap();
+    let output = ws.xtask(&["shard-map", "--check"]).env("SNIPELIGHT_CI_LOCK", occupied_path).output().unwrap();
     let (_, stderr) = text(&output);
     assert!(!output.status.success() && stderr.contains("ci lock:"), "{output:?}");
     assert!(!stderr.contains("$ cargo test"), "{stderr}");
@@ -124,10 +124,10 @@ fn an_external_filter_match_is_not_necessarily_a_duplicate() {
 fn a_shard_explains_why_it_ignores_nextest_without_looking_for_it() {
     let ws = Workspace::new("nextest", REST_ONLY);
     ws.fake_cargo(&[("empty", "exit 0")]);
-    let output = ws.xtask(&["ci", "--shard", "2/2"]).env("LIGHTCRAFT_NEXTEST", "1").output().unwrap();
+    let output = ws.xtask(&["ci", "--shard", "2/2"]).env("SNIPELIGHT_NEXTEST", "1").output().unwrap();
     let (_, stderr) = text(&output);
     // The stub Cargo has no nextest: the explanation is about shard selection, not the install.
-    assert!(output.status.success() && stderr.contains("LIGHTCRAFT_NEXTEST=1 is ignored"), "{output:?}");
+    assert!(output.status.success() && stderr.contains("SNIPELIGHT_NEXTEST=1 is ignored"), "{output:?}");
     assert!(!stderr.contains("not installed"), "{stderr}");
 }
 

@@ -3,7 +3,7 @@
 use egui::{Rect, pos2, vec2};
 use serde_json::json;
 
-use crate::{LightcraftApp, Services, headless::HeadlessView};
+use crate::{SnipeLightApp, Services, headless::HeadlessView};
 
 const LONG_ID: &str = "lut:kodak-portra-400-plus-one-stop-overexposed";
 const LONG_NAME: &str = "Kodak Portra 400 Plus One Stop Overexposed";
@@ -17,16 +17,16 @@ fn text_shapes(shape: &egui::Shape, out: &mut Vec<egui::epaint::TextShape>) {
 }
 
 fn panel(width: f32) -> (Vec<egui::epaint::TextShape>, Vec<(String, Rect)>) {
-    let mut app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services::default());
-    app.session.lut_profiles.push(lightcraft_engine::cmd::lut_profiles::LutProfile {
+    let mut app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services::default());
+    app.session.lut_profiles.push(snipelight_engine::cmd::lut_profiles::LutProfile {
         id: LONG_ID.into(),
         name: LONG_NAME.into(),
         group: "Film Stocks".into(),
         file: String::new(),
     });
     // its LUT, loaded (`develop.profile` refuses an imported LUT it couldn't load): an identity table
-    let identity = lightcraft_pipeline::lut::Lut3d::parse_cube("LUT_3D_SIZE 2\n0 0 0\n1 0 0\n0 1 0\n1 1 0\n0 0 1\n1 0 1\n0 1 1\n1 1 1\n").unwrap();
-    lightcraft_pipeline::lut::register(LONG_ID, identity);
+    let identity = snipelight_pipeline::lut::Lut3d::parse_cube("LUT_3D_SIZE 2\n0 0 0\n1 0 0\n0 1 0\n1 1 0\n0 0 1\n1 0 1\n0 1 1\n1 1 1\n").unwrap();
+    snipelight_pipeline::lut::register(LONG_ID, identity);
     app.run("develop.profile", json!({"id": LONG_ID})).unwrap();
     let photo = app.session.active().unwrap();
     let ctx = egui::Context::default();
@@ -64,7 +64,7 @@ fn profile_names_stay_inside_their_cells_in_a_narrow_panel() {
     let applied = texts.iter().find(|t| t.galley.job.text == LONG_NAME && t.pos.y < cell.top()).unwrap();
     assert!(applied.visual_bounding_rect().right() <= width, "the applied profile's name leaves the panel");
     // built-in names too: each one stays out of its neighbour's cell
-    for p in lightcraft_engine::presets::PROFILES {
+    for p in snipelight_engine::presets::PROFILES {
         let cell = widgets.iter().find(|(id, _)| id == &format!("profileCell:{}", p.id)).unwrap().1;
         let name = texts.iter().find(|t| t.galley.job.text == p.name && cell.contains(pos2(cell.center().x, t.pos.y))).unwrap();
         let bounds = name.visual_bounding_rect();

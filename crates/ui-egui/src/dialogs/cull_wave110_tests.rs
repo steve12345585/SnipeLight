@@ -5,7 +5,7 @@ use serde_json::json;
 
 use crate::headless::Headless;
 use crate::state::Dialog;
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 const T: Duration = Duration::from_secs(20);
 
@@ -52,7 +52,7 @@ fn framework_context() -> egui::Context {
 
 #[test]
 fn cull_controls_edit_the_real_draft_then_confirm_and_reopen() {
-    let app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services::default());
+    let app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services::default());
     let mut h = Headless::new(app, [1400.0, 1000.0], 1.0);
     h.step();
     h.app.run("dialog.cull", json!({})).unwrap();
@@ -83,7 +83,7 @@ fn cull_controls_edit_the_real_draft_then_confirm_and_reopen() {
 #[test]
 fn production_cull_body_mounts_sdk_controls_without_clamping_typed_values() {
     let ctx = framework_context();
-    let mut app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services::default());
+    let mut app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services::default());
     let mut dialog =
         Dialog::Cull { reject_below: 25.0, pick_best: false, burst_gap: 1800.0, similarity: 1.0, stack_groups: false, reset_bursts: false };
     let mut controls = Vec::new();

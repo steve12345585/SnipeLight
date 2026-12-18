@@ -3,7 +3,7 @@
 use egui::vec2;
 use serde_json::json;
 
-use crate::LightcraftApp;
+use crate::SnipeLightApp;
 use crate::icons::Icon;
 use crate::state::RightPanel;
 use crate::theme::Tokens;
@@ -55,7 +55,7 @@ fn presentation_rect(mut slot: egui::Rect, width: f32, rtl: bool) -> egui::Rect 
 /// extent. Merely narrowing the parent would narrow the content again and move every button.
 /// The outside edge stays fixed in both directions; only the inside clip grows to the same
 /// footprint the old declared-width slot supplied. The viewport still bounds every hit/paint.
-pub(crate) fn show_in_shell(app: &mut LightcraftApp, ui: &mut egui::Ui, rtl: bool) {
+pub(crate) fn show_in_shell(app: &mut SnipeLightApp, ui: &mut egui::Ui, rtl: bool) {
     let width = Tokens::get(ui.ctx()).strip_w;
     let rect = presentation_rect(ui.max_rect(), width, rtl);
     let mut clip = ui.clip_rect();
@@ -70,7 +70,7 @@ pub(crate) fn show_in_shell(app: &mut LightcraftApp, ui: &mut egui::Ui, rtl: boo
     show(app, &mut child);
 }
 
-pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui) {
+pub fn show(app: &mut SnipeLightApp, ui: &mut egui::Ui) {
     let t = Tokens::get(ui.ctx());
     egui::Panel::right("tool_strip").exact_size(t.strip_w).resizable(false).frame(panel_frame(&t)).show(ui, |ui| {
         crate::widgets::announce_region(ui, egui::accesskit::Role::Toolbar, crate::i18n::tr("Tool strip"));
@@ -148,7 +148,7 @@ const SEPARATOR_H: f32 = 1.0;
 const BOTTOM_H: f32 = 2.0 * BUTTON_H + GAP;
 
 /// Presets to More, from the top ([`TOP_H`] high).
-fn top_group(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, has_photo: bool) {
+fn top_group(app: &mut SnipeLightApp, ui: &mut egui::Ui, t: &Tokens, has_photo: bool) {
     ui.vertical_centered(|ui| {
         ui.spacing_mut().item_spacing.y = GAP;
         let sz = vec2(t.strip_w, BUTTON_H);
@@ -184,7 +184,7 @@ fn top_group(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, has_photo: 
 }
 
 /// Keywords and Info.
-fn bottom_group(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, has_photo: bool) {
+fn bottom_group(app: &mut SnipeLightApp, ui: &mut egui::Ui, t: &Tokens, has_photo: bool) {
     ui.vertical_centered(|ui| {
         ui.spacing_mut().item_spacing.y = GAP;
         let sz = vec2(t.strip_w, BUTTON_H);
@@ -210,7 +210,7 @@ mod tests {
 
     #[test]
     fn info_ends_as_far_above_the_bottom_as_presets_starts_below_the_top() {
-        let mut app = LightcraftApp::new(lightcraft_engine::Session::new(), Services::default());
+        let mut app = SnipeLightApp::new(snipelight_engine::Session::new(), Services::default());
         let mut view = HeadlessView::new();
         let mut widgets = vec![];
         for frame in 0..3 {
@@ -330,7 +330,7 @@ mod tests {
     fn in_a_short_strip_no_button_covers_another_and_each_can_be_reached() {
         for (size, zoom) in [([900.0, 560.0], 1.0), ([1280.0, 800.0], 1.5), ([1600.0, 1000.0], 2.0), ([1600.0, 1000.0], 1.0)] {
             let case = format!("{}x{} at zoom {zoom}", size[0], size[1]);
-            let mut app = LightcraftApp::new(lightcraft_engine::Session::new(), Services::default());
+            let mut app = SnipeLightApp::new(snipelight_engine::Session::new(), Services::default());
             app.ui.settings.gpu = false;
             let mut h = crate::headless::Headless::new(app, size, 1.0);
             h.view.ctx.set_zoom_factor(zoom);
@@ -364,7 +364,7 @@ mod tests {
     /// In a strip that scrolls, a press near a button's right edge goes to the button: no scroll bar is drawn over it.
     #[test]
     fn in_a_short_strip_the_right_edge_of_a_button_takes_its_click() {
-        let mut app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() });
+        let mut app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services { png: None, ..Default::default() });
         app.ui.settings.gpu = false;
         let mut h = crate::headless::Headless::new(app, [900.0, 560.0], 1.0);
         settle(&mut h);
@@ -389,7 +389,7 @@ mod tests {
     /// with Presets in view.
     #[test]
     fn a_strip_that_scrolls_again_starts_at_the_top() {
-        let mut app = LightcraftApp::new(lightcraft_engine::Session::new(), Services::default());
+        let mut app = SnipeLightApp::new(snipelight_engine::Session::new(), Services::default());
         app.ui.settings.gpu = false;
         let mut h = crate::headless::Headless::new(app, [900.0, 560.0], 1.0);
         settle(&mut h);
@@ -409,7 +409,7 @@ mod tests {
     #[test]
     fn in_a_short_strip_the_focused_button_is_brought_into_view() {
         // (with a photo open, so every button takes the focus)
-        let mut app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() });
+        let mut app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services { png: None, ..Default::default() });
         assert!(app.session.active().is_some(), "the demo opens a photo");
         app.ui.settings.gpu = false;
         let mut h = crate::headless::Headless::new(app, [900.0, 560.0], 1.0);

@@ -3,7 +3,7 @@
 //! set aside, never a panic), and private locations stripping the location from exports of the
 //! photos inside them, and only those.
 
-use lightcraft_catalog::PhotoId;
+use snipelight_catalog::PhotoId;
 use serde_json::{Value, json};
 
 use crate::export::{ExportOptions, export_photo};
@@ -266,9 +266,9 @@ fn a_locations_file_that_cant_be_read_is_never_overwritten() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-fn exported_gps(s: &mut Session, id: PhotoId, o: &ExportOptions) -> (Option<lightcraft_meta::Gps>, Option<String>) {
+fn exported_gps(s: &mut Session, id: PhotoId, o: &ExportOptions) -> (Option<snipelight_meta::Gps>, Option<String>) {
     let e = export_photo(s, id, o, 1).unwrap();
-    let m = lightcraft_meta::extract(&e.bytes);
+    let m = snipelight_meta::extract(&e.bytes);
     (m.gps, m.city)
 }
 
@@ -396,11 +396,11 @@ fn a_corrupt_locations_json_with_old_prefs_takes_the_old_copy_over() {
 /// before writing back the valid entries can't be made.
 #[derive(Clone, Default)]
 struct ReadsTwice {
-    files: lightcraft_catalog::MemStore,
+    files: snipelight_catalog::MemStore,
     reads: std::sync::Arc<std::sync::atomic::AtomicUsize>,
 }
 
-impl lightcraft_catalog::Store for ReadsTwice {
+impl snipelight_catalog::Store for ReadsTwice {
     fn read(&mut self, name: &str) -> std::io::Result<Option<Vec<u8>>> {
         if name == "locations.json" && self.reads.fetch_add(1, std::sync::atomic::Ordering::SeqCst) >= 2 {
             return Err(std::io::Error::other("locked by another process"));
@@ -433,7 +433,7 @@ fn hostile_entries_are_never_dropped_without_a_copy() {
     let mut s = Session::new();
     let stores = crate::library::LibraryStores {
         dir: "reads-twice".into(),
-        catalog: Box::new(lightcraft_catalog::MemStore::new()),
+        catalog: Box::new(snipelight_catalog::MemStore::new()),
         files: Box::new(files.clone()),
         on_disk: false,
     };
@@ -449,7 +449,7 @@ fn hostile_entries_are_never_dropped_without_a_copy() {
 }
 
 /// prefs.json unreadable at open is never written; a change that needs it (which photos' GPS is
-/// LightCraft's) is reported as unsaved rather than dropped silently, and closing still works
+/// SnipeLight's) is reported as unsaved rather than dropped silently, and closing still works
 /// (retrying can't help, so it doesn't hold the library open).
 #[test]
 fn a_change_for_an_unreadable_prefs_json_is_reported_not_silently_dropped() {

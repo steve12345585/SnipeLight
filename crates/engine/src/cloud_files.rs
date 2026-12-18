@@ -100,7 +100,7 @@ mod tests {
                 let _ = std::fs::remove_dir_all(&self.0);
             }
         }
-        let dir = std::env::temp_dir().join(format!("lightcraft-cloud-files-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipelight-cloud-files-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         // (removed when the test ends, after a failed assertion as well)
         let _removed = Removed(dir.clone());

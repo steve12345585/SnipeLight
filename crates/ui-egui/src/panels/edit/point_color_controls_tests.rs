@@ -3,20 +3,20 @@ use super::*;
 use crate::headless::HeadlessView;
 use crate::widgets::{WidgetHit, take_registries};
 use egui::{Event, Key, Modifiers, PointerButton, Rect};
-use lightcraft_catalog::{Op, Photo, Source};
-use lightcraft_develop::PointColor;
+use snipelight_catalog::{Op, Photo, Source};
+use snipelight_develop::PointColor;
 use std::sync::Arc;
 
 type Registries = (Vec<(String, Rect)>, Vec<(String, WidgetHit)>);
 
-fn fixture(samples: Vec<PointColor>) -> (egui::Context, LightcraftApp) {
-    let mut session = lightcraft_engine::Session::new();
+fn fixture(samples: Vec<PointColor>) -> (egui::Context, SnipeLightApp) {
+    let mut session = snipelight_engine::Session::new();
     let id = session.catalog.alloc_photo_id();
     let mut photo = Photo::new(id, Source::Demo { scene: 0 }, "memory.jpg", "JPEG", 8, 8, "2026-01-01T00:00:00");
     Arc::make_mut(&mut photo.develop).point_colors = samples;
     session.catalog.apply(Op::AddPhoto { photo: Box::new(photo) }).unwrap();
     session.execute("library.select", &json!({"ids": [id.0], "active": id.0})).unwrap();
-    let app = LightcraftApp::new(session, crate::Services::default());
+    let app = SnipeLightApp::new(session, crate::Services::default());
     let ctx = egui::Context::default();
     crate::theme::install_fonts(&ctx);
     app.install_framework(&ctx);
@@ -36,14 +36,14 @@ fn frame(ctx: &egui::Context, events: Vec<Event>, mut body: impl FnMut(&mut egui
     take_registries(ctx)
 }
 
-fn panel(ctx: &egui::Context, app: &mut LightcraftApp, events: Vec<Event>) -> Registries {
+fn panel(ctx: &egui::Context, app: &mut SnipeLightApp, events: Vec<Event>) -> Registries {
     frame(ctx, events, |ui| {
         let d = app.session.develop_of(app.session.active().unwrap()).unwrap();
         point_color(app, ui, &d);
     })
 }
 
-fn settle(ctx: &egui::Context, app: &mut LightcraftApp) -> Registries {
+fn settle(ctx: &egui::Context, app: &mut SnipeLightApp) -> Registries {
     let mut reg = (Vec::new(), Vec::new());
     for _ in 0..4 {
         reg = panel(ctx, app, Vec::new());
@@ -57,7 +57,7 @@ fn hit(reg: &Registries, name: &str) -> WidgetHit {
     reg.1.iter().find(|(n, _)| n == name).unwrap().1
 }
 
-fn click(ctx: &egui::Context, app: &mut LightcraftApp, reg: &Registries, name: &str) {
+fn click(ctx: &egui::Context, app: &mut SnipeLightApp, reg: &Registries, name: &str) {
     let at = hit(reg, name).interact_rect.center();
     panel(ctx, app, vec![Event::PointerMoved(at)]);
     for pressed in [true, false] {
@@ -80,11 +80,11 @@ fn key(pressed: bool, key: Key) -> Event {
     Event::Key { key, physical_key: None, pressed, repeat: false, modifiers: Modifiers::NONE }
 }
 
-fn settings(app: &LightcraftApp) -> Arc<DevelopSettings> {
+fn settings(app: &SnipeLightApp) -> Arc<DevelopSettings> {
     app.session.develop_of(app.session.active().unwrap()).unwrap()
 }
 
-fn model(app: &LightcraftApp) -> (serde_json::Value, usize, usize, u64) {
+fn model(app: &SnipeLightApp) -> (serde_json::Value, usize, usize, u64) {
     (serde_json::to_value(&*settings(app)).unwrap(), app.session.undo.len(), app.session.redo.len(), app.session.commits())
 }
 
@@ -415,7 +415,7 @@ fn point_measured_release(native: bool, visual: bool) {
     let key = if visual { "pointColorVisualize" } else { "pointColor:1" };
     let owner = hit(&reg, key);
     let at = owner.interact_rect.center();
-    let state = |app: &LightcraftApp| {
+    let state = |app: &SnipeLightApp| {
         let id = app.session.active().unwrap();
         json!({"model":model(app),"photo":&app.session.catalog.photo(id).unwrap(),"revision":app.session.catalog.revision,"journal":app.session.journal,"selection":app.session.selection,"index":app.ui.point_color,"visual":app.ui.point_color_visualize,"tool":app.ui.tool})
     };

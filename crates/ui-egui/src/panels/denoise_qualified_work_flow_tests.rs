@@ -1,8 +1,8 @@
 //! Native Denoise work/cache workflow on the actual Settings parent, plus supported panel-only speculative input.
 //! No downloads, injected device, inference, user settings or focus requests. Full owns runtime.
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect};
-use lightcraft_engine::Session;
+use snipelight_engine::Session;
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
@@ -45,9 +45,9 @@ impl Owned {
             std::fs::create_dir_all(owned.root.join(name)).unwrap();
         }
         for (index, name) in ["originals/a.png", "originals/b.png"].into_iter().enumerate() {
-            let image = lightcraft_raster::Rgba8::from_fn(24, 16, |x, y| [(x * 9) as u8, (y * 12) as u8, 57 + index as u8 * 83, 255]);
-            let options = lightcraft_engine::export::ExportOptions { format: lightcraft_engine::export::ExportFormat::Png, ..Default::default() };
-            let bytes = lightcraft_engine::export::encode_image(&image, &options).unwrap();
+            let image = snipelight_raster::Rgba8::from_fn(24, 16, |x, y| [(x * 9) as u8, (y * 12) as u8, 57 + index as u8 * 83, 255]);
+            let options = snipelight_engine::export::ExportOptions { format: snipelight_engine::export::ExportFormat::Png, ..Default::default() };
+            let bytes = snipelight_engine::export::encode_image(&image, &options).unwrap();
             owned.keep(name, bytes);
         }
         owned.keep("models/keep-model/model.onnx", b"inert model preservation sentinel; never installed or loaded".to_vec());
@@ -133,7 +133,7 @@ impl Drop for Output {
     }
 }
 struct Review {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     owned: Owned,
     tick: u64,
@@ -171,7 +171,7 @@ impl Review {
         let ids = s.catalog.photos().map(|p| p.id.0).collect::<Vec<_>>();
         assert_eq!(ids.len(), 2);
         s.execute("library.select", &json!({"ids":[ids[0]],"active":ids[0]})).unwrap();
-        let mut app = LightcraftApp::new(s, Services { png: None, local_places: Some(vec![]), ..Default::default() });
+        let mut app = SnipeLightApp::new(s, Services { png: None, local_places: Some(vec![]), ..Default::default() });
         app.headless_host = true;
         app.run("develop.merge", json!({"settings":{"light":{"exposure":0.4}},"label":"Owned fixture first step"})).unwrap();
         app.run("develop.merge", json!({"settings":{"light":{"exposure":0.8}},"label":"Owned fixture redo branch"})).unwrap();
@@ -202,7 +202,7 @@ impl Review {
     }
     fn docs(&self) -> Value {
         let s = &self.app.session;
-        let history = |entries: &[lightcraft_engine::UndoEntry]| {
+        let history = |entries: &[snipelight_engine::UndoEntry]| {
             json!(entries.iter().map(|e| json!({"label":e.label,"op":e.op,"folder":format!("{:?}",e.folder)})).collect::<Vec<_>>())
         };
         json!({"catalog":s.catalog,"revision":s.catalog.revision,"undo":history(&s.undo),"redo":history(&s.redo),"commits":s.commits(),"journal":s.journal,"selection":s.selection,"source":s.source,"browse":s.browse,"filter":s.filter,"interaction":s.interaction.is_some()})

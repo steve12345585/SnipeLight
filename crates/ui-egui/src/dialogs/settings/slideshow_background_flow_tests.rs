@@ -3,8 +3,8 @@
 use super::*;
 use crate::headless::HeadlessView;
 use egui::{Event, Key, Modifiers, PointerButton};
-use lightcraft_catalog::{MemStore, Op, Photo, PhotoId, Source};
-use lightcraft_engine::{Selection, Session, library::LibraryStores};
+use snipelight_catalog::{MemStore, Op, Photo, PhotoId, Source};
+use snipelight_engine::{Selection, Session, library::LibraryStores};
 
 const BACKGROUND: &str = "check:settings.slideshowBackgroundImage";
 const USE_SELECTED: &str = "button:slideshowUseSelected";
@@ -29,7 +29,7 @@ enum Pass {
 }
 
 struct Fixture {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     files: MemStore,
     ids: [PhotoId; 2],
@@ -76,7 +76,7 @@ impl Fixture {
                 "backdropColor": "#203040", "backgroundOpacity": 0.37, "washAngle": 61.0,
             }))
             .unwrap();
-        let app = LightcraftApp::new(session, crate::Services { local_places: Some(vec![]), png: None, ..Default::default() });
+        let app = SnipeLightApp::new(session, crate::Services { local_places: Some(vec![]), png: None, ..Default::default() });
         let ctx = egui::Context::default();
         crate::theme::install_fonts(&ctx);
         crate::theme::apply(&ctx);

@@ -3,8 +3,8 @@
 use super::*;
 use crate::headless::HeadlessView;
 use egui::{Event, Key, Modifiers, PointerButton, Rect};
-use lightcraft_catalog::{Op, Photo, Source};
-use lightcraft_engine::{Selection, Session};
+use snipelight_catalog::{Op, Photo, Source};
+use snipelight_engine::{Selection, Session};
 use serde_json::Value;
 
 const OPEN: &str = "dropdown:cropAspect";
@@ -33,7 +33,7 @@ impl Drop for Drain {
     }
 }
 struct Fixture {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     ids: [PhotoId; 2],
     owner: PhotoId,
@@ -60,7 +60,7 @@ impl Fixture {
         }
         s.selection = Selection::single(ids[0]);
         assert_eq!(s.undo.len(), 2);
-        let mut app = LightcraftApp::new(s, crate::Services { local_places: Some(vec![]), png: None, ..Default::default() });
+        let mut app = SnipeLightApp::new(s, crate::Services { local_places: Some(vec![]), png: None, ..Default::default() });
         app.ui.tool = "crop".into(); // Actual crop-tool presentation, no canvas action.
         let ctx = egui::Context::default();
         crate::theme::install_fonts(&ctx);
@@ -310,7 +310,7 @@ impl Fixture {
     fn assert_command(&self, from: usize, payload: Value) {
         assert_eq!(self.app.session.journal.get(from..).unwrap(), &[("crop.aspect".into(), payload)]);
     }
-    fn only_crop_changed(&self, before: &lightcraft_develop::DevelopSettings) {
+    fn only_crop_changed(&self, before: &snipelight_develop::DevelopSettings) {
         let after = self.app.session.develop_of(self.ids[0]).unwrap();
         let mut expected = before.clone();
         expected.crop = after.crop;

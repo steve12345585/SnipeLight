@@ -1,8 +1,8 @@
-//! Behavioral tests for the actual SDK rows inside LightCraft's retained context popups.
+//! Behavioral tests for the actual SDK rows inside SnipeLight's retained context popups.
 use crate::headless::{Headless, HeadlessView};
 use crate::state::{ViewMode, Zoom};
-use crate::{LightcraftApp, Services};
-use lightcraft_catalog::PhotoId;
+use crate::{SnipeLightApp, Services};
+use snipelight_catalog::PhotoId;
 use serde_json::{Value, json};
 use std::time::Duration;
 
@@ -15,7 +15,7 @@ fn ask(h: &mut Headless, method: &str, params: Value) {
 }
 
 fn setup() -> (Headless, Vec<u64>) {
-    let app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() });
+    let app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services { png: None, ..Default::default() });
     let mut h = Headless::new(app, [1400.0, 1000.0], 1.0);
     let ids: Vec<_> = h.app.session.visible_cloned().into_iter().take(4).map(|p| p.0).collect();
     assert_eq!(ids.len(), 4);
@@ -168,7 +168,7 @@ fn compare_external155_escape_cancels_both_menus_without_retargeting_photos() {
 #[test]
 fn compare_external155_disabled_real_row_does_not_activate() {
     let mut view = HeadlessView::new();
-    let app = LightcraftApp::new(lightcraft_engine::Session::new(), Services::default());
+    let app = SnipeLightApp::new(snipelight_engine::Session::new(), Services::default());
     app.install_framework(&view.ctx);
     let mut at = egui::Pos2::ZERO;
     for frame in 0..5 {
@@ -196,7 +196,7 @@ fn compare_external155_disabled_real_row_does_not_activate() {
 #[test]
 fn compare_external155_measurement_does_not_publish_action_targets() {
     let ctx = egui::Context::default();
-    let app = LightcraftApp::new(lightcraft_engine::Session::new(), Services::default());
+    let app = SnipeLightApp::new(snipelight_engine::Session::new(), Services::default());
     app.install_framework(&ctx);
     let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
         crate::widgets::take_registries(&ctx);

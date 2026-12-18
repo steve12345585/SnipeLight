@@ -21,7 +21,7 @@ fn tile_source_get_and_set() {
     assert_eq!(r["urlTemplate"], "https://tile.openstreetmap.org/{z}/{x}/{y}.png");
     assert_eq!(r["attribution"], "© OpenStreetMap contributors");
     assert_eq!(r["maxZoom"], 19);
-    assert!(r["userAgent"].as_str().unwrap().starts_with("LightCraft/"));
+    assert!(r["userAgent"].as_str().unwrap().starts_with("SnipeLight/"));
     assert_eq!((r["offline"].as_bool(), r["esriKeySet"].as_bool()), (Some(false), Some(false)));
 
     let r = s.execute("map.tileSource", &json!({"offline": true})).unwrap();
@@ -123,7 +123,7 @@ fn cache_info_and_clear() {
     let r = s.execute("map.cacheInfo", &json!({})).unwrap();
     assert_eq!((r["bytes"].as_u64(), r["tiles"].as_u64(), r["dir"].is_null()), (Some(0), Some(0), true));
     assert_eq!(s.execute("map.clearCache", &json!({})).unwrap()["tiles"], 0);
-    let root = std::env::temp_dir().join(format!("lightcraft-engine-map-cache-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("snipelight-engine-map-cache-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     s.map.cache_root = Some(root.clone());
     let c = crate::map::TileCache::new(&root, "osm", 1 << 30).unwrap();
@@ -248,7 +248,7 @@ fn map_filter_photos_reads_a_view_across_the_antimeridian() {
 }
 
 fn temp_lib(tag: &str) -> std::path::PathBuf {
-    let d = std::env::temp_dir().join(format!("lightcraft-map-prefs-{tag}-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("snipelight-map-prefs-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d
@@ -334,7 +334,7 @@ fn set_gps_moves_every_named_photo_in_one_undo_step() {
     assert_eq!(r["updated"], 3, "{r}");
     assert_eq!(s.undo.len(), steps + 1, "one undo step");
     assert_eq!(s.undo.last().map(|u| u.label.as_str()), Some("Set GPS Coordinates"));
-    let gps = |s: &Session, id: u64| s.catalog.photo(lightcraft_catalog::PhotoId(id)).and_then(|p| p.meta.gps);
+    let gps = |s: &Session, id: u64| s.catalog.photo(snipelight_catalog::PhotoId(id)).and_then(|p| p.meta.gps);
     assert!(ids.iter().all(|i| gps(&s, *i) == Some((48.85, 2.29))));
     s.execute("edit.undo", &json!({})).unwrap();
     assert_eq!(gps(&s, ids[0]), Some((10.0, 20.0)), "the old position comes back");
@@ -355,7 +355,7 @@ fn set_gps_wraps_longitude_and_refuses_hostile_values() {
     let id = s.visible()[0].0;
     let r = s.execute("photo.setGps", &json!({"ids": [id], "lat": -33.9, "lon": 190.0})).unwrap();
     assert_eq!(r["lon"].as_f64(), Some(-170.0), "{r}");
-    assert_eq!(s.catalog.photo(lightcraft_catalog::PhotoId(id)).and_then(|p| p.meta.gps), Some((-33.9, -170.0)));
+    assert_eq!(s.catalog.photo(snipelight_catalog::PhotoId(id)).and_then(|p| p.meta.gps), Some((-33.9, -170.0)));
     let steps = s.undo.len();
     for bad in [
         json!({"ids": [id], "lat": 91.0, "lon": 0.0}),
@@ -371,7 +371,7 @@ fn set_gps_wraps_longitude_and_refuses_hostile_values() {
         assert!(s.execute("photo.setGps", &bad).is_err(), "{bad}");
     }
     assert_eq!(s.undo.len(), steps, "nothing changed");
-    assert_eq!(s.catalog.photo(lightcraft_catalog::PhotoId(id)).and_then(|p| p.meta.gps), Some((-33.9, -170.0)));
+    assert_eq!(s.catalog.photo(snipelight_catalog::PhotoId(id)).and_then(|p| p.meta.gps), Some((-33.9, -170.0)));
 }
 
 /// `photo.removeGps` (Photo ▸ Remove GPS Coordinates, a pin's menu) clears the selection's position
@@ -381,7 +381,7 @@ fn remove_gps_clears_in_one_undo_step_and_refuses_unknown_ids() {
     let mut s = Session::with_demo();
     let ids: Vec<u64> = s.catalog.photos().take(3).map(|p| p.id.0).collect();
     s.execute("photo.setGps", &json!({"ids": ids, "lat": 51.5, "lon": -0.12})).unwrap();
-    let gps = |s: &Session, id: u64| s.catalog.photo(lightcraft_catalog::PhotoId(id)).and_then(|p| p.meta.gps);
+    let gps = |s: &Session, id: u64| s.catalog.photo(snipelight_catalog::PhotoId(id)).and_then(|p| p.meta.gps);
     s.execute("library.select", &json!({"ids": [ids[0], ids[1]]})).unwrap();
     let steps = s.undo.len();
     let r = s.execute("photo.removeGps", &json!({})).unwrap();
@@ -400,5 +400,5 @@ fn remove_gps_clears_in_one_undo_step_and_refuses_unknown_ids() {
     assert_eq!(gps(&s, ids[0]), Some((51.5, -0.12)), "a refusal changes nothing");
     let r = s.execute("photo.clearGps", &json!({"ids": [ids[2]]})).unwrap();
     assert_eq!((r["changed"].as_u64(), gps(&s, ids[2])), (Some(1), None));
-    assert!(s.gps_edited.contains(&lightcraft_catalog::PhotoId(ids[2])), "its sidecar GPS is LightCraft's now");
+    assert!(s.gps_edited.contains(&snipelight_catalog::PhotoId(ids[2])), "its sidecar GPS is SnipeLight's now");
 }

@@ -9,14 +9,14 @@ use serde_json::json;
 use crate::headless::Headless;
 use crate::render::Slot;
 use crate::state::Scope;
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 const T: Duration = Duration::from_secs(20);
 const SETTLE: Duration = Duration::from_secs(120);
 
 /// The demo library in Detail with the Edit panel on a selected photo.
 fn edit_panel() -> Headless {
-    let app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() });
+    let app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services { png: None, ..Default::default() });
     let mut h = Headless::new(app, [1400.0, 1000.0], 1.0);
     let id = h.app.session.visible_cloned()[0].0;
     let r = h.request("engine.execute", json!({"command": "library.select", "params": {"ids": [id]}}), T);
@@ -95,7 +95,7 @@ fn the_scope_measures_srgb_on_a_display_profile() {
     h.settle(SETTLE);
     let srgb = h.app.renderer.scope_frame.as_ref().map(|f| f.image.clone()).expect("measured");
     let p3 =
-        lightcraft_engine::display::Display::from_bytes("p3.icc", &lightcraft_codecs::icc::write_named(lightcraft_codecs::NamedSpace::DisplayP3))
+        snipelight_engine::display::Display::from_bytes("p3.icc", &snipelight_codecs::icc::write_named(snipelight_codecs::NamedSpace::DisplayP3))
             .unwrap_or_else(|e| panic!("a P3 profile: {e}"));
     h.app.renderer.set_display(Some(std::sync::Arc::new(p3)));
     // measured again for the new display (its render is asked for again)

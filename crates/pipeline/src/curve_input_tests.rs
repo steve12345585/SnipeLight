@@ -1,6 +1,6 @@
 use super::*;
 use crate::{OutputDepth, OutputSpace, PixelWindow, Proof};
-use lightcraft_geom::Point;
+use snipelight_geom::Point;
 
 fn source() -> Arc<Rgb32f> {
     Arc::new(Rgb32f::from_fn(128, 32, |x, y| {
@@ -115,7 +115,7 @@ fn crop_changes_the_sample_but_zoom_windows_do_not_and_sizes_are_bounded() {
     let whole = render(&source(), &SourceInfo::default(), &s, &req, None, CurveInput::Master).unwrap();
     let window = RenderRequest { window: Some(PixelWindow { x: 32, y: 0, w: 32, h: 32 }), ..req };
     assert_eq!(whole.histogram, render(&source(), &SourceInfo::default(), &s, &window, None, CurveInput::Master).unwrap().histogram);
-    s.crop.geometry.rect = lightcraft_geom::Rect::new(0.5, 0.0, 1.0, 1.0);
+    s.crop.geometry.rect = snipelight_geom::Rect::new(0.5, 0.0, 1.0, 1.0);
     let cropped = render(&source(), &SourceInfo::default(), &s, &req, None, CurveInput::Master).unwrap();
     assert_ne!(whole.histogram, cropped.histogram);
     let uncropped = RenderRequest { apply_crop: false, ..req };
@@ -197,8 +197,8 @@ fn input_uses_the_display_primaries_and_effective_edit() {
 }
 
 /// A visible brush mask of `strokes`.
-fn brush(strokes: Vec<lightcraft_develop::BrushStroke>) -> lightcraft_develop::Mask {
-    use lightcraft_develop::{Mask, MaskComponent, MaskShape};
+fn brush(strokes: Vec<snipelight_develop::BrushStroke>) -> snipelight_develop::Mask {
+    use snipelight_develop::{Mask, MaskComponent, MaskShape};
     let component = MaskComponent { name: None, op: Default::default(), invert: false, shape: MaskShape::Brush { strokes } };
     Mask { visible: true, components: vec![component], ..Default::default() }
 }
@@ -207,7 +207,7 @@ fn brush(strokes: Vec<lightcraft_develop::BrushStroke>) -> lightcraft_develop::M
 // brush is not this edit's input. It fails, like the normal preview, at the diagnostic's own size.
 #[test]
 fn an_over_budget_brush_mask_fails_the_sample_instead_of_dropping_strokes() {
-    use lightcraft_develop::BrushStroke;
+    use snipelight_develop::BrushStroke;
     let stroke = |x0: f64, x1: f64| BrushStroke { points: vec![Point::new(x0, 0.5), Point::new(x1, 0.5)], size: 0.05, ..Default::default() };
     let full_size = RenderRequest::fit(4096, 4096);
     // ten far-flung strokes, 640,000 dabs each at the sample's 256 px: past the mask's budget of two million

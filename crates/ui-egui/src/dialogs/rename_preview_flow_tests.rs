@@ -1,10 +1,10 @@
 //! Real Rename parent preview/Cancel, with catalog-only Demo sources and no rename confirmation.
-use crate::LightcraftApp;
+use crate::SnipeLightApp;
 use crate::headless::HeadlessView;
 use crate::state::Dialog;
 use egui::{Event, Key, Modifiers, PointerButton, Rect};
-use lightcraft_catalog::{Op, Photo, PhotoId, Source};
-use lightcraft_engine::rename::RenamePlan;
+use snipelight_catalog::{Op, Photo, PhotoId, Source};
+use snipelight_engine::rename::RenamePlan;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
@@ -24,7 +24,7 @@ impl Drop for Output {
 }
 
 struct Review {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     tick: u32,
     size: egui::Vec2,
@@ -41,7 +41,7 @@ impl Review {
     fn new() -> Self {
         let old_language = crate::i18n::language();
         crate::i18n::set_language(crate::i18n::Locale::En);
-        let mut session = lightcraft_engine::Session::new();
+        let mut session = snipelight_engine::Session::new();
         let ids = [session.catalog.alloc_photo_id(), session.catalog.alloc_photo_id()];
         for (id, name, format) in [(ids[0], "IMG_0042.CR2", "CR2"), (ids[1], "IMG_0099.JPG", "JPEG")] {
             let photo = Photo::new(id, Source::Demo { scene: 0 }, name, format, 6000, 4000, "2026-01-14T05:58:48");
@@ -49,7 +49,7 @@ impl Review {
         }
         session.execute("library.select", &json!({"ids":ids})).unwrap();
         assert_eq!(session.selected().len(), 2);
-        let app = LightcraftApp::new(session, crate::Services { local_places: Some(vec![]), png: None, ..Default::default() });
+        let app = SnipeLightApp::new(session, crate::Services { local_places: Some(vec![]), png: None, ..Default::default() });
         let ctx = egui::Context::default();
         crate::theme::install_fonts(&ctx);
         crate::theme::apply(&ctx);

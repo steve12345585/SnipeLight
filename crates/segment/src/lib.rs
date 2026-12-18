@@ -10,22 +10,22 @@
 //!
 //! On macOS the model runs on the GPU through Metal ([`Sam3::load`]). Elsewhere candle runs on
 //! the CPU, and the backbone, most of the work, can run outside candle on an accelerator, with
-//! the two necks after it ([`BackboneAccel`]: `lightcraft-gpu`'s wgpu kernels on Vulkan / DX12, loaded with
+//! the two necks after it ([`BackboneAccel`]: `snipelight-gpu`'s wgpu kernels on Vulkan / DX12, loaded with
 //! [`Sam3::load_accelerated`]); when that can't be built or fails on a photo, the candle backbone
 //! takes over ([`Sam3::backbone_fallback`] says why; not while the app is closing: [`BackboneAccel::closing`]).
 //! The accelerator can also run the text detector's DETR encoder (else, or once it fails, candle does:
-//! [`Sam3::detr_fallback`]). The weights are not part of LightCraft: they are the `facebook/sam3` checkpoint
+//! [`Sam3::detr_fallback`]). The weights are not part of SnipeLight: they are the `facebook/sam3` checkpoint
 //! (SAM License), read from a directory the user downloads them to.
 //!
 //! Ported from the Hugging Face `transformers` implementation (Apache-2.0); see `NOTICE`.
 //! This crate is therefore licensed under the Apache License 2.0 only (not the MIT option of
-//! the rest of LightCraft). No UI dependencies (L3).
+//! the rest of SnipeLight). No UI dependencies (L3).
 //!
 //! [`fetch`] downloads the model, only when the user asks for it (from configurable mirrors,
-//! verified before use). Nothing in LightCraft requires the model: without it, AI masks report
+//! verified before use). Nothing in SnipeLight requires the model: without it, AI masks report
 //! that it isn't installed and everything else works.
 //!
-//! Modified work (Apache License 2.0, §4(b)): ported by the LightCraft contributors in 2026 from
+//! Modified work (Apache License 2.0, §4(b)): ported by the SnipeLight contributors in 2026 from
 //! the Python/PyTorch SAM 3 code of Hugging Face Transformers (`src/transformers/models/sam3` and `sam3_tracker`), Copyright The HuggingFace
 //! Team and Meta Platforms, Inc.; translated to Rust on candle and restructured. See NOTICE.
 #![forbid(unsafe_code)]
@@ -122,7 +122,7 @@ pub fn best_device() -> Device {
 pub const BACKBONE_PREFIX: &str = "detector_model.vision_encoder.backbone";
 
 #[cfg(not(target_arch = "wasm32"))]
-/// The vision backbone run outside candle (the wgpu compute kernels of `lightcraft-gpu` on
+/// The vision backbone run outside candle (the wgpu compute kernels of `snipelight-gpu` on
 /// Vulkan / DX12 / Metal). It computes what the candle ViT computes, so everything after the
 /// backbone (necks, heads) stays as it is.
 pub trait BackboneAccel: Send + Sync {
@@ -654,7 +654,7 @@ fn hugging_face_format(weights: &weights::Weights) -> Result<()> {
     if !weights.contains(first) && (weights.has_prefix("detector.backbone.") || weights.has_prefix("tracker.")) {
         return Err(Error::Model(format!(
             "{WEIGHTS_FILE} is Meta's original checkpoint (sam3.pt, or a sam3.safetensors conversion of it as on community mirrors); \
-             LightCraft needs the Hugging Face format: {WEIGHTS_FILE} from facebook/sam3"
+             SnipeLight needs the Hugging Face format: {WEIGHTS_FILE} from facebook/sam3"
         )));
     }
     Ok(())
@@ -804,7 +804,7 @@ mod tests {
 
     impl BackboneAccel for Closing {
         fn forward(&self, _: &[f32]) -> std::result::Result<Vec<f32>, String> {
-            if self.backbone { Err("LightCraft is closing".into()) } else { Ok(vec![0.0; FULL]) }
+            if self.backbone { Err("SnipeLight is closing".into()) } else { Ok(vec![0.0; FULL]) }
         }
         fn device(&self) -> String {
             "Fake GPU (Vulkan)".into()
@@ -816,7 +816,7 @@ mod tests {
             true
         }
         fn neck(&self, _: NeckKind, _: &[f32], _: usize) -> std::result::Result<Vec<Vec<f32>>, String> {
-            Err("LightCraft is closing".into())
+            Err("SnipeLight is closing".into())
         }
     }
 
@@ -825,7 +825,7 @@ mod tests {
         let dir = empty_model("closing");
         let m = Sam3::load_accelerated(&dir, Device::Cpu, with_closing(true)).unwrap();
         let e = m.encode(&[128; 4 * 3 * 3], 4, 3).err().unwrap();
-        assert!(e.to_string().contains("LightCraft is closing"), "{e}");
+        assert!(e.to_string().contains("SnipeLight is closing"), "{e}");
         assert!(m.backbone.get().is_none(), "the candle backbone was never loaded");
         assert!(m.accelerated());
         assert_eq!((m.backbone_device().as_str(), m.backbone_fallback()), ("Fake GPU (Vulkan)", None));

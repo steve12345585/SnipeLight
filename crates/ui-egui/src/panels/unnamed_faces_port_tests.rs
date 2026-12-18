@@ -11,7 +11,7 @@ enum Pass {
 }
 
 struct Panel {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     view: HeadlessView,
     list: Unnamed,
     now: f64,
@@ -22,18 +22,18 @@ struct Panel {
 
 impl Panel {
     fn new() -> Self {
-        let mut app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), crate::Services::default());
+        let mut app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), crate::Services::default());
         let photo = app.session.catalog.photos().next().unwrap().id;
         let mut meta = app.session.catalog.photo(photo).unwrap().meta.clone();
         meta.regions = (0..3)
-            .map(|i| lightcraft_meta::Region {
-                rect: lightcraft_geom::Rect { x0: 0.1 + f64::from(i) * 0.2, y0: 0.2, x1: 0.25 + f64::from(i) * 0.2, y1: 0.5 },
-                kind: lightcraft_meta::RegionKind::Face,
+            .map(|i| snipelight_meta::Region {
+                rect: snipelight_geom::Rect { x0: 0.1 + f64::from(i) * 0.2, y0: 0.2, x1: 0.25 + f64::from(i) * 0.2, y1: 0.5 },
+                kind: snipelight_meta::RegionKind::Face,
                 name: None,
                 description: None,
             })
             .collect();
-        app.session.commit("unnamed port fixture", lightcraft_catalog::Op::SetMeta { id: photo, meta: Box::new(meta) }).unwrap();
+        app.session.commit("unnamed port fixture", snipelight_catalog::Op::SetMeta { id: photo, meta: Box::new(meta) }).unwrap();
         let list = Unnamed {
             total: 3,
             ready: true,
@@ -42,7 +42,7 @@ impl Panel {
                 .map(|index| UnnamedFace {
                     photo: photo.0,
                     index,
-                    view: lightcraft_geom::Rect { x0: 0.1, y0: 0.2, x1: 0.25, y1: 0.5 },
+                    view: snipelight_geom::Rect { x0: 0.1, y0: 0.2, x1: 0.25, y1: 0.5 },
                     suggestion: None,
                 })
                 .collect(),
@@ -137,7 +137,7 @@ fn unnamed_port_select_all_none_and_clear_keep_exact_face_keys_and_never_name() 
     assert!(p.app.ui.unnamed_name.is_empty());
     assert_eq!(p.app.ui.unnamed_anchor, None);
     assert_eq!(p.app.session.undo.len(), undo);
-    let photo = lightcraft_catalog::PhotoId(p.list.faces[0].photo);
+    let photo = snipelight_catalog::PhotoId(p.list.faces[0].photo);
     assert!(p.app.session.catalog.photo(photo).unwrap().meta.regions.iter().all(|region| region.name.is_none()));
 }
 
@@ -156,7 +156,7 @@ fn unnamed_port_select_all_then_type_and_return_names_exact_keys_in_one_undo() {
             Pass::Real,
         );
     }
-    let photo = lightcraft_catalog::PhotoId(p.list.faces[0].photo);
+    let photo = snipelight_catalog::PhotoId(p.list.faces[0].photo);
     assert!(p.app.session.catalog.photo(photo).unwrap().meta.regions.iter().all(|region| region.name.as_deref() == Some("Port Example")));
     assert_eq!(p.app.session.undo.len(), undo + 1);
     assert!(p.app.ui.unnamed_selected.is_empty() && p.app.ui.unnamed_name.is_empty());
@@ -172,7 +172,7 @@ fn unnamed_port_open_settings_only_when_detection_is_off_and_list_is_empty() {
     p.click("unnamed:openSettings");
     assert_eq!(p.app.ui.dialog, Some(crate::state::Dialog::Settings { tab: "faces".into() }));
     p.app.ui.dialog = None;
-    let face = UnnamedFace { photo: 17, index: 3, view: lightcraft_geom::Rect { x0: 0.1, y0: 0.2, x1: 0.3, y1: 0.4 }, suggestion: None };
+    let face = UnnamedFace { photo: 17, index: 3, view: snipelight_geom::Rect { x0: 0.1, y0: 0.2, x1: 0.3, y1: 0.4 }, suggestion: None };
     p.list.faces.push(face);
     p.list.ordered = false;
     p.frame(vec![], Pass::Real);

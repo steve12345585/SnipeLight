@@ -4,9 +4,9 @@ use super::*;
 use crate::headless::HeadlessView;
 use crate::state::RightPanel;
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect};
-use lightcraft_catalog::{Op, Photo, Source};
-use lightcraft_develop::VignetteStyle as V;
-use lightcraft_engine::{Selection, Session};
+use snipelight_catalog::{Op, Photo, Source};
+use snipelight_develop::VignetteStyle as V;
+use snipelight_engine::{Selection, Session};
 use serde_json::Value;
 use std::collections::VecDeque;
 use std::sync::Arc;
@@ -42,7 +42,7 @@ fn drain(mut output: egui::FullOutput) {
     output.shapes.clear();
 }
 struct Fixture {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     photos: [PhotoId; 3],
     width: f32,
@@ -85,7 +85,7 @@ impl Fixture {
             develop.vignette.midpoint = [35.0, 60.0, 75.0][index];
             session.set_develop(photo, develop, "Fixture develop").unwrap();
         }
-        let mut app = LightcraftApp::new(session, crate::Services { png: None, local_places: Some(vec![]), ..Default::default() });
+        let mut app = SnipeLightApp::new(session, crate::Services { png: None, local_places: Some(vec![]), ..Default::default() });
         app.run("library.select", json!({"ids":[photos[0].0,photos[1].0],"active":photos[0].0})).unwrap();
         // Initial UI fixture configuration only; every tested style/section/selection action uses real input/commands.
         app.ui.right = RightPanel::Edit;

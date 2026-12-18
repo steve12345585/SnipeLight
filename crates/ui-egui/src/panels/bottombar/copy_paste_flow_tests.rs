@@ -1,12 +1,12 @@
 //! Native bottom-bar Copy/Paste + gear baseline. No image frame, writer, renderer or external services.
 use crate::{
-    LightcraftApp, Services,
+    SnipeLightApp, Services,
     headless::HeadlessView,
     state::{Dialog, ViewMode},
 };
 use egui::{Event, Id, Key, Modifiers, PointerButton, Pos2, Rect, Response};
-use lightcraft_catalog::{Flag, HistoryStep, Op, Photo, PhotoId, Source, Version};
-use lightcraft_develop::{DevelopSettings, SettingsGroup};
+use snipelight_catalog::{Flag, HistoryStep, Op, Photo, PhotoId, Source, Version};
+use snipelight_develop::{DevelopSettings, SettingsGroup};
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, sync::Arc};
 
@@ -33,7 +33,7 @@ impl Drop for Output {
     }
 }
 struct Review {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     tick: u32,
     pass: Pass,
@@ -78,7 +78,7 @@ impl Review {
     fn new() -> Self {
         let old_language = crate::i18n::language();
         crate::i18n::set_language(crate::i18n::Locale::En);
-        let mut session = lightcraft_engine::Session::new();
+        let mut session = snipelight_engine::Session::new();
         session.clock = Box::new(|| CLOCK.into());
         let mut initial = BTreeMap::new();
         for id in 101..=105 {
@@ -106,7 +106,7 @@ impl Review {
         assert_eq!(session.copy_groups, default_groups());
         session.execute("library.select", &json!({"ids":[101,102],"active":101})).unwrap();
         session.recent_keywords = vec!["untouched recent".into()];
-        let mut app = LightcraftApp::new(session, Services { local_places: Some(vec![]), png: None, ..Default::default() });
+        let mut app = SnipeLightApp::new(session, Services { local_places: Some(vec![]), png: None, ..Default::default() });
         app.set_simulated_clock(Some(0.0));
         app.ui.auto_advance = false;
         app.run("view.photoGrid", json!({})).unwrap();
@@ -141,7 +141,7 @@ impl Review {
         r.observe("opened-native-transfer-parent");
         r
     }
-    fn history(entries: &[lightcraft_engine::UndoEntry]) -> Value {
+    fn history(entries: &[snipelight_engine::UndoEntry]) -> Value {
         json!(entries.iter().map(|e| json!({"label":e.label,"op":e.op,"folder":format!("{:?}",e.folder)})).collect::<Vec<_>>())
     }
     fn snapshot(&self) -> Value {
@@ -399,7 +399,7 @@ impl Review {
         assert_eq!(self.app.session.active(), Some(PhotoId(source)));
         let mut next = self.stable.clone();
         let settings = &self.initial[&source].develop;
-        next["clipboard"] = lightcraft_develop::extract_groups(settings, groups);
+        next["clipboard"] = snipelight_develop::extract_groups(settings, groups);
         let payload = if dialog { json!({"groups":names(groups)}) } else { json!({}) };
         next["journal"].as_array_mut().unwrap().push(json!(["develop.copy", payload]));
         if dialog {
@@ -456,7 +456,7 @@ impl Review {
             .copied()
             .map(|id| {
                 let before = &catalog.photo(PhotoId(id)).unwrap().develop;
-                let settings = Arc::new(lightcraft_develop::apply_partial(before, clip, 1.0));
+                let settings = Arc::new(snipelight_develop::apply_partial(before, clip, 1.0));
                 assert!(settings.masks.is_empty(), "fixture does not need image-space mask attachment");
                 Op::Batch {
                     ops: vec![

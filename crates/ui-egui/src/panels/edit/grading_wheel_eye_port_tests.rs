@@ -7,7 +7,7 @@ use std::collections::HashMap;
 
 struct Frames {
     ctx: egui::Context,
-    app: LightcraftApp,
+    app: SnipeLightApp,
     photos: [PhotoId; 2],
     photo: PhotoId,
     time: f64,
@@ -22,8 +22,8 @@ struct Frames {
 
 impl Frames {
     fn new(mode: &str) -> Self {
-        use lightcraft_catalog::{Op, Photo, Source};
-        let mut session = lightcraft_engine::Session::new();
+        use snipelight_catalog::{Op, Photo, Source};
+        let mut session = snipelight_engine::Session::new();
         let mut ids = Vec::new();
         for scene in 0..2 {
             let id = session.catalog.alloc_photo_id();
@@ -38,7 +38,7 @@ impl Frames {
             ids.push(id);
         }
         session.execute("library.select", &json!({"ids": [ids[0].0], "active": ids[0].0})).unwrap();
-        let mut app = LightcraftApp::new(session, crate::Services { png: None, ..Default::default() });
+        let mut app = SnipeLightApp::new(session, crate::Services { png: None, ..Default::default() });
         app.ui.grading_mode = mode.into();
         let ctx = egui::Context::default();
         crate::theme::install_fonts(&ctx);
@@ -160,7 +160,7 @@ impl Frames {
             "revision": self.app.session.catalog.revision, "undo": self.app.session.undo.len(), "interaction": self.app.session.interaction.is_some()})
     }
 
-    fn preview(&mut self) -> lightcraft_engine::RenderJob {
+    fn preview(&mut self) -> snipelight_engine::RenderJob {
         let hidden = self.app.ui.grading_hidden_for(self.photo);
         self.app.session.loupe_job(self.photo, 8, 8, true).unwrap().with_hidden_grading(hidden)
     }

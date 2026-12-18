@@ -1,17 +1,17 @@
 //! Matched pure in-memory UI observations. No app logic tick, renderer or lens service is run.
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect};
-use lightcraft_catalog::{Op, Photo, PhotoId, Source};
-use lightcraft_develop::{DevelopSettings, EmbeddedLens, LensSource};
+use snipelight_catalog::{Op, Photo, PhotoId, Source};
+use snipelight_develop::{DevelopSettings, EmbeddedLens, LensSource};
 use serde_json::{Value, json};
 
 use crate::headless::HeadlessView;
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 const CA: &str = "check:optics.removeCA";
 const LENS: &str = "check:optics.lensProfile";
 
 /// Test-only oracle: the exact pre-port controls and separate command paths, with hit probes.
-fn native(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId, d: &DevelopSettings) {
+fn native(app: &mut SnipeLightApp, ui: &mut egui::Ui, id: PhotoId, d: &DevelopSettings) {
     let mut ca = d.optics.remove_ca;
     let r = ui.checkbox(&mut ca, crate::i18n::tr("Remove Chromatic Aberration"));
     crate::widgets::register_response(CA, r.rect, &r);
@@ -30,7 +30,7 @@ fn native(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId, d: &DevelopSe
 }
 
 struct Fixture {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     view: HeadlessView,
     ids: Vec<PhotoId>,
     sdk: bool,
@@ -42,7 +42,7 @@ struct Fixture {
 }
 impl Fixture {
     fn new(sdk: bool, sync: bool) -> Self {
-        let mut session = lightcraft_engine::Session::new();
+        let mut session = snipelight_engine::Session::new();
         let mut ids = Vec::new();
         for i in 0..3 {
             let id = session.catalog.alloc_photo_id();
@@ -56,7 +56,7 @@ impl Fixture {
         session.selection.ids = ids.clone();
         session.selection.active = Some(ids[0]);
         session.auto_sync = sync;
-        let app = LightcraftApp::new(session, Services { png: None, ..Default::default() });
+        let app = SnipeLightApp::new(session, Services { png: None, ..Default::default() });
         let view = HeadlessView::new();
         app.install_framework(&view.ctx);
         let mut f = Self { app, view, ids, sdk, tick: 0, hits: Vec::new(), rects: Vec::new(), labels: Vec::new(), down: Vec::new() };

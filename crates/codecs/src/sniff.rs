@@ -4,7 +4,7 @@
 use crate::exif::Tiff;
 use serde::{Deserialize, Serialize};
 
-/// Image container formats LightCraft recognises.
+/// Image container formats SnipeLight recognises.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Format {
     Jpeg,
@@ -22,9 +22,9 @@ pub enum Format {
     /// Photoshop PSD / PSB (merged composite).
     Psd,
     /// TIFF-structured camera raw (DNG, CR2, NEF, ARW, PEF, ORF, RW2, SRW, 3FR, IIQ, ERF, …):
-    /// route to `lightcraft-raw`.
+    /// route to `snipelight-raw`.
     RawTiffLike,
-    /// Non-TIFF camera raw containers (CR3, RAF, CRW, MRW, X3F): route to `lightcraft-raw`.
+    /// Non-TIFF camera raw containers (CR3, RAF, CRW, MRW, X3F): route to `snipelight-raw`.
     RawOther,
 }
 
@@ -78,12 +78,12 @@ impl Format {
             Format::Heif => Some(crate::heif::NOT_IN_BUILD),
             #[cfg(not(all(feature = "avif", not(target_arch = "wasm32"))))]
             Format::Avif => Some("AVIF decoding is not included in this build"),
-            Format::RawTiffLike | Format::RawOther => Some("camera raw: decode with lightcraft-raw"),
+            Format::RawTiffLike | Format::RawOther => Some("camera raw: decode with snipelight-raw"),
             _ => None,
         }
     }
 
-    /// Camera raw formats (decode with `lightcraft-raw`).
+    /// Camera raw formats (decode with `snipelight-raw`).
     pub fn is_raw(self) -> bool {
         matches!(self, Format::RawTiffLike | Format::RawOther)
     }
@@ -367,7 +367,7 @@ mod tests {
         let bytes = ftyp_box(None, b"heic", &compatible);
 
         // AVIF starts at 4092, well beyond the shared image detector's 64-byte scan.
-        // CR3 starts at 4096, just past LightCraft's scan, so it cannot take precedence.
+        // CR3 starts at 4096, just past SnipeLight's scan, so it cannot take precedence.
         assert_eq!(sniff(&bytes), Some(Format::Avif));
         assert_eq!(sniff(&bytes[..4095]), Some(Format::Heif));
     }

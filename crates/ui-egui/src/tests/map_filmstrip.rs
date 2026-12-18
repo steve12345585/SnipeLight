@@ -5,11 +5,11 @@
 //! the strip). The map is never online in tests: no tiles are fetched.
 
 use egui::{Pos2, Rect};
-use lightcraft_catalog::PhotoId;
+use snipelight_catalog::PhotoId;
 use serde_json::{Value, json};
 
 use crate::headless::Headless;
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 /// The demo library in the Map view at 1300 × 1000, the map centred on `lat, lon` at `zoom`.
 fn map_at(lat: f64, lon: f64, zoom: f64) -> Headless {
@@ -17,8 +17,8 @@ fn map_at(lat: f64, lon: f64, zoom: f64) -> Headless {
 }
 
 fn map_sized(lat: f64, lon: f64, zoom: f64, size: [f32; 2]) -> Headless {
-    let session = lightcraft_engine::Session::with_demo();
-    let mut h = Headless::new(LightcraftApp::new(session, Services { png: None, ..Default::default() }), size, 1.0);
+    let session = snipelight_engine::Session::with_demo();
+    let mut h = Headless::new(SnipeLightApp::new(session, Services { png: None, ..Default::default() }), size, 1.0);
     h.app.run("view.map", json!({})).unwrap();
     h.app.ui.map.center_lat = lat;
     h.app.ui.map.center_lon = lon;

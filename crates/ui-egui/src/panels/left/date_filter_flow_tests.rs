@@ -3,9 +3,9 @@
 use super::*;
 use crate::{Services, headless::HeadlessView, sidebar::SidebarSection};
 use egui::{Event, Key, Modifiers, PointerButton, Pos2};
-use lightcraft_catalog::{HistoryStep, Op, Photo, PhotoId, Source, Version};
-use lightcraft_develop::DevelopSettings;
-use lightcraft_engine::{Selection, Session};
+use snipelight_catalog::{HistoryStep, Op, Photo, PhotoId, Source, Version};
+use snipelight_develop::DevelopSettings;
+use snipelight_engine::{Selection, Session};
 use serde_json::Value;
 use std::{collections::VecDeque, sync::Arc};
 const GROUPS: [&str; 5] = ["2026", "2026-04", "2026-03", "2025", "2025-03"];
@@ -19,7 +19,7 @@ impl Drop for Drain {
         self.0.shapes.clear();
     }
 }
-fn model(empty: bool) -> LightcraftApp {
+fn model(empty: bool) -> SnipeLightApp {
     let mut session = Session::new();
     session.clock = Box::new(|| CLOCK.into());
     session.xmp.auto_write = false;
@@ -51,7 +51,7 @@ fn model(empty: bool) -> LightcraftApp {
         session.commit("Fixture", Op::AddPhoto { photo: Box::new(p) }).unwrap();
     }
     session.selection = Selection::single(PhotoId(101));
-    let mut app = LightcraftApp::new(session, Services { png: None, ..Default::default() });
+    let mut app = SnipeLightApp::new(session, Services { png: None, ..Default::default() });
     app.set_simulated_clock(Some(0.0));
     assert_eq!(app.run("album.create", json!({"name":"Parent folder","folder":true})).unwrap()["id"], 1);
     assert_eq!(app.run("album.create", json!({"name":"Unrelated album","addSelected":true})).unwrap()["id"], 2);
@@ -84,10 +84,10 @@ fn model(empty: bool) -> LightcraftApp {
     app.ui.show_counts = true;
     app
 }
-fn history(entries: &[lightcraft_engine::UndoEntry]) -> Value {
+fn history(entries: &[snipelight_engine::UndoEntry]) -> Value {
     json!(entries.iter().map(|entry| json!({"label":entry.label,"op":entry.op,"folder":format!("{:?}",entry.folder)})).collect::<Vec<_>>())
 }
-fn document_core(app: &LightcraftApp) -> Value {
+fn document_core(app: &SnipeLightApp) -> Value {
     let s = &app.session;
     json!({"catalog":s.catalog,"revision":s.catalog.revision,"selection":s.selection,"previousActive":s.previous_active,
         "undo":history(&s.undo),"redo":history(&s.redo),"journal":s.journal,"commits":s.commits(),
@@ -96,24 +96,24 @@ fn document_core(app: &LightcraftApp) -> Value {
         "toolEffects":s.mask_tool_effects,"lastMerge":s.last_merge,"imports":s.import_defaults,"xmp":s.xmp,
         "lastExport":s.last_export,"presets":s.presets.iter().cloned().collect::<Vec<_>>(),"print":s.print,
         "templates":s.print_templates,"effects":s.mask_effects,"keywordSets":s.keyword_sets,"keywordSet":s.keyword_set,
-        "userLabelSets":s.label_sets,"labelSetReader":lightcraft_engine::cmd::manage::label_sets_json(s),
+        "userLabelSets":s.label_sets,"labelSetReader":snipelight_engine::cmd::manage::label_sets_json(s),
         "exportPresets":s.export_presets,"metadataPresets":s.metadata_presets,"filterPresets":s.filter_presets,"curvePresets":s.curve_presets,
         "recentKeywords":s.recent_keywords,"cacheMb":s.cache_mb,"slideshow":s.slideshow,"slideLayout":s.slide_layout,
         "slideOverlays":s.slide_overlays,"slideTitles":s.slide_titles,"holdView":s.hold_view})
 }
-fn document(app: &LightcraftApp) -> Value {
+fn document(app: &SnipeLightApp) -> Value {
     json!({"core":document_core(app),"ui":app.ui})
 }
 fn action(key: &str) -> String {
     format!("source:date:{key}")
 }
-fn draw_section(app: &mut LightcraftApp, ui: &mut egui::Ui) {
+fn draw_section(app: &mut SnipeLightApp, ui: &mut egui::Ui) {
     let rows = app.caches.date_groups(&app.session.catalog).len();
     super::super::sections::section(app, ui, SidebarSection::ByDate, rows, date_rows);
 }
 struct Fixture {
-    app: LightcraftApp,
-    oracle: LightcraftApp,
+    app: SnipeLightApp,
+    oracle: SnipeLightApp,
     ctx: egui::Context,
     tick: u32,
     widgets: Vec<(String, egui::Rect)>,
@@ -728,7 +728,7 @@ fn an_expanded_by_date_tree_keeps_showing_past_the_size_guard() {
             }
         }
     }
-    let mut app = LightcraftApp::new(session, Services { png: None, ..Default::default() });
+    let mut app = SnipeLightApp::new(session, Services { png: None, ..Default::default() });
     app.set_simulated_clock(Some(0.0));
     let ctx = egui::Context::default();
     crate::theme::install_fonts(&ctx);

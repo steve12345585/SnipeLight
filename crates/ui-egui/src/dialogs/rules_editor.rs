@@ -1,11 +1,11 @@
 //! The smart-album rule editor: match all / any / none of a list of rules (field, operator,
-//! value), with nested groups. Field and operator lists come from `lightcraft_catalog::rules`.
+//! value), with nested groups. Field and operator lists come from `snipelight_catalog::rules`.
 
 use craft::ui::contract::{Props as _, ShowContainer as _, Trigger};
 use craft::ui::menu::Menu;
 use egui::RichText;
-use lightcraft_catalog::rules::{FIELD_GROUPS, Kind, Problem, TOP_LEVEL_FIELDS, bool_value, field_kind, field_label, ops_for};
-use lightcraft_catalog::{Match, Rule, RuleSet};
+use snipelight_catalog::rules::{FIELD_GROUPS, Kind, Problem, TOP_LEVEL_FIELDS, bool_value, field_kind, field_label, ops_for};
+use snipelight_catalog::{Match, Rule, RuleSet};
 use serde_json::{Value, json};
 
 use self::rules_move::MAX_GROUP_DEPTH;
@@ -45,7 +45,7 @@ pub fn default_value(field: &str, op: &str) -> Value {
         (Some(Kind::Choice(c)), _) => json!(c.first().map_or("", |c| c.0)),
         (Some(Kind::Bool), _) => json!(true),
         // the whole world: a rule that means something, to narrow from
-        (Some(Kind::Area), _) => lightcraft_catalog::rules::GpsArea::WORLD.to_value(),
+        (Some(Kind::Area), _) => snipelight_catalog::rules::GpsArea::WORLD.to_value(),
         // a kilometre around 0, 0: a valid circle to move from
         (Some(Kind::Circle), _) => json!({"lat": 0.0, "lon": 0.0, "radius": 1000.0}),
         // picked from the list
@@ -56,7 +56,7 @@ pub fn default_value(field: &str, op: &str) -> Value {
 
 /// The current year, `2026`.
 fn this_year() -> String {
-    lightcraft_catalog::rules::now().get(..4).unwrap_or("2026").to_string()
+    snipelight_catalog::rules::now().get(..4).unwrap_or("2026").to_string()
 }
 
 /// A new rule (Rating ≥ 3).
@@ -144,7 +144,7 @@ pub struct Env {
 /// An Album rule's value: an album or a smart album, picked from the tree or by typing
 /// ([`AlbumPicker`]). The id is read as the catalog reads it (`3`, `"3"`) and written as a number.
 fn album_value(ui: &mut egui::Ui, v: &mut Value, salt: &str, env: &Env) {
-    let mut chosen = lightcraft_catalog::rules::album_rule_id(v).map(|a| a.0);
+    let mut chosen = snipelight_catalog::rules::album_rule_id(v).map(|a| a.0);
     if AlbumPicker::new(salt, &mut chosen, &env.albums).width(200.0).show(ui).changed()
         && let Some(id) = chosen
     {
@@ -158,7 +158,7 @@ fn album_value(ui: &mut egui::Ui, v: &mut Value, salt: &str, env: &Env) {
 /// from PR #819.
 fn area_value(ui: &mut egui::Ui, v: &mut Value) {
     let edge = |k: &str, d: f64| v.get(k).and_then(Value::as_f64).filter(|x| x.is_finite()).unwrap_or(d);
-    let w = lightcraft_catalog::rules::GpsArea::WORLD;
+    let w = snipelight_catalog::rules::GpsArea::WORLD;
     let mut e = [edge("south", w.south), edge("west", w.west), edge("north", w.north), edge("east", w.east)];
     let mut changed = false;
     for (i, (name, max)) in [("South", 90.0), ("West", 180.0), ("North", 90.0), ("East", 180.0)].into_iter().enumerate() {
@@ -183,7 +183,7 @@ fn circle_value(ui: &mut egui::Ui, v: &mut Value) {
     ui.label(crate::i18n::tr("Longitude"));
     changed |= ui.add(egui::DragValue::new(&mut lon).range(-180.0..=180.0).clamp_existing_to_range(false).speed(0.01).max_decimals(6)).changed();
     ui.label(crate::i18n::tr("Radius (m)"));
-    let (lo, hi) = (lightcraft_catalog::rules::MIN_RADIUS_M, lightcraft_catalog::rules::MAX_RADIUS_M);
+    let (lo, hi) = (snipelight_catalog::rules::MIN_RADIUS_M, snipelight_catalog::rules::MAX_RADIUS_M);
     changed |= ui.add(egui::DragValue::new(&mut radius).range(lo..=hi).clamp_existing_to_range(false).speed(10.0).max_decimals(0)).changed();
     if changed {
         *v = json!({"lat": lat, "lon": lon, "radius": radius});
@@ -461,8 +461,8 @@ mod rules_port155_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lightcraft_catalog::rules::FIELDS;
-    use lightcraft_catalog::{Catalog, Photo, PhotoId, Source};
+    use snipelight_catalog::rules::FIELDS;
+    use snipelight_catalog::{Catalog, Photo, PhotoId, Source};
 
     /// Every field × operator starts with a known operator and a value of the right shape: none for
     /// the empty tests, a pair for "between", one of the choices, a number for number fields (a
@@ -486,11 +486,11 @@ mod tests {
                 let v = default_value(field, op);
                 let one = |v: &Value| match kind {
                     Kind::Choice(c) => v.as_str().is_some_and(|s| c.iter().any(|c| c.0 == s)),
-                    Kind::Number if *field == "shutterSpeed" => v.as_str().and_then(lightcraft_catalog::parse_shutter_seconds).is_some(),
+                    Kind::Number if *field == "shutterSpeed" => v.as_str().and_then(snipelight_catalog::parse_shutter_seconds).is_some(),
                     Kind::Number => v.is_number(),
                     Kind::Bool => v.is_boolean(),
-                    Kind::Area => lightcraft_catalog::rules::GpsArea::parse(v).is_ok(),
-                    Kind::Circle => lightcraft_catalog::rules::GpsCircle::parse(v).is_ok(),
+                    Kind::Area => snipelight_catalog::rules::GpsArea::parse(v).is_ok(),
+                    Kind::Circle => snipelight_catalog::rules::GpsCircle::parse(v).is_ok(),
                     Kind::Album => v.is_null(),
                     Kind::Text | Kind::Keywords | Kind::Date => v.is_string(),
                 };
@@ -503,10 +503,10 @@ mod tests {
             }
         }
         // a new date rule starts at this year, not at "" (and a between doesn't match every date)
-        lightcraft_catalog::rules::set_now(Some("2026-10-09T12:00:00".into()));
+        snipelight_catalog::rules::set_now(Some("2026-10-09T12:00:00".into()));
         assert_eq!(default_value("captureDate", "is"), json!("2026"));
         assert_eq!(default_value("captureDate", "between"), json!(["2026-01", "2026-12"]));
-        lightcraft_catalog::rules::set_now(None);
+        snipelight_catalog::rules::set_now(None);
         assert_eq!(default_value("shutterSpeed", "gte"), json!("1/250"));
         assert_eq!(default_value("shutterSpeed", "between"), json!(["1/1000", "1/125"]));
     }
@@ -525,6 +525,6 @@ mod tests {
             out.textures_delta.clear();
         }
         assert_eq!(v, stored);
-        assert_eq!(default_value("gpsArea", "inside"), lightcraft_catalog::rules::GpsArea::WORLD.to_value());
+        assert_eq!(default_value("gpsArea", "inside"), snipelight_catalog::rules::GpsArea::WORLD.to_value());
     }
 }

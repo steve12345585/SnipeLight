@@ -8,13 +8,13 @@ use serde_json::json;
 use crate::headless::Headless;
 use crate::state::InteractionOwner;
 use crate::widgets::SliderOut;
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 const T: Duration = Duration::from_secs(20);
 
 /// The demo library with its first photo selected: the drags below only need a photo to edit.
 fn panel() -> Headless {
-    let app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() });
+    let app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services { png: None, ..Default::default() });
     let mut h = Headless::new(app, [1400.0, 1000.0], 1.0);
     let id = h.app.session.visible_cloned()[0].0;
     let r = h.request("engine.execute", json!({"command": "library.select", "params": {"ids": [id]}}), T);
@@ -24,17 +24,17 @@ fn panel() -> Headless {
 
 /// One step of an Exposure slider drag, as the framework reports it to the panel.
 fn drag(h: &mut Headless, out: SliderOut) {
-    let spec = lightcraft_develop::controls::find("light.exposure").expect("the Exposure control");
+    let spec = snipelight_develop::controls::find("light.exposure").expect("the Exposure control");
     crate::panels::edit::apply_slider_out(&mut h.app, spec, out, |app, v| app.run("develop.set", json!({"control": "light.exposure", "value": v})));
 }
 
 fn value(h: &Headless, control: &str) -> f64 {
     let photo = h.app.session.active().expect("an active photo");
-    let spec = lightcraft_develop::controls::find(control).expect("a known control");
-    lightcraft_develop::controls::get(&h.app.session.develop_of(photo).unwrap_or_default(), control).unwrap_or(spec.default)
+    let spec = snipelight_develop::controls::find(control).expect("a known control");
+    snipelight_develop::controls::get(&h.app.session.develop_of(photo).unwrap_or_default(), control).unwrap_or(spec.default)
 }
 
-fn settings(h: &Headless) -> lightcraft_develop::DevelopSettings {
+fn settings(h: &Headless) -> snipelight_develop::DevelopSettings {
     let photo = h.app.session.active().expect("an active photo");
     (*h.app.session.develop_of(photo).unwrap_or_default()).clone()
 }

@@ -1,5 +1,5 @@
 //! Real preset_combo + existing Import callsites. In-memory demo photos/presets; no logic loop or OS service.
-use super::{LightcraftApp, Tokens, preset_combo};
+use super::{SnipeLightApp, Tokens, preset_combo};
 use crate::headless::HeadlessView;
 use egui::{Event, Key, Modifiers, PointerButton, Rect};
 use serde_json::{Value, json};
@@ -16,7 +16,7 @@ impl Drop for Output {
 
 // 0 = SDK leaf; 1 = scoped native leaf; 2 = actual scoped Import body; 3 = installed Settings parent.
 struct Fixture {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     mode: u8,
     target: &'static str,
@@ -30,9 +30,9 @@ struct Fixture {
 }
 impl Fixture {
     fn new(mode: u8, target: &'static str) -> Self {
-        let mut session = lightcraft_engine::Session::with_demo();
-        session.presets = lightcraft_engine::presets::PresetList::new(vec![
-            lightcraft_develop::presets::Preset {
+        let mut session = snipelight_engine::Session::with_demo();
+        session.presets = snipelight_engine::presets::PresetList::new(vec![
+            snipelight_develop::presets::Preset {
                 id: "test.a".into(),
                 name: "Auto".into(),
                 group: "Color".into(),
@@ -40,7 +40,7 @@ impl Fixture {
                 favorite: false,
                 builtin: true,
             },
-            lightcraft_develop::presets::Preset {
+            snipelight_develop::presets::Preset {
                 id: "test.b".into(),
                 name: "User & Amber".into(),
                 group: "Custom & Group".into(),
@@ -48,7 +48,7 @@ impl Fixture {
                 favorite: false,
                 builtin: false,
             },
-            lightcraft_develop::presets::Preset {
+            snipelight_develop::presets::Preset {
                 id: "test.c".into(),
                 name: "Blue".into(),
                 group: "Color".into(),
@@ -57,7 +57,7 @@ impl Fixture {
                 builtin: true,
             },
         ]);
-        let mut app = LightcraftApp::new(session, crate::Services { local_places: Some(vec![]), png: None, ..Default::default() });
+        let mut app = SnipeLightApp::new(session, crate::Services { local_places: Some(vec![]), png: None, ..Default::default() });
         // Seed only through the real command; subsequent choices must come from rendered input.
         app.run(
             "library.preferences",
@@ -121,7 +121,7 @@ impl Fixture {
                                     app.session.import_defaults.other_preset.clone()
                                 };
                                 let (id, label, none) = if target == "rawPreset" {
-                                    ("settingsRawPreset", "Raw default", "LightCraft Default")
+                                    ("settingsRawPreset", "Raw default", "SnipeLight Default")
                                 } else {
                                     ("settingsOtherPreset", "Other preset", "None")
                                 };
@@ -260,7 +260,7 @@ fn import_default_preset_pointer_some_none_and_same_choice_preserve_other_settin
             f.click_choice("User & Amber");
             assert_eq!(f.app.session.journal, stable, "same choice is no change");
             f.open();
-            let none = crate::i18n::tr(if target == "rawPreset" { "LightCraft Default" } else { "None" }).to_owned();
+            let none = crate::i18n::tr(if target == "rawPreset" { "SnipeLight Default" } else { "None" }).to_owned();
             f.click_choice(&none);
             assert_eq!(f.current(), None, "explicit None clears the real import default");
             if mode <= 1 {
@@ -359,7 +359,7 @@ fn import_default_preset_grouped_entries_localize_stock_and_preserve_user_labels
     crate::i18n::set_language(crate::i18n::Locale::parse_tag("fr").unwrap());
     f.frame(vec![], 0);
     f.open();
-    assert!(f.painted.iter().any(|(text, _)| text == crate::i18n::tr("LightCraft Default")));
+    assert!(f.painted.iter().any(|(text, _)| text == crate::i18n::tr("SnipeLight Default")));
     assert!(f.painted.iter().any(|(text, _)| text == crate::i18n::builtin_label("Color", true)));
     assert!(f.painted.iter().any(|(text, _)| text == "Custom & Group"));
     assert!(f.painted.iter().any(|(text, _)| text == "User & Amber"));
@@ -414,7 +414,7 @@ fn import_default_preset_empty_list_and_same_none_return_no_change() {
         let journal = f.app.session.journal.clone();
         let before = f.unrelated();
         f.open();
-        let caption = crate::i18n::tr("LightCraft Default").to_owned();
+        let caption = crate::i18n::tr("SnipeLight Default").to_owned();
         f.click_choice(&caption);
         assert_eq!(f.current(), None);
         assert!(f.emitted.is_empty(), "same None must not emit Some(None)");

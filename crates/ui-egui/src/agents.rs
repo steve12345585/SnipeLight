@@ -1,12 +1,12 @@
-//! Agents in the open window. While the ArtCraft Launcher's switch (Settings › AI agents) lets agents
-//! use LightCraft, the app serves its control channel on loopback for them, with a token kept in its
-//! settings folder, and publishes where in `agent-connection.json` beside it; `lightcraft-cli mcp`
+//! Agents in the open window. While the Snipe Hub's switch (Settings › AI agents) lets agents
+//! use SnipeLight, the app serves its control channel on loopback for them, with a token kept in its
+//! settings folder, and publishes where in `agent-connection.json` beside it; `snipelight-cli mcp`
 //! reads that file on every tool call. When the switch turns off, the server stops and the file goes,
 //! without a restart. The link, the switch and the Settings page are the framework's
-//! (`craft::automation::agents`, `craft::automation::ui::agents`); LightCraft runs the requests
+//! (`craft::automation::agents`, `craft::automation::ui::agents`); SnipeLight runs the requests
 //! through its own control methods ([`crate::control::handle`]), the same as `--control`.
 //!
-//! `lightcraft --control` manages its own server for the whole run instead; Settings › AI Agents
+//! `snipelight --control` manages its own server for the whole run instead; Settings › AI Agents
 //! then says the launch options manage the connection.
 
 use std::path::PathBuf;
@@ -14,13 +14,13 @@ use std::sync::mpsc::Receiver;
 
 use craft::automation::agents::{AgentLink, AgentLinkStatus, AgentSwitch};
 use craft::ui::runtime::windows::WindowHost;
-use lightcraft_engine::agent_settings::{self, AgentSettings};
+use snipelight_engine::agent_settings::{self, AgentSettings};
 use serde_json::{Value, json};
 
 use crate::control::ControlRequest;
 
-/// The id the ArtCraft Launcher's app list names LightCraft by (its catalog id).
-pub const LAUNCHER_APP_ID: &str = "lightcraft";
+/// The id the Snipe Hub's app list names SnipeLight by (its catalog id).
+pub const LAUNCHER_APP_ID: &str = "snipelight";
 
 /// The agent link, the switch it follows, the agent settings and the requests of the server it runs.
 #[derive(Default)]
@@ -34,7 +34,7 @@ pub struct Agents {
     settings_dir: Option<PathBuf>,
     settings: AgentSettings,
     /// Control input reached Settings › AI Agents while Settings is open: the page saves nothing
-    /// until Settings closes (`LightcraftApp::drain_control` clears it then).
+    /// until Settings closes (`SnipeLightApp::drain_control` clears it then).
     pub(crate) page_by_control: bool,
 }
 
@@ -46,7 +46,7 @@ impl Agents {
         Agents { link: Some(link), switch: Some(switch), settings_dir, settings, ..Agents::default() }
     }
 
-    /// `lightcraft --control <port>` serves the control channel for the whole run: no agent link.
+    /// `snipelight --control <port>` serves the control channel for the whole run: no agent link.
     pub fn managed_by_launch(port: u16, switch: AgentSwitch, settings_dir: Option<PathBuf>) -> Self {
         let settings = settings_dir.as_deref().map(agent_settings::load).unwrap_or_default();
         Agents { switch: Some(switch), launch_flags: Some(port), settings_dir, settings, ..Agents::default() }
@@ -67,9 +67,9 @@ impl Agents {
         self.switch.as_ref().is_some_and(AgentSwitch::mcp_flag)
     }
 
-    /// Whether the launcher's switch lets agents use LightCraft now.
+    /// Whether the launcher's switch lets agents use SnipeLight now.
     pub fn allowed(&self) -> bool {
-        // LightCraft had no agent consent of its own before the switch.
+        // SnipeLight had no agent consent of its own before the switch.
         self.switch.as_ref().is_some_and(|switch| switch.allows(false))
     }
 
@@ -78,14 +78,14 @@ impl Agents {
         &self.settings
     }
 
-    /// Settings › AI Agents changed: save the settings for `lightcraft-cli mcp` too. The next
+    /// Settings › AI Agents changed: save the settings for `snipelight-cli mcp` too. The next
     /// [`Self::sync`] applies them (another port). A save that fails changes nothing, so the app and
     /// the CLI never disagree. No command reaches this, so an agent can't change its own folders or
     /// port.
     pub fn set_settings(&mut self, settings: AgentSettings) -> Result<(), String> {
         match &self.settings_dir {
             Some(dir) => agent_settings::save(dir, &settings).map_err(|e| format!("couldn't save the agent settings: {e}"))?,
-            None => return Err("couldn't save the agent settings: LightCraft has no settings folder".to_string()),
+            None => return Err("couldn't save the agent settings: SnipeLight has no settings folder".to_string()),
         }
         self.settings = settings;
         Ok(())
@@ -140,7 +140,7 @@ mod tests {
     }
 
     fn temp(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("lightcraft-agents-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipelight-agents-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
@@ -154,7 +154,7 @@ mod tests {
         let _one = one_link_at_a_time();
         let dir = temp("switch");
         let ctx = egui::Context::default();
-        let link = AgentLink::new(Some(dir.clone()), "LightCraft test");
+        let link = AgentLink::new(Some(dir.clone()), "SnipeLight test");
         let mut agents = Agents::new(link, AgentSwitch::fixed(true, true), Some(dir.clone()));
         assert!(agents.sync(&ctx).is_empty());
         let port = agents.status().port.unwrap_or_else(|| panic!("listening while the switch allows: {:?}", agents.status()));
@@ -190,7 +190,7 @@ mod tests {
         let _one = one_link_at_a_time();
         let dir = temp("token");
         let ctx = egui::Context::default();
-        let mut agents = Agents::new(AgentLink::new(Some(dir.clone()), "LightCraft test"), AgentSwitch::fixed(true, true), Some(dir.clone()));
+        let mut agents = Agents::new(AgentLink::new(Some(dir.clone()), "SnipeLight test"), AgentSwitch::fixed(true, true), Some(dir.clone()));
         agents.sync(&ctx);
         let port = agents.status().port.unwrap_or_else(|| panic!("listening while the switch allows: {:?}", agents.status()));
         let wrong = "0".repeat(64);
@@ -214,12 +214,12 @@ mod tests {
         let _ = std::fs::remove_dir_all(dir);
     }
 
-    /// Without the suite's `AI-MCP` flag LightCraft takes no agents this way: it had no consent of
+    /// Without the suite's `AI-MCP` flag SnipeLight takes no agents this way: it had no consent of
     /// its own before the launcher's switch.
     #[test]
     fn without_the_flag_nothing_listens() {
         let dir = temp("no-flag");
-        let mut agents = Agents::new(AgentLink::new(Some(dir.clone()), "LightCraft test"), AgentSwitch::fixed(false, true), Some(dir.clone()));
+        let mut agents = Agents::new(AgentLink::new(Some(dir.clone()), "SnipeLight test"), AgentSwitch::fixed(false, true), Some(dir.clone()));
         agents.sync(&egui::Context::default());
         assert_eq!(agents.status().port, None);
         assert!(read_connection(&dir).unwrap().is_none());

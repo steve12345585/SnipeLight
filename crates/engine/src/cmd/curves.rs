@@ -2,8 +2,8 @@
 //! Medium / Strong Contrast plus the user's, saved with the library preferences, imported and
 //! exported as small JSON files).
 
-use lightcraft_develop::ToneCurve;
-use lightcraft_geom::Point;
+use snipelight_develop::ToneCurve;
+use snipelight_geom::Point;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -121,7 +121,7 @@ pub fn specs() -> Vec<CommandSpec> {
 /// File extension of exported curve presets (JSON).
 pub const CURVE_PRESET_EXT: &str = "lccurve";
 /// `format` tag of an exported curve-preset file.
-const FILE_FORMAT: &str = "lightcraft.curvePresets";
+const FILE_FORMAT: &str = "snipelight.curvePresets";
 /// Most bytes `curve.importPresets` reads from one file (a file of curve presets is a few KB).
 pub(crate) const MAX_PRESET_FILE: u64 = 1 << 20;
 /// Most user curve presets kept; an import past it is reported as failed.

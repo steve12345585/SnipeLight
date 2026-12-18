@@ -38,7 +38,7 @@ pub struct ImportJob {
     /// session's thread, and a table of a library of millions of photos takes seconds. With it,
     /// whether a photo in Recently Deleted is passed over (an import that replaces such photos,
     /// as the options said when the import was set up).
-    pub(super) library: Option<(lightcraft_catalog::Catalog, bool)>,
+    pub(super) library: Option<(snipelight_catalog::Catalog, bool)>,
     /// The library's files and the ones earlier batches brought in, by stem: what each batch's
     /// files are ranked against for the shared stem sidecars ([`crate::sidecar::ImportStems::against`]).
     /// Made with the first files, from the library as it was then.
@@ -56,7 +56,7 @@ pub struct ImportJob {
     pub(super) cache: HashMap<String, ProbeInfo>,
     pub(super) naming: crate::sidecar::SidecarNaming,
     /// How face regions that don't say how the photo was turned are read ([`crate::sidecar::XmpPrefs::region_frame`]).
-    pub(super) region_frame: lightcraft_meta::RegionFrame,
+    pub(super) region_frame: snipelight_meta::RegionFrame,
     /// The `.xmp` names in the folders [`ImportJob::expand`] listed.
     pub(super) listed: ListedFolders,
     now: String,
@@ -332,7 +332,7 @@ impl ImportJob {
     /// the first files (on the thread that prepares them), from the library as it was then. The
     /// snapshot comes back: the files the import is adding are ranked against it for the ownership
     /// of the shared stem sidecars they read ([`crate::sidecar::ImportStems`]).
-    fn look_up_library(&mut self) -> Option<lightcraft_catalog::Catalog> {
+    fn look_up_library(&mut self) -> Option<snipelight_catalog::Catalog> {
         let (library, fresh) = self.library.take()?;
         for p in library.photos() {
             // a trashed photo is replaced by a fresh import, so it doesn't count as a duplicate
@@ -689,7 +689,7 @@ impl ImportJob {
 
 /// Identity of a candidate preview at the bounded requested edge, without constructing a job.
 pub fn candidate_thumb_key(c: &ImportCandidate, edge: usize) -> u64 {
-    lightcraft_preview::Hasher128::new().str(&c.path).u64(c.file_size).u64(edge.clamp(64, 1024) as u64).finish().0 as u64
+    snipelight_preview::Hasher128::new().str(&c.path).u64(c.file_size).u64(edge.clamp(64, 1024) as u64).finish().0 as u64
 }
 
 impl Session {
@@ -726,7 +726,7 @@ impl Session {
             origin: p.source.clone(),
             info: crate::media::source_info(&p),
             settings: p.develop.clone(),
-            request: lightcraft_pipeline::RenderRequest::fit(render_edge, render_edge),
+            request: snipelight_pipeline::RenderRequest::fit(render_edge, render_edge),
             key,
             cache: None,
             stages: None,

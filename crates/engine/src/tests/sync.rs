@@ -1,7 +1,7 @@
 //! Synchronize Folder: bring a library folder up to date with what is on disk (see
 //! [`crate::sync`]).
 //!
-//! Scenarios, in the words of someone whose folder changed outside LightCraft:
+//! Scenarios, in the words of someone whose folder changed outside SnipeLight:
 //!
 //! * Given a folder of the library, when files were added to it (or to a folder inside it), the
 //!   scan lists them as new; files the library already has, by path or by content, are not new.
@@ -51,8 +51,8 @@ impl Drop for Scratch {
 fn write_png(path: &str, seed: u8) {
     let (w, h) = (24usize, 16usize);
     let data: Vec<[u8; 4]> = (0..w * h).map(|i| [(i % w * 9) as u8, (i / w * 13) as u8, seed, 255]).collect();
-    let img = lightcraft_raster::Rgba8 { width: w, height: h, data };
-    let bytes = lightcraft_codecs::encode_png(&lightcraft_codecs::EncodeImage::rgba8(&img), &lightcraft_codecs::EncodeMeta::default()).unwrap();
+    let img = snipelight_raster::Rgba8 { width: w, height: h, data };
+    let bytes = snipelight_codecs::encode_png(&snipelight_codecs::EncodeImage::rgba8(&img), &snipelight_codecs::EncodeMeta::default()).unwrap();
     std::fs::create_dir_all(Path::new(path).parent().unwrap()).unwrap();
     std::fs::write(path, bytes).unwrap();
 }
@@ -98,7 +98,7 @@ fn region_library(dir: &Scratch, kind: &str, name: Option<&str>) -> Session {
 }
 
 fn sync_after_region_edit_matches_a_fresh_scan(remove: bool) {
-    use lightcraft_meta::RegionKind;
+    use snipelight_meta::RegionKind;
     for (kind, expected) in [("Face", RegionKind::Face), ("Pet", RegionKind::Pet)] {
         for (name, tag) in [(Some("Ann"), "named"), (None, "manual")] {
             let dir = Scratch::new(&format!("region-{kind}-{tag}-{remove}"));
@@ -141,7 +141,7 @@ fn resizing_a_user_region_refreshes_the_saved_scan() {
 
 /// A photo whose sidecar holds a named face and a box the detector made, both read at import, with the sidecar newer than
 /// the library's last word on the photo. Returns the session, the photo's id and the folder.
-fn detector_region_library(dir: &Scratch) -> (Session, lightcraft_catalog::PhotoId, String) {
+fn detector_region_library(dir: &Scratch) -> (Session, snipelight_catalog::PhotoId, String) {
     write_png(&dir.path("portraits/a.png"), 1);
     let text = format!(
         r#"<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
@@ -259,8 +259,8 @@ fn scan_reports_an_original_replaced_at_its_path() {
     let folder = dir.path("trip");
     let file = dir.path("trip/a.png");
     assert!(paths(&scan(&mut s, &folder), "changed").is_empty());
-    let image = lightcraft_raster::Rgba8::new(64, 48);
-    let bytes = lightcraft_codecs::encode_png(&lightcraft_codecs::EncodeImage::rgba8(&image), &Default::default()).unwrap();
+    let image = snipelight_raster::Rgba8::new(64, 48);
+    let bytes = snipelight_codecs::encode_png(&snipelight_codecs::EncodeImage::rgba8(&image), &Default::default()).unwrap();
     std::fs::write(&file, bytes).unwrap();
     let changes = scan(&mut s, &folder);
     assert_eq!(paths(&changes, "changed"), [file]);
@@ -607,16 +607,16 @@ fn a_whole_disk_or_a_folder_holding_disks_is_synchronized_only_on_request() {
     let mut s = library(&dir);
     // a library photo on another disk makes the scratch folder's root look like it holds disks
     let id = s.catalog.alloc_photo_id();
-    let p = lightcraft_catalog::Photo::new(
+    let p = snipelight_catalog::Photo::new(
         id,
-        lightcraft_catalog::Source::File { path: "/Volumes/nas/x.jpg".into() },
+        snipelight_catalog::Source::File { path: "/Volumes/nas/x.jpg".into() },
         "x.jpg",
         "JPEG",
         6,
         4,
         "2026-01-01",
     );
-    s.catalog.apply(lightcraft_catalog::Op::AddPhoto { photo: Box::new(p) }).unwrap();
+    s.catalog.apply(snipelight_catalog::Op::AddPhoto { photo: Box::new(p) }).unwrap();
     if std::path::Path::new("/Volumes").is_dir() {
         let e = s.execute("folder.scanChanges", &json!({"path": "/Volumes"})).unwrap_err().to_string();
         assert!(e.contains("disk: true"), "{e}");
@@ -655,9 +655,9 @@ fn a_file_renamed_or_moved_inside_the_folder_is_relinked_not_lost() {
     assert_eq!((r["relinked"].as_u64(), r["removed"].as_u64(), r["imported"].as_u64()), (Some(1), Some(0), Some(0)), "{r}");
     let p = s.catalog.photo(a).unwrap();
     assert!(p.in_library() && p.rating == 4, "the same photo, edits and all");
-    assert_eq!(p.source, lightcraft_catalog::Source::File { path: dir.path("trip/day1/a-renamed.png") });
+    assert_eq!(p.source, snipelight_catalog::Source::File { path: dir.path("trip/day1/a-renamed.png") });
     s.execute("edit.undo", &json!({})).unwrap();
-    assert_eq!(s.catalog.photo(a).unwrap().source, lightcraft_catalog::Source::File { path: dir.path("trip/a.png") });
+    assert_eq!(s.catalog.photo(a).unwrap().source, snipelight_catalog::Source::File { path: dir.path("trip/a.png") });
 }
 
 #[test]
@@ -745,8 +745,8 @@ fn a_renamed_photo_with_no_content_hash_is_relinked_when_its_file_is_unmistakabl
     let a = s.catalog.photos().find(|p| p.file_name == "a.png").unwrap().id;
     let mut p = (**s.catalog.photo(a).unwrap()).clone();
     p.content_hash = None;
-    s.catalog.apply(lightcraft_catalog::Op::RemovePhoto { id: a }).unwrap();
-    s.catalog.apply(lightcraft_catalog::Op::AddPhoto { photo: Box::new(p) }).unwrap();
+    s.catalog.apply(snipelight_catalog::Op::RemovePhoto { id: a }).unwrap();
+    s.catalog.apply(snipelight_catalog::Op::AddPhoto { photo: Box::new(p) }).unwrap();
     std::fs::rename(dir.path("trip/a.png"), dir.path("trip/a-renamed.png")).unwrap();
     let r = scan(&mut s, &dir.path("trip"));
     assert_eq!(r["moved"][0]["to"], dir.path("trip/a-renamed.png"), "{r}");
@@ -774,9 +774,9 @@ fn face_regions_found_meanwhile_leave_the_scan_current() {
     let dir = Scratch::new("faces");
     let mut s = library(&dir);
     let a = s.catalog.photos().find(|p| p.file_name == "a.png").unwrap().id;
-    let detected = |x| lightcraft_meta::Region {
-        rect: lightcraft_meta::Rect { x0: x, y0: 0.2, x1: x + 0.2, y1: 0.6 },
-        kind: lightcraft_meta::RegionKind::Face,
+    let detected = |x| snipelight_meta::Region {
+        rect: snipelight_meta::Rect { x0: x, y0: 0.2, x1: x + 0.2, y1: 0.6 },
+        kind: snipelight_meta::RegionKind::Face,
         name: None,
         description: Some(format!("{}test detector", crate::cmd::face_detect::MARK)),
     };
@@ -787,7 +787,7 @@ fn face_regions_found_meanwhile_leave_the_scan_current() {
         scan(&mut s, &dir.path("trip"));
         let mut meta = s.catalog.photo(a).unwrap().meta.clone();
         meta.regions = regions;
-        s.catalog.apply(lightcraft_catalog::Op::SetMeta { id: a, meta: Box::new(meta) }).unwrap();
+        s.catalog.apply(snipelight_catalog::Op::SetMeta { id: a, meta: Box::new(meta) }).unwrap();
         let r = s.execute("folder.synchronize", &json!({"path": dir.path("trip"), "scanned": true})).unwrap();
         assert_eq!(r["imported"], 1, "detector-only change {i} kept the saved scan current: {r}");
     }
@@ -931,18 +931,18 @@ fn sidecar_namings_for_many_photos_agree_with_one_at_a_time() {
     // a raw beside its JPEG: the raw owns IMG_1.xmp, the JPEG's is IMG_1.JPG.xmp
     for name in ["IMG_1.CR3", "IMG_1.JPG", "IMG_2.JPG"] {
         let id = s.catalog.alloc_photo_id();
-        let p = lightcraft_catalog::Photo::new(
+        let p = snipelight_catalog::Photo::new(
             id,
-            lightcraft_catalog::Source::File { path: dir.path(&format!("trip/{name}")) },
+            snipelight_catalog::Source::File { path: dir.path(&format!("trip/{name}")) },
             name,
             "X",
             6,
             4,
             "2026-01-01",
         );
-        s.catalog.apply(lightcraft_catalog::Op::AddPhoto { photo: Box::new(p) }).unwrap();
+        s.catalog.apply(snipelight_catalog::Op::AddPhoto { photo: Box::new(p) }).unwrap();
     }
-    let ids: Vec<lightcraft_catalog::PhotoId> = s.catalog.photos().map(|p| p.id).collect();
+    let ids: Vec<snipelight_catalog::PhotoId> = s.catalog.photos().map(|p| p.id).collect();
     let one_by_one: Vec<_> = ids.iter().map(|id| s.sidecar_naming(*id)).collect();
     assert_eq!(s.sidecar_namings(&ids), one_by_one);
     assert!(one_by_one.contains(&crate::sidecar::SidecarNaming::Full), "the case that matters is there");

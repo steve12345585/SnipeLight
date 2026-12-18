@@ -2,12 +2,12 @@
 //! Reuses real baked credits and existing immutable DTOs; no network, app logic or generated data edits.
 use super::*;
 use crate::state::Dialog;
-use crate::{LightcraftApp, Services, headless::HeadlessView};
+use crate::{SnipeLightApp, Services, headless::HeadlessView};
 use craft::ui::runtime::inspect::Element;
 use egui::{Event, Key, Modifiers, PointerButton, Pos2};
-use lightcraft_catalog::{HistoryStep, Op, Photo, PhotoId, Source, Version};
-use lightcraft_develop::DevelopSettings;
-use lightcraft_engine::{Selection, Session};
+use snipelight_catalog::{HistoryStep, Op, Photo, PhotoId, Source, Version};
+use snipelight_develop::DevelopSettings;
+use snipelight_engine::{Selection, Session};
 use serde_json::{Value, json};
 use std::{
     collections::VecDeque,
@@ -39,7 +39,7 @@ struct Access {
     toggled: String,
 }
 struct Fixture {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     tick: u32,
     elements: Vec<Element>,
@@ -72,7 +72,7 @@ impl Fixture {
         session.selection = Selection::single(PhotoId(101));
         let opened = Arc::new(Mutex::new(vec![]));
         let capture = opened.clone();
-        let mut app = LightcraftApp::new(
+        let mut app = SnipeLightApp::new(
             session,
             Services {
                 png: None,
@@ -106,7 +106,7 @@ impl Fixture {
         f.assert_grab_bag(NameMode::Username, SortKey::FirstCommit, true);
         f
     }
-    fn history(entries: &[lightcraft_engine::UndoEntry]) -> Value {
+    fn history(entries: &[snipelight_engine::UndoEntry]) -> Value {
         json!(entries.iter().map(|entry| json!({"label":entry.label,"op":entry.op,"folder":format!("{:?}",entry.folder)})).collect::<Vec<_>>())
     }
     fn document(&self) -> Value {

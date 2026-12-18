@@ -10,7 +10,7 @@ pub(crate) struct FocusWalkKeys;
 
 impl egui::Plugin for FocusWalkKeys {
     fn debug_name(&self) -> &'static str {
-        "lightcraft focus walk keys"
+        "snipelight focus walk keys"
     }
 
     fn input_hook(&mut self, ctx: &egui::Context, input: &mut egui::RawInput) {

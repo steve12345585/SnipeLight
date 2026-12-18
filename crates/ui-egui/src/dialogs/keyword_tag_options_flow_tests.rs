@@ -1,9 +1,9 @@
 //! Actual Create/Edit Keyword Tag SDK workflow. Controllers, commands and engine/model are unchanged.
-use crate::LightcraftApp;
+use crate::SnipeLightApp;
 use crate::headless::HeadlessView;
 use crate::state::Dialog;
 use egui::{Event, Key, Modifiers, PointerButton, Rect};
-use lightcraft_catalog::{Op, Photo, PhotoId, Source};
+use snipelight_catalog::{Op, Photo, PhotoId, Source};
 use serde_json::{Value, json};
 
 #[derive(Clone, Copy, Debug)]
@@ -23,7 +23,7 @@ impl ObservedNativeOption {
 }
 
 struct KeywordOptions {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     tick: u32,
     rects: Vec<(String, Rect)>,
@@ -43,7 +43,7 @@ impl KeywordOptions {
     fn new() -> Self {
         let original_locale = crate::i18n::language();
         crate::i18n::set_language(crate::i18n::Locale::En);
-        let mut session = lightcraft_engine::Session::new();
+        let mut session = snipelight_engine::Session::new();
         assert!(session.library.is_none() && session.library_folder.is_none(), "fixture starts in memory before any engine command");
         let ids = [session.catalog.alloc_photo_id(), session.catalog.alloc_photo_id()];
         for (id, name) in [(ids[0], "Group source"), (ids[1], "Group target")] {
@@ -55,7 +55,7 @@ impl KeywordOptions {
         session.execute("keyword.create", &json!({"name":"Nature"})).unwrap();
         session.execute("keyword.create", &json!({"name":"Existing","parent":"Places","synonyms":["old"]})).unwrap();
         session.execute("keyword.create", &json!({"name":"Other","parent":"Nature","person":true})).unwrap();
-        let app = LightcraftApp::new(session, crate::Services { local_places: Some(vec![]), png: None, ..Default::default() });
+        let app = SnipeLightApp::new(session, crate::Services { local_places: Some(vec![]), png: None, ..Default::default() });
         let ctx = egui::Context::default();
         crate::theme::install_fonts(&ctx);
         crate::theme::apply(&ctx);

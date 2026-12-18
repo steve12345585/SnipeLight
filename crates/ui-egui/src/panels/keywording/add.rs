@@ -4,10 +4,10 @@ use craft::ui::contract::{Bind, Props as _, Show as _, Sizing};
 use craft::ui::runtime::focus::FocusTarget;
 use craft::ui::text::TextField;
 use egui::Rect;
-use lightcraft_catalog::PhotoId;
+use snipelight_catalog::PhotoId;
 use serde_json::json;
 
-use crate::LightcraftApp;
+use crate::SnipeLightApp;
 
 #[derive(Clone, Default)]
 struct Owner {
@@ -73,7 +73,7 @@ pub(crate) fn painter_field(ui: &mut egui::Ui, text: &mut String) -> bool {
 }
 
 /// Returns the selection's common keywords, also used by the unchanged suggestions below.
-pub(crate) fn add_field(app: &mut LightcraftApp, ui: &mut egui::Ui, selection: &[PhotoId]) -> Vec<String> {
+pub(crate) fn add_field(app: &mut SnipeLightApp, ui: &mut egui::Ui, selection: &[PhotoId]) -> Vec<String> {
     let have: Vec<String> = app.caches.keyword_chips(&app.session.catalog, selection).iter().filter(|c| c.on_all()).map(|c| c.path.clone()).collect();
     if craft::ui::runtime::measure::active(ui.ctx()) {
         // A sizing run paints only the SDK field; it must not consume focus requests or drafts.
@@ -197,7 +197,7 @@ pub(crate) fn add_field(app: &mut LightcraftApp, ui: &mut egui::Ui, selection: &
     let returned = r.submitted && !text.trim().is_empty();
     // a new name goes inside the default parent (Put New Keywords Inside This Keyword)
     // (`>` and `<` mark a hierarchy as `|` does)
-    let as_typed = |app: &LightcraftApp, text: &str| -> Vec<String> { crate::panels::keywording::typed_names(&app.session.catalog, text) };
+    let as_typed = |app: &SnipeLightApp, text: &str| -> Vec<String> { crate::panels::keywording::typed_names(&app.session.catalog, text) };
     let adding: Option<Vec<String>> = match picked {
         // an offer: it, and the keywords typed before the last comma
         Some(crate::panels::keywording::Picked::Keyword(k)) => {

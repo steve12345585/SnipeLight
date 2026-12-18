@@ -8,11 +8,11 @@ use std::time::Duration;
 use crate::headless::Headless;
 use crate::render::{Slot, Tex};
 use crate::tests_fixtures::SyntheticLibrary;
-use crate::{ControlResponse, LightcraftApp, MAX_PENDING_SHOTS, MAX_SHOT_BYTES, PendingShot, Services, ShotGeometry};
-use lightcraft_engine::slideshow::Item;
+use crate::{ControlResponse, SnipeLightApp, MAX_PENDING_SHOTS, MAX_SHOT_BYTES, PendingShot, Services, ShotGeometry};
+use snipelight_engine::slideshow::Item;
 
-fn app() -> LightcraftApp {
-    LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() })
+fn app() -> SnipeLightApp {
+    SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services { png: None, ..Default::default() })
 }
 
 fn raw(size: egui::Vec2) -> egui::RawInput {
@@ -65,21 +65,21 @@ fn frame(ctx: &egui::Context, raw: egui::RawInput, ui: impl FnMut(&mut egui::Ui)
 }
 
 /// An app whose screenshot encoder writes through the real file path and records the pixels it saw.
-fn app_with_screenshot_files() -> (LightcraftApp, Arc<Mutex<Option<(usize, usize, Vec<u8>)>>>) {
+fn app_with_screenshot_files() -> (SnipeLightApp, Arc<Mutex<Option<(usize, usize, Vec<u8>)>>>) {
     let mut app = app();
     let seen = Arc::new(Mutex::new(None));
     let recorder = Arc::clone(&seen);
-    app.services.png = Some(Box::new(move |img: &lightcraft_raster::Rgba8| {
+    app.services.png = Some(Box::new(move |img: &snipelight_raster::Rgba8| {
         *recorder.lock().unwrap() = Some((img.width, img.height, img.as_bytes()));
         vec![0x89, b'P', b'N', b'G']
     }));
     app.services.write = Some(Box::new(|path: &str, bytes: &[u8]| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-    app.services.write_new = Some(Box::new(|path: &str, bytes: &[u8]| lightcraft_engine::export::write_file_new(path, bytes)));
+    app.services.write_new = Some(Box::new(|path: &str, bytes: &[u8]| snipelight_engine::export::write_file_new(path, bytes)));
     (app, seen)
 }
 
 fn temp_png(name: &str) -> std::path::PathBuf {
-    let path = std::env::temp_dir().join(format!("lightcraft-{name}-{}.png", std::process::id()));
+    let path = std::env::temp_dir().join(format!("snipelight-{name}-{}.png", std::process::id()));
     let _ = std::fs::remove_file(&path);
     path
 }
@@ -542,7 +542,7 @@ fn one_synthetic_batch_until_a_completed_pass_and_drops_wait_for_the_ui_phase() 
     assert!(second.events.is_empty(), "no second step while the first waits for a UI pass");
 
     // Drops are queued by the hook even while a batch is in flight, but only the UI phase takes them.
-    second.dropped_files.push(Arc::new(TestDropped(std::env::temp_dir().join("lightcraft-drop.txt"))));
+    second.dropped_files.push(Arc::new(TestDropped(std::env::temp_dir().join("snipelight-drop.txt"))));
     app.raw_input_hook(&ctx, &mut second);
     assert_eq!(app.dropped_files.len(), 1);
     frame(&ctx, raw(egui::vec2(800.0, 600.0)), |_| {});
@@ -718,14 +718,14 @@ fn text_field_ime_commit_replaces_the_selection() {
 }
 
 fn shot_dir(name: &str) -> std::path::PathBuf {
-    let d = std::env::temp_dir().join(format!("lightcraft-shot-{name}-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("snipelight-shot-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).expect("temp screenshot folder");
     d
 }
 
 /// Complete one admitted capture whose slot is bound to the current geometry.
-fn complete_admitted(ctx: &egui::Context, app: &mut LightcraftApp, image: egui::ColorImage) {
+fn complete_admitted(ctx: &egui::Context, app: &mut SnipeLightApp, image: egui::ColorImage) {
     let generation = app.shot_document_generation();
     let issued = geometry(100.0, 100.0);
     let callback = {
@@ -1927,11 +1927,11 @@ fn a_timeout_cancels_only_its_own_gesture_and_preserves_a_later_queue() {
     #[cfg(not(target_arch = "wasm32"))]
     {
         let deadline = std::time::Instant::now() + Duration::from_secs(30);
-        while !lightcraft_engine::gpu::ready() && lightcraft_engine::gpu::enabled() && std::time::Instant::now() < deadline {
+        while !snipelight_engine::gpu::ready() && snipelight_engine::gpu::enabled() && std::time::Instant::now() < deadline {
             std::thread::sleep(Duration::from_millis(10));
         }
-        assert!(lightcraft_engine::gpu::ready() || !lightcraft_engine::gpu::enabled(), "GPU warm-up did not finish");
-        assert!(lightcraft_engine::gpu::wait_idle(Duration::from_secs(30)), "GPU work did not finish");
+        assert!(snipelight_engine::gpu::ready() || !snipelight_engine::gpu::enabled(), "GPU warm-up did not finish");
+        assert!(snipelight_engine::gpu::wait_idle(Duration::from_secs(30)), "GPU work did not finish");
     }
 }
 
@@ -2436,13 +2436,13 @@ fn a_build_waiting_to_retry_asks_for_a_frame_at_its_time() {
 /// `logic_background` runs for it, in its order, without the app's other timers.
 #[test]
 fn a_view_waiting_for_the_denoise_index_is_looked_at_without_further_input() {
-    use lightcraft_engine::prep::Mode;
+    use snipelight_engine::prep::Mode;
     let photos = SyntheticLibrary::with_photos("prep-index-wake", 5);
     let lib = std::env::temp_dir().join(format!("lc-prep-index-wake-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&lib);
     let paths: Vec<String> = photos.paths().iter().map(|p| p.to_string_lossy().into_owned()).collect();
     // the view prepared in an earlier session, and remembered
-    let mut s = lightcraft_engine::Session::new().with_fs();
+    let mut s = snipelight_engine::Session::new().with_fs();
     s.open_library(&lib, false).unwrap();
     s.execute("library.import", &serde_json::json!({"paths": paths})).unwrap();
     s.execute("denoise.pump", &serde_json::json!({"pace": "pause"})).unwrap();
@@ -2464,14 +2464,14 @@ fn a_view_waiting_for_the_denoise_index_is_looked_at_without_further_input() {
     s.close_library().unwrap();
     drop(s);
 
-    let mut app = LightcraftApp::new(lightcraft_engine::Session::new().with_fs(), Services { png: None, ..Default::default() });
+    let mut app = SnipeLightApp::new(snipelight_engine::Session::new().with_fs(), Services { png: None, ..Default::default() });
     let ctx = egui::Context::default();
     let delays = Arc::new(Mutex::new(Vec::new()));
     let seen = delays.clone();
     // (every request, also one later than a frame already asked for)
     ctx.set_repaint_observer(move |info| seen.lock().unwrap().push(info.delay));
     let hidden = viewport_raw(egui::vec2(800.0, 600.0), false);
-    let pass = |app: &mut LightcraftApp, now: f64| {
+    let pass = |app: &mut SnipeLightApp, now: f64| {
         app.set_simulated_clock(Some(now));
         delays.lock().unwrap().clear();
         let _ = ctx.run_logic(&hidden, |ctx| {
@@ -2490,7 +2490,7 @@ fn a_view_waiting_for_the_denoise_index_is_looked_at_without_further_input() {
     let mut next = None;
     for id in &ids[..3] {
         now += 0.05;
-        app.session.selection = lightcraft_engine::Selection::single(*id);
+        app.session.selection = snipelight_engine::Selection::single(*id);
         next = pass(&mut app, now);
     }
     assert!(app.session.prep_waits_for_denoise_index(), "the view waits for the index");

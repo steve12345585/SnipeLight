@@ -4,13 +4,13 @@
 //!
 //! - **Pins**: the photos of the current list (source, filter and sort, as the grid) with a valid
 //!   position, projected once per change of the list ([`Points`]), grouped every frame into
-//!   world-anchored cells of about 60 px ([`lightcraft_engine::map::cluster`]): panning never
+//!   world-anchored cells of about 60 px ([`snipelight_engine::map::cluster`]): panning never
 //!   regroups them and zooming in only splits them. A click selects a pin's photos (⌘ adds), a
 //!   double-click opens a single photo in Detail or zooms in on a cluster, hovering shows the first
 //!   photo's thumbnail; "N photos without GPS" counts the rest.
 //! - **Location filter** (the bar over the map, as Lightroom Classic's): Visible on Map, Tagged,
 //!   Untagged or None, each with its count (`map.locationFilter`). It narrows the photos in view
-//!   through [`lightcraft_engine::Session::narrow`] (the Has GPS / GPS Area rules `library.filter`
+//!   through [`snipelight_engine::Session::narrow`] (the Has GPS / GPS Area rules `library.filter`
 //!   and smart albums take), so the filmstrip, selection and keys follow it while the library's own
 //!   filter stays as it is; leaving the Map view drops it ([`sync_location_filter`]). Visible on
 //!   Map follows the view once it rests for [`AREA_SETTLE_S`] (commands apply at once). Pins come
@@ -32,13 +32,13 @@ pub mod tracks;
 use std::collections::HashSet;
 
 use egui::{Align2, Color32, FontId, Painter, Pos2, Rect, Sense, Stroke, StrokeKind, pos2, vec2};
-use lightcraft_catalog::PhotoId;
-use lightcraft_catalog::rules::GpsArea;
-use lightcraft_engine::map::{Bounds, CLUSTER_CELL, Cluster, LocationFilter, MapPoint, Viewport, fit_bounds};
-use lightcraft_geom::{LatLon, Point};
+use snipelight_catalog::PhotoId;
+use snipelight_catalog::rules::GpsArea;
+use snipelight_engine::map::{Bounds, CLUSTER_CELL, Cluster, LocationFilter, MapPoint, Viewport, fit_bounds};
+use snipelight_geom::{LatLon, Point};
 use serde_json::{Value, json};
 
-use crate::LightcraftApp;
+use crate::SnipeLightApp;
 use crate::state::ViewMode;
 use crate::theme::Tokens;
 
@@ -71,7 +71,7 @@ pub const AREA_SETTLE_S: f64 = 0.25;
 
 /// The photos of the current list (before the location filter) that have a valid position,
 /// projected once per change of the list (its generation from
-/// [`lightcraft_engine::Session::visible_base_shared`]).
+/// [`snipelight_engine::Session::visible_base_shared`]).
 #[derive(Default)]
 pub struct Points {
     generation: Option<u64>,
@@ -85,7 +85,7 @@ pub struct Points {
 }
 
 /// The current list's points (recomputed only when the list changed).
-fn refresh_points(app: &mut LightcraftApp) {
+fn refresh_points(app: &mut SnipeLightApp) {
     let (generation, list) = app.session.visible_base_shared();
     if app.map_points.generation == Some(generation) {
         return;
@@ -93,7 +93,7 @@ fn refresh_points(app: &mut LightcraftApp) {
     let mut points = Vec::new();
     let mut without = 0;
     for id in list.iter() {
-        match app.session.catalog.photo(*id).and_then(|p| lightcraft_engine::map::from_gps(p.meta.gps)) {
+        match app.session.catalog.photo(*id).and_then(|p| snipelight_engine::map::from_gps(p.meta.gps)) {
             Some(pos) => points.push(MapPoint::new(id.0, pos)),
             None => without += 1,
         }
@@ -108,12 +108,12 @@ fn refresh_points(app: &mut LightcraftApp) {
 /// view is wider than the world; west > east when it crosses ±180°.
 fn view_area(m: &crate::state::MapUi) -> Option<GpsArea> {
     let r = m.last_canvas?;
-    let center = LatLon::new(m.center_lat.clamp(-90.0, 90.0), lightcraft_engine::map::mercator::wrap_lon(m.center_lon))?;
+    let center = LatLon::new(m.center_lat.clamp(-90.0, 90.0), snipelight_engine::map::mercator::wrap_lon(m.center_lon))?;
     let (w, h) = (f64::from(r.width()), f64::from(r.height()));
     let vp = Viewport::new(center, m.zoom, w, h);
     let north = vp.to_lat_lon(Point::new(w / 2.0, 0.0)).lat;
     let south = vp.to_lat_lon(Point::new(w / 2.0, h)).lat;
-    let (west, east) = if lightcraft_engine::map::mercator::world_size(vp.zoom) <= w {
+    let (west, east) = if snipelight_engine::map::mercator::world_size(vp.zoom) <= w {
         (-180.0, 180.0)
     } else {
         (vp.to_lat_lon(Point::new(0.0, h / 2.0)).lon, vp.to_lat_lon(Point::new(w, h / 2.0)).lon)
@@ -123,10 +123,10 @@ fn view_area(m: &crate::state::MapUi) -> Option<GpsArea> {
 
 /// The rules the location filter narrows the photos in view with (`None`: no filter). Visible on
 /// Map takes the area it was last applied to (none yet: no narrowing).
-fn location_rules(m: &crate::state::MapUi) -> Option<lightcraft_catalog::RuleSet> {
-    let rule = |field: &str, op: &str, value: Value| lightcraft_catalog::RuleSet {
-        mode: lightcraft_catalog::Match::All,
-        rules: vec![lightcraft_catalog::Rule::Field { field: field.into(), op: op.into(), value }],
+fn location_rules(m: &crate::state::MapUi) -> Option<snipelight_catalog::RuleSet> {
+    let rule = |field: &str, op: &str, value: Value| snipelight_catalog::RuleSet {
+        mode: snipelight_catalog::Match::All,
+        rules: vec![snipelight_catalog::Rule::Field { field: field.into(), op: op.into(), value }],
     };
     match m.filter {
         LocationFilter::None => None,
@@ -139,7 +139,7 @@ fn location_rules(m: &crate::state::MapUi) -> Option<lightcraft_catalog::RuleSet
 /// Narrow the photos in view by the location filter while the Map view is shown, and drop it once
 /// it isn't: the library's own filter is never touched, so leaving the view brings back exactly
 /// what the grid showed. Called every frame and after the map's commands.
-pub fn sync_location_filter(app: &mut LightcraftApp) {
+pub fn sync_location_filter(app: &mut SnipeLightApp) {
     let want = if app.ui.view == ViewMode::Map { location_rules(&app.ui.map) } else { None };
     if app.session.narrow != want {
         app.session.narrow = want;
@@ -149,7 +149,7 @@ pub fn sync_location_filter(app: &mut LightcraftApp) {
 /// The filter bar's counts: `{mode, visible, tagged, untagged, all, area, countMs}` (`area`: what
 /// Visible on Map narrows to, null for the other modes; `visible`: photos with a position inside
 /// the view now).
-fn location_state(app: &LightcraftApp) -> Value {
+fn location_state(app: &SnipeLightApp) -> Value {
     let m = &app.ui.map;
     let started = web_time::Instant::now();
     let visible = view_area(m).map_or(0, |a| app.map_points.points.iter().filter(|p| a.contains(p.pos.lat, p.pos.lon)).count());
@@ -239,7 +239,7 @@ pub struct DrawnPin {
 
 /// `map.state`: the view, the pins drawn last frame (each with `selected`, how many of its photos
 /// are selected), a drop or a pin move in progress, and the counts.
-pub fn state(app: &LightcraftApp) -> Value {
+pub fn state(app: &SnipeLightApp) -> Value {
     let d = &app.map_drawn;
     let source = app.session.map.effective_source();
     let pins: Vec<Value> = d
@@ -291,7 +291,7 @@ pub fn state(app: &LightcraftApp) -> Value {
 
 /// The map's UI commands (`map.fit`, `map.setView`, `map.zoomIn`, `map.zoomOut`,
 /// `map.lockMarkers`); `None` when `id` is none of them.
-pub fn command(app: &mut LightcraftApp, id: &str, p: &Value) -> Option<Result<Value, String>> {
+pub fn command(app: &mut SnipeLightApp, id: &str, p: &Value) -> Option<Result<Value, String>> {
     let max_zoom = f64::from(app.session.map.effective_source().max_zoom());
     let r = match id {
         "map.fit" => {
@@ -354,7 +354,7 @@ pub fn command(app: &mut LightcraftApp, id: &str, p: &Value) -> Option<Result<Va
                 .selection
                 .ids
                 .iter()
-                .any(|id| app.session.catalog.photo(*id).is_some_and(|ph| lightcraft_engine::map::from_gps(ph.meta.gps).is_some()));
+                .any(|id| app.session.catalog.photo(*id).is_some_and(|ph| snipelight_engine::map::from_gps(ph.meta.gps).is_some()));
             let m = &app.ui.map;
             let q = if placed {
                 json!({"name": name, "fromSelection": true})
@@ -407,10 +407,10 @@ pub fn command(app: &mut LightcraftApp, id: &str, p: &Value) -> Option<Result<Va
 }
 
 /// Centre the map on saved location `id`, zoomed to show it, and make it the active one.
-fn show_location(app: &mut LightcraftApp, id: u64) -> Result<(), String> {
+fn show_location(app: &mut SnipeLightApp, id: u64) -> Result<(), String> {
     let l = app.session.map.locations.get(id).cloned().ok_or_else(|| format!("no saved location {id}"))?;
     let m = &mut app.ui.map;
-    m.center_lat = l.lat.clamp(-lightcraft_engine::map::MAX_LATITUDE, lightcraft_engine::map::MAX_LATITUDE);
+    m.center_lat = l.lat.clamp(-snipelight_engine::map::MAX_LATITUDE, snipelight_engine::map::MAX_LATITUDE);
     m.center_lon = l.lon;
     m.zoom = locations::zoom_for(l.radius);
     m.fitted = true;
@@ -420,7 +420,7 @@ fn show_location(app: &mut LightcraftApp, id: u64) -> Result<(), String> {
 }
 
 /// Visible on Map follows a view a command set at once (no wait for it to rest).
-pub(super) fn apply_view_area(app: &mut LightcraftApp) {
+pub(super) fn apply_view_area(app: &mut SnipeLightApp) {
     if app.ui.map.filter == LocationFilter::VisibleOnMap
         && let Some(a) = view_area(&app.ui.map)
     {
@@ -433,7 +433,7 @@ pub(super) fn apply_view_area(app: &mut LightcraftApp) {
 /// `map.setView {lat?, lon?, zoom?}`: what is given must be a finite number (lat −90…90, shown
 /// within the map's ±85.05°; lon wrapped; zoom 0…24, shown within the map style's own range, so
 /// `zoom: 22` on OpenStreetMap shows zoom 19), else nothing changes.
-fn set_view(app: &mut LightcraftApp, p: &Value, max_zoom: f64) -> Result<(), String> {
+fn set_view(app: &mut SnipeLightApp, p: &Value, max_zoom: f64) -> Result<(), String> {
     let num = |k: &str| -> Result<Option<f64>, String> {
         match p.get(k) {
             None | Some(Value::Null) => Ok(None),
@@ -444,15 +444,15 @@ fn set_view(app: &mut LightcraftApp, p: &Value, max_zoom: f64) -> Result<(), Str
     if lat.is_some_and(|l| !(-90.0..=90.0).contains(&l)) {
         return Err("map.setView: `lat` must be −90…90".into());
     }
-    if zoom.is_some_and(|z| !(0.0..=f64::from(lightcraft_engine::map::mercator::MAX_ZOOM)).contains(&z)) {
-        return Err(format!("map.setView: `zoom` must be 0…{}", lightcraft_engine::map::mercator::MAX_ZOOM));
+    if zoom.is_some_and(|z| !(0.0..=f64::from(snipelight_engine::map::mercator::MAX_ZOOM)).contains(&z)) {
+        return Err(format!("map.setView: `zoom` must be 0…{}", snipelight_engine::map::mercator::MAX_ZOOM));
     }
     let m = &mut app.ui.map;
     if let Some(l) = lat {
-        m.center_lat = l.clamp(-lightcraft_engine::map::MAX_LATITUDE, lightcraft_engine::map::MAX_LATITUDE);
+        m.center_lat = l.clamp(-snipelight_engine::map::MAX_LATITUDE, snipelight_engine::map::MAX_LATITUDE);
     }
     if let Some(l) = lon {
-        m.center_lon = lightcraft_engine::map::mercator::wrap_lon(l);
+        m.center_lon = snipelight_engine::map::mercator::wrap_lon(l);
     }
     if let Some(z) = zoom {
         m.zoom = z.clamp(min_zoom(max_zoom), max_zoom);
@@ -463,7 +463,7 @@ fn set_view(app: &mut LightcraftApp, p: &Value, max_zoom: f64) -> Result<(), Str
 
 /// Fit to Photos: the view that shows every pin of the current list (the canvas last drawn, or a
 /// typical one before the map was shown). No photo with a position: the view stays.
-fn fit(app: &mut LightcraftApp) {
+fn fit(app: &mut SnipeLightApp) {
     refresh_points(app);
     let max_zoom = f64::from(app.session.map.effective_source().max_zoom()).min(FIT_MAX_ZOOM);
     let size = app.ui.map.last_canvas.map_or((1000.0, 700.0), |r| (f64::from(r.width()), f64::from(r.height())));
@@ -486,7 +486,7 @@ fn fit(app: &mut LightcraftApp) {
 /// Draw the Map view: the map, and the shared filmstrip under it when it is on (View ▸
 /// Filmstrip, `/`), as in Detail. Photos dragged from the filmstrip onto the map get
 /// the drop point's position (`photo.setGps`, one undo step).
-pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui) {
+pub fn show(app: &mut SnipeLightApp, ui: &mut egui::Ui) {
     let t = Tokens::get(ui.ctx());
     let full = ui.available_rect_before_wrap();
     app.map_drawn = MapDrawn::default();
@@ -553,7 +553,7 @@ pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui) {
     // 2. Cluster the pins of the view (world-anchored cells: panning never regroups them)
     let started = web_time::Instant::now();
     let shown = shown_points(&app.map_points.points, &map_ui);
-    let clusters = lightcraft_engine::map::cluster::cluster(shown, &vp, CLUSTER_CELL);
+    let clusters = snipelight_engine::map::cluster::cluster(shown, &vp, CLUSTER_CELL);
     app.map_drawn.cluster_ms = started.elapsed().as_secs_f64() * 1e3;
     app.map_drawn.with_gps = app.map_points.points.len();
     app.map_drawn.without_gps = app.map_points.without;
@@ -581,7 +581,7 @@ pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui) {
     // 4. Render Active Pin Loupe Popover Card
     let mut loupe_shown = None;
     if let Some(active_id) = map_ui.active_pin_photo {
-        let pin_coord = app.session.catalog.photo(active_id).and_then(|ph| lightcraft_engine::map::from_gps(ph.meta.gps));
+        let pin_coord = app.session.catalog.photo(active_id).and_then(|ph| snipelight_engine::map::from_gps(ph.meta.gps));
         if let Some(coord) = pin_coord {
             let pin_pos = screen(vp.to_screen(coord));
             if canvas_rect.contains(pin_pos) && hovered.is_none() && map_ui.pin_drag.is_none() {
@@ -659,7 +659,7 @@ pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui) {
 /// other drag (the empty map, a cluster) pans; the wheel zooms around the pointer and a
 /// double-click on the empty map zooms in. Returns the view after them.
 fn navigate(
-    app: &mut LightcraftApp,
+    app: &mut SnipeLightApp,
     ui: &egui::Ui,
     canvas_response: &egui::Response,
     mut vp: Viewport,
@@ -674,7 +674,7 @@ fn navigate(
     // pin moves it (unless markers are locked); any other drag (the empty map, a cluster) pans
     let busy = drag_location(app, ui, canvas_response, &vp, (canvas_rect, zone), map_ui);
     let pins = shown_points(&app.map_points.points, map_ui);
-    let before = lightcraft_engine::map::cluster::cluster(pins, &vp, CLUSTER_CELL);
+    let before = snipelight_engine::map::cluster::cluster(pins, &vp, CLUSTER_CELL);
     if canvas_response.drag_started() {
         map_ui.pin_drag = None;
         if !map_ui.locked
@@ -741,7 +741,7 @@ fn navigate(
 /// (unless markers are locked), saved when let go over the map. Returns whether such a drag is
 /// under way (or ended this frame), so the map doesn't pan.
 fn drag_location(
-    app: &mut LightcraftApp,
+    app: &mut SnipeLightApp,
     ui: &egui::Ui,
     resp: &egui::Response,
     vp: &Viewport,
@@ -793,7 +793,7 @@ pub struct MiniShown {
 /// scrolled out of view, or with the Info panel closed, nothing is fetched for it. It doesn't pan;
 /// a click opens the Map view centred there. Offline it stays grey with the pin and "Map tiles are
 /// off". Ported in spirit from PR #804 (Jason Baldwin).
-pub fn mini_map(app: &mut LightcraftApp, ui: &mut egui::Ui, photo: PhotoId, pos: LatLon, width: f32) {
+pub fn mini_map(app: &mut SnipeLightApp, ui: &mut egui::Ui, photo: PhotoId, pos: LatLon, width: f32) {
     let t = Tokens::get(ui.ctx());
     let w = if width.is_finite() { width.clamp(0.0, ui.available_width().max(0.0)) } else { 0.0 };
     let (rect, resp) = ui.allocate_exact_size(vec2(w, MINI_HEIGHT), Sense::click());
@@ -845,7 +845,7 @@ pub(crate) fn keep_on_map(pin: Pos2, rect: Rect) -> Pos2 {
 
 /// Visible on Map follows the view once it rests (a pan or zoom doesn't refilter the filmstrip
 /// every frame); before any area was applied, the view's applies at once.
-fn follow_view_area(app: &LightcraftApp, ui: &egui::Ui, map_ui: &mut crate::state::MapUi, center: LatLon, zoom: f64) {
+fn follow_view_area(app: &SnipeLightApp, ui: &egui::Ui, map_ui: &mut crate::state::MapUi, center: LatLon, zoom: f64) {
     if map_ui.filter != LocationFilter::VisibleOnMap {
         return;
     }
@@ -876,7 +876,7 @@ fn follow_view_area(app: &LightcraftApp, ui: &egui::Ui, map_ui: &mut crate::stat
 /// approval key (its id and centre, so another place under a reused id asks again) and its name. While there is
 /// one the view fetches no tiles, so a place the person marked private isn't sent to a tile server unasked, as
 /// for the Info panel's map. Panning the view out of the location, or approving it, ends it.
-fn private_view_gate(app: &LightcraftApp, center: LatLon, m: &crate::state::MapUi) -> Option<((u64, u64, u64), String)> {
+fn private_view_gate(app: &SnipeLightApp, center: LatLon, m: &crate::state::MapUi) -> Option<((u64, u64, u64), String)> {
     let at = Some((center.lat, center.lon));
     app.session
         .map
@@ -908,7 +908,7 @@ fn private_view_note(ui: &mut egui::Ui, canvas_rect: Rect, name: &str) -> bool {
     child.vertical_centered(|ui| crate::widgets::text_button(ui, "showPrivateMapView", crate::i18n::tr("Show Map"), false).clicked()).inner
 }
 
-fn map_notes(app: &LightcraftApp, ui: &egui::Ui, canvas_rect: Rect, map_ui: &crate::state::MapUi) {
+fn map_notes(app: &SnipeLightApp, ui: &egui::Ui, canvas_rect: Rect, map_ui: &crate::state::MapUi) {
     let t = Tokens::get(ui.ctx());
     // Untagged: what the filmstrip holds, and what to do with it
     if map_ui.filter == LocationFilter::Untagged && app.map_points.without > 0 {
@@ -942,7 +942,7 @@ fn drop_zone(canvas: Rect, filter_bar: bool) -> Rect {
 
 /// The pin or cluster under canvas point `p` (nearest first), as a click finds it.
 fn pin_at(clusters: &[Cluster], p: Point) -> Option<&Cluster> {
-    lightcraft_engine::map::cluster::hit(clusters, p, |_| PIN_HIT).and_then(|i| clusters.get(i))
+    snipelight_engine::map::cluster::hit(clusters, p, |_| PIN_HIT).and_then(|i| clusters.get(i))
 }
 
 /// What the pointer did to the pins this frame.
@@ -980,7 +980,7 @@ fn pin_name(n: usize, selected: usize) -> String {
 /// response, not the raw pointer: a widget over the map (the toolbar, the filter bar, a pin's
 /// card) takes the pointer, so a click on it never also lands on a pin beneath.
 fn draw_pins(
-    app: &mut LightcraftApp,
+    app: &mut SnipeLightApp,
     ui: &egui::Ui,
     painter: &Painter,
     clusters: &[Cluster],
@@ -997,7 +997,7 @@ fn draw_pins(
     let moving = map_ui.pin_drag.map(|d| d.id);
     let to_screen = |c: &Cluster| pos2(canvas.min.x + c.center.x as f32, canvas.min.y + c.center.y as f32);
     let local = pointer.filter(|p| canvas.contains(*p)).map(|p| Point::new(f64::from(p.x - canvas.min.x), f64::from(p.y - canvas.min.y)));
-    let hovered = if busy { None } else { local.and_then(|p| lightcraft_engine::map::cluster::hit(clusters, p, |_| PIN_HIT)) };
+    let hovered = if busy { None } else { local.and_then(|p| snipelight_engine::map::cluster::hit(clusters, p, |_| PIN_HIT)) };
     // the pins the keyboard reaches: on the canvas (clusters reach a cell past it), and one copy of
     // a pin the world repeats at low zoom (one focus id per pin)
     let mut focusable: Vec<(u64, Pos2)> = Vec::new();
@@ -1111,7 +1111,7 @@ fn draw_pins(
 
 /// A right-click on a pin opens its photos' menu: Remove GPS Coordinates (`photo.removeGps`).
 /// A right-click on the empty map opens nothing.
-fn pin_menu(app: &mut LightcraftApp, resp: &egui::Response, clusters: &[Cluster], local: impl Fn(Pos2) -> Point, map_ui: &mut crate::state::MapUi) {
+fn pin_menu(app: &mut SnipeLightApp, resp: &egui::Response, clusters: &[Cluster], local: impl Fn(Pos2) -> Point, map_ui: &mut crate::state::MapUi) {
     if resp.secondary_clicked() {
         map_ui.menu_for = resp.interact_pointer_pos().map(&local).and_then(|p| pin_at(clusters, p)).map(|c| c.ids.clone()).unwrap_or_default();
     }
@@ -1138,7 +1138,7 @@ fn pin_menu(app: &mut LightcraftApp, resp: &egui::Response, clusters: &[Cluster]
 }
 
 /// The hovered pin's first photo as a thumbnail card above it (with the pin's photo count).
-fn hover_thumbnail(app: &mut LightcraftApp, ui: &egui::Ui, t: &Tokens, at: Pos2, ids: &[u64]) {
+fn hover_thumbnail(app: &mut SnipeLightApp, ui: &egui::Ui, t: &Tokens, at: Pos2, ids: &[u64]) {
     let Some(&first) = ids.first() else { return };
     crate::panels::grid::request_thumb(app, PhotoId(first), 256, 6);
     let card = Rect::from_center_size(pos2(at.x, at.y - 34.0 - 60.0), vec2(124.0, 96.0));
@@ -1168,7 +1168,7 @@ fn hover_thumbnail(app: &mut LightcraftApp, ui: &egui::Ui, t: &Tokens, at: Pos2,
 
 /// A click on a pin selects its photos (a cluster: all of them, the first active), so the
 /// filmstrip shows them selected and scrolls to the active one; Cmd/Ctrl adds them instead.
-fn select_pin(app: &mut LightcraftApp, ui: &egui::Ui, ids: &[PhotoId], m: egui::Modifiers, map_ui: &mut crate::state::MapUi) {
+fn select_pin(app: &mut SnipeLightApp, ui: &egui::Ui, ids: &[PhotoId], m: egui::Modifiers, map_ui: &mut crate::state::MapUi) {
     let Some(&first) = ids.first() else { return };
     map_ui.active_pin_photo = Some(first);
     let mode = if m.command { "add" } else { "replace" };
@@ -1224,7 +1224,7 @@ fn render_cluster_badge(p: &Painter, t: &Tokens, pos: Pos2, count: usize, select
 /// returns how many, the pointer and where they would land (`place`: the latitude stays inside
 /// Web Mercator's ±85.05°, the longitude wraps), and on the release frame sets their position
 /// there (`photo.setGps`, one undo step, overwriting a position they had).
-fn drop_photos(app: &mut LightcraftApp, ui: &egui::Ui, zone: Rect, place: impl Fn(Pos2) -> LatLon) -> Option<(usize, Pos2, LatLon)> {
+fn drop_photos(app: &mut SnipeLightApp, ui: &egui::Ui, zone: Rect, place: impl Fn(Pos2) -> LatLon) -> Option<(usize, Pos2, LatLon)> {
     let ids = app.ui.dragging_photos.clone()?;
     let at = ui.input(|i| i.pointer.latest_pos()).filter(|p| zone.contains(*p))?;
     let to = place(at);
@@ -1258,7 +1258,7 @@ fn drop_indicator(p: &Painter, t: &Tokens, at: Pos2, n: usize) {
     }
 }
 
-fn render_top_filter_bar(app: &mut LightcraftApp, ui: &mut egui::Ui, canvas: Rect, map_ui: &mut crate::state::MapUi, center: LatLon) {
+fn render_top_filter_bar(app: &mut SnipeLightApp, ui: &mut egui::Ui, canvas: Rect, map_ui: &mut crate::state::MapUi, center: LatLon) {
     let t = Tokens::get(ui.ctx());
     let bar_rect = Rect::from_min_size(pos2(canvas.left() + 16.0, canvas.top() + 14.0), vec2(canvas.width() - 32.0, 36.0));
     crate::widgets::register(ui, "map:filterBar", bar_rect);
@@ -1312,7 +1312,7 @@ fn render_top_filter_bar(app: &mut LightcraftApp, ui: &mut egui::Ui, canvas: Rec
     }
 }
 
-fn render_bottom_toolbar(app: &mut LightcraftApp, ui: &mut egui::Ui, canvas: Rect, map_ui: &mut crate::state::MapUi, zoom: &mut f64) -> bool {
+fn render_bottom_toolbar(app: &mut SnipeLightApp, ui: &mut egui::Ui, canvas: Rect, map_ui: &mut crate::state::MapUi, zoom: &mut f64) -> bool {
     let mut fit_clicked = false;
     let t = Tokens::get(ui.ctx());
     let bar_h = 36.0;
@@ -1404,7 +1404,7 @@ fn render_legend_overlay(ui: &mut egui::Ui, canvas: Rect, _map_ui: &mut crate::s
     }
 }
 
-fn render_loupe_popover(app: &mut LightcraftApp, ui: &mut egui::Ui, pin_pos: Pos2, photo_id: PhotoId, map_ui: &mut crate::state::MapUi) {
+fn render_loupe_popover(app: &mut SnipeLightApp, ui: &mut egui::Ui, pin_pos: Pos2, photo_id: PhotoId, map_ui: &mut crate::state::MapUi) {
     let t = Tokens::get(ui.ctx());
     let card_w = 230.0;
     let card_h = 100.0;
@@ -1450,13 +1450,13 @@ fn render_loupe_popover(app: &mut LightcraftApp, ui: &mut egui::Ui, pin_pos: Pos
 
 /// `center` moved by `delta` screen pixels at `zoom` (longitude wraps, latitude stops at the map's edge).
 fn moved_by(center: LatLon, delta: egui::Vec2, zoom: f64) -> LatLon {
-    use lightcraft_engine::map::mercator::{from_world, to_world};
+    use snipelight_engine::map::mercator::{from_world, to_world};
     let w = to_world(center, zoom);
     from_world(Point::new(w.x + f64::from(delta.x), w.y + f64::from(delta.y)), zoom)
 }
 
 fn render_left_navigator(
-    app: &mut LightcraftApp,
+    app: &mut SnipeLightApp,
     ui: &mut egui::Ui,
     rects: (Rect, Rect),
     nav_dims: (f32, f32),
@@ -1562,7 +1562,7 @@ mod tests {
     /// A photo moved: they are.
     #[test]
     fn a_rating_keeps_the_saved_locations_counts_and_a_move_drops_them() {
-        let mut app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services::default());
+        let mut app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services::default());
         let ids: Vec<u64> = app.session.visible().iter().map(|p| p.0).collect();
         app.session.execute("photo.setGps", &json!({"ids": &ids[..2], "lat": 48.86, "lon": 2.33})).unwrap();
         refresh_points(&mut app);
@@ -1577,7 +1577,7 @@ mod tests {
 
     #[test]
     fn headless_map_view_renders_cleanly() {
-        let mut app = LightcraftApp::new(lightcraft_engine::Session::new(), Services::default());
+        let mut app = SnipeLightApp::new(snipelight_engine::Session::new(), Services::default());
         app.ui.view = ViewMode::Map;
 
         let mut view = HeadlessView::new();
@@ -1587,12 +1587,12 @@ mod tests {
         });
 
         assert_eq!(app.ui.view, ViewMode::Map);
-        assert_eq!(app.session.map.effective_source(), lightcraft_engine::map::TileSource::Osm);
+        assert_eq!(app.session.map.effective_source(), snipelight_engine::map::TileSource::Osm);
     }
 
     #[test]
     fn continuous_zoom_and_pan_preserves_coordinates() {
-        let mut app = LightcraftApp::new(lightcraft_engine::Session::new(), Services::default());
+        let mut app = SnipeLightApp::new(snipelight_engine::Session::new(), Services::default());
         app.ui.view = ViewMode::Map;
         app.ui.map.center_lat = 45.57;
         app.ui.map.center_lon = -73.2;
@@ -1621,7 +1621,7 @@ mod tests {
 
     #[test]
     fn navigator_zoom_is_independent_from_map_zoom() {
-        let mut app = LightcraftApp::new(lightcraft_engine::Session::new(), Services::default());
+        let mut app = SnipeLightApp::new(snipelight_engine::Session::new(), Services::default());
         app.ui.view = ViewMode::Map;
         app.ui.map.zoom = 14.0;
         app.ui.map.navigator_zoom = 3.0;
@@ -1640,7 +1640,7 @@ mod tests {
     /// commands, `map.setView` and Fit to Photos keep the view at 0 instead of panicking in `clamp`.
     #[test]
     fn a_source_with_no_zoom_past_zero_draws_and_zooms() {
-        let mut app = LightcraftApp::new(lightcraft_engine::Session::new(), Services::default());
+        let mut app = SnipeLightApp::new(snipelight_engine::Session::new(), Services::default());
         app.session
             .execute(
                 "map.tileSource",
@@ -1665,21 +1665,21 @@ mod tests {
         png: Vec<u8>,
     }
 
-    impl lightcraft_engine::map::Transport for FakeTiles {
+    impl snipelight_engine::map::Transport for FakeTiles {
         fn get(
             &self,
             url: &str,
             _headers: &[(&'static str, String)],
             _max: usize,
             _cancel: &std::sync::atomic::AtomicBool,
-        ) -> Result<lightcraft_engine::map::HttpResponse, lightcraft_engine::map::TransportError> {
+        ) -> Result<snipelight_engine::map::HttpResponse, snipelight_engine::map::TransportError> {
             self.urls.lock().unwrap().push(url.to_string());
-            Ok(lightcraft_engine::map::HttpResponse { status: 200, headers: vec![], body: self.png.clone() })
+            Ok(snipelight_engine::map::HttpResponse { status: 200, headers: vec![], body: self.png.clone() })
         }
     }
 
     fn fake_tiles() -> std::sync::Arc<FakeTiles> {
-        use lightcraft_codecs::{EncodeImage, EncodeMeta, Samples, encode_png};
+        use snipelight_codecs::{EncodeImage, EncodeMeta, Samples, encode_png};
         let data: Vec<u8> = (0..256 * 256).flat_map(|_| [10u8, 120, 200, 255]).collect();
         let png = encode_png(&EncodeImage::new(256, 256, 4, Samples::U8(&data)), &EncodeMeta::default()).unwrap();
         std::sync::Arc::new(FakeTiles { urls: std::sync::Mutex::new(Vec::new()), png })
@@ -1687,9 +1687,9 @@ mod tests {
 
     /// A session whose map uses `id` (a custom source, so tests don't share textures) served by
     /// the fake transport.
-    fn session_with_fake_tiles(id: &str, fake: std::sync::Arc<FakeTiles>) -> lightcraft_engine::Session {
-        use lightcraft_engine::map::{TileService, TileSource};
-        let mut session = lightcraft_engine::Session::new();
+    fn session_with_fake_tiles(id: &str, fake: std::sync::Arc<FakeTiles>) -> snipelight_engine::Session {
+        use snipelight_engine::map::{TileService, TileSource};
+        let mut session = snipelight_engine::Session::new();
         let source = TileSource::custom(Some(id), "https://tiles.test/{z}/{x}/{y}.png", Some("© Test tiles"), Some(19)).unwrap();
         session
             .execute(
@@ -1702,7 +1702,7 @@ mod tests {
     }
 
     /// Draws `center` at `zoom` in a 512 × 512 map once and returns what was drawn.
-    fn draw_once(session: &mut lightcraft_engine::Session, center: LatLon, zoom: f64) -> tiles::Drawn {
+    fn draw_once(session: &mut snipelight_engine::Session, center: LatLon, zoom: f64) -> tiles::Drawn {
         let mut view = HeadlessView::new();
         let raw = HeadlessView::raw_input(vec2(600.0, 600.0), 1.0, 0.0, vec![]);
         let mut drawn = tiles::Drawn::default();
@@ -1713,7 +1713,7 @@ mod tests {
         drawn
     }
 
-    fn wait_idle(session: &lightcraft_engine::Session) {
+    fn wait_idle(session: &snipelight_engine::Session) {
         let end = std::time::Instant::now() + std::time::Duration::from_secs(20);
         while !session.map.service().is_some_and(|s| s.is_idle()) {
             assert!(std::time::Instant::now() < end, "the tile service never finished");
@@ -1748,7 +1748,7 @@ mod tests {
         let center = LatLon::new(48.8566, 2.3522).unwrap();
         // one view across frames, as the app has: its textures keep what was drawn
         let mut view = HeadlessView::new();
-        let mut draw = |session: &mut lightcraft_engine::Session| {
+        let mut draw = |session: &mut snipelight_engine::Session| {
             let raw = HeadlessView::raw_input(vec2(600.0, 600.0), 1.0, 0.0, vec![]);
             let mut drawn = tiles::Drawn::default();
             view.run(raw, |ui| {
@@ -1759,7 +1759,7 @@ mod tests {
             drawn
         };
         let first = draw(&mut session);
-        assert!(first.missing > lightcraft_engine::map::service::MEMORY_TILES, "{first:?}");
+        assert!(first.missing > snipelight_engine::map::service::MEMORY_TILES, "{first:?}");
         wait_idle(&session);
         // a tile dropped before a frame took it is looked for again while in view (the map repaints
         // every 100 ms while one is missing)
@@ -1775,7 +1775,7 @@ mod tests {
     /// The offline source draws a grey map and starts no tile service (no threads, no network).
     #[test]
     fn the_offline_source_starts_no_tile_service() {
-        let mut session = lightcraft_engine::Session::new();
+        let mut session = snipelight_engine::Session::new();
         session.execute("map.tileSource", &json!({"offline": true})).unwrap();
         let drawn = draw_once(&mut session, LatLon::new(0.0, 0.0).unwrap(), 3.0);
         assert!(drawn.offline);
@@ -1787,7 +1787,7 @@ mod tests {
     /// session without `with_default_map_cache`) stays off the network.
     #[test]
     fn a_session_not_put_online_never_fetches() {
-        let mut session = lightcraft_engine::Session::new();
+        let mut session = snipelight_engine::Session::new();
         let drawn = draw_once(&mut session, LatLon::new(51.5, -0.12).unwrap(), 6.0);
         assert!(!drawn.offline && drawn.tiles == 0);
         assert!(session.map.service().is_some_and(|s| s.is_idle() && s.stats().requests == 0));
@@ -1796,7 +1796,7 @@ mod tests {
     /// The Esri layers are not in the Map Style list without an ArcGIS API key (docs/map.md).
     #[test]
     fn the_map_style_list_has_no_esri_layer_without_a_key() {
-        let session = lightcraft_engine::Session::new();
+        let session = snipelight_engine::Session::new();
         let offered: Vec<String> = session.map.offered().iter().map(|s| s.label().to_string()).collect();
         assert_eq!(offered, vec!["OpenStreetMap", "OpenTopoMap", "Offline (no tiles)"]);
     }

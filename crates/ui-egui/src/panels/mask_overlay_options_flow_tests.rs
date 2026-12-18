@@ -1,10 +1,10 @@
 //! Actual installed Masking panel; demo records only, no render/logic loop or OS services.
 //! Native Settings scope is private: this suite does not manufacture it or claim native-parent coverage.
-use super::LightcraftApp;
+use super::SnipeLightApp;
 use crate::{Services, headless::HeadlessView};
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect};
-use lightcraft_catalog::PhotoId;
-use lightcraft_pipeline::MaskView;
+use snipelight_catalog::PhotoId;
+use snipelight_pipeline::MaskView;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
@@ -46,7 +46,7 @@ fn owned_alias(key: &str) -> bool {
 }
 
 struct Fixture {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     photos: [PhotoId; 2],
     probe: Probe,
@@ -58,7 +58,7 @@ struct Fixture {
 impl Fixture {
     fn new() -> Self {
         let mut app =
-            LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, local_places: Some(vec![]), ..Default::default() });
+            SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services { png: None, local_places: Some(vec![]), ..Default::default() });
         let ids = app.session.visible_cloned();
         let photos = [ids[0], ids[1]];
         app.run("library.select", json!({"ids":[photos[0].0,photos[1].0],"active":photos[0].0})).unwrap();

@@ -13,8 +13,8 @@ pub const FONT_SEMIBOLD: &str = "semibold";
 const WEB_CHINESE_FONT: &str = "web Noto Sans CJK SC";
 
 /// Shared colour-label palette for badges, thumbnail surrounds and feedback.
-pub fn label_color(label: lightcraft_catalog::ColorLabel) -> Color32 {
-    use lightcraft_catalog::ColorLabel;
+pub fn label_color(label: snipelight_catalog::ColorLabel) -> Color32 {
+    use snipelight_catalog::ColorLabel;
     match label {
         ColorLabel::Red => Color32::from_rgb(222, 72, 72),
         ColorLabel::Yellow => Color32::from_rgb(232, 196, 58),
@@ -25,12 +25,12 @@ pub fn label_color(label: lightcraft_catalog::ColorLabel) -> Color32 {
 }
 
 /// A translucent label colour over thumbnail chrome; selection remains brighter.
-pub fn label_background(base: Color32, label: Option<lightcraft_catalog::ColorLabel>, selected: bool) -> Color32 {
+pub fn label_background(base: Color32, label: Option<snipelight_catalog::ColorLabel>, selected: bool) -> Color32 {
     label.map_or(base, |l| base.lerp_to_gamma(label_color(l), if selected { 0.32 } else { 0.22 }))
 }
 
 /// Label confirmations use a pale colour and dark text, distinct from neutral/error HUDs.
-pub fn label_toast_colors(label: lightcraft_catalog::ColorLabel) -> (Color32, Color32) {
+pub fn label_toast_colors(label: snipelight_catalog::ColorLabel) -> (Color32, Color32) {
     (Color32::WHITE.lerp_to_gamma(label_color(label), 0.3), Color32::from_rgb(36, 24, 24))
 }
 
@@ -331,7 +331,7 @@ pub fn install_fonts(ctx: &egui::Context) {
 /// Install the browser's separately downloaded Chinese face alongside the embedded faces,
 /// without OS system font fallback (for headless views, scratch contexts, and tests).
 pub fn install_fonts_with_chinese(ctx: &egui::Context, chinese: Option<&Arc<FontData>>) {
-    let definitions = font_definitions_with_chinese(lightcraft_engine::CRAFT_FONTS, chinese);
+    let definitions = font_definitions_with_chinese(snipelight_engine::CRAFT_FONTS, chinese);
     ctx.data_mut(|d| d.insert_temp(installed_fonts_id(), Arc::new(definitions.clone())));
     ctx.set_fonts(definitions);
 }
@@ -345,14 +345,14 @@ pub fn install_fonts_with_chinese(ctx: &egui::Context, chinese: Option<&Arc<Font
 /// fontconfig scan for CJK), because `craft::ui::fonts` does not expose a pending-face query.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn install_fonts_with_os_fallback(ctx: &egui::Context, chinese: Option<&Arc<FontData>>, candidates: Arc<dyn craft::ui::fonts::FontCandidates>) {
-    install_fonts_with_craft_and_os_fallback(ctx, chinese, lightcraft_engine::CRAFT_FONTS, candidates);
+    install_fonts_with_craft_and_os_fallback(ctx, chinese, snipelight_engine::CRAFT_FONTS, candidates);
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 fn install_fonts_with_craft_and_os_fallback(
     ctx: &egui::Context,
     chinese: Option<&Arc<FontData>>,
-    craft: &'static [lightcraft_engine::CraftFont],
+    craft: &'static [snipelight_engine::CraftFont],
     candidates: Arc<dyn craft::ui::fonts::FontCandidates>,
 ) {
     use craft::ui::fonts::{OnDemandFonts, han_for_locale};
@@ -365,22 +365,22 @@ fn install_fonts_with_craft_and_os_fallback(
 }
 
 fn installed_fonts_id() -> egui::Id {
-    egui::Id::unique("lightcraft-installed-fonts")
+    egui::Id::unique("snipelight-installed-fonts")
 }
 
 /// The framework lays its text out by what it knows of the fonts installed through it: whether a `semibold` family
 /// exists (strong text, titles and section headers draw in it, else in the regular face) and the leading face's
-/// line height (control and row heights). LightCraft installs its own definitions, which the framework never sees,
+/// line height (control and row heights). SnipeLight installs its own definitions, which the framework never sees,
 /// so its headings drew regular and its rows short. Installing the framework's default stack first records those
 /// facts: its proportional face is the same Inter, and its `semibold` family has the same name as
-/// [`FONT_SEMIBOLD`]. LightCraft's definitions then replace the stack's faces. (A framework gap: an app with its own
+/// [`FONT_SEMIBOLD`]. SnipeLight's definitions then replace the stack's faces. (A framework gap: an app with its own
 /// font definitions has no call that records them; see the port's framework-gaps.md.)
 ///
-/// Once per context, before a pass (`LightcraftApp::try_install_framework`): inside a pass the framework's install asks
-/// for the pass to be run again. LightCraft's own definitions, when they are installed already, go back at once.
+/// Once per context, before a pass (`SnipeLightApp::try_install_framework`): inside a pass the framework's install asks
+/// for the pass to be run again. SnipeLight's own definitions, when they are installed already, go back at once.
 pub fn tell_framework_fonts(ctx: &egui::Context) {
     use craft::ui::fonts::{I18nScripts, UiFonts};
-    let told = egui::Id::unique("lightcraft-framework-fonts-told");
+    let told = egui::Id::unique("snipelight-framework-fonts-told");
     if ctx.data(|d| d.get_temp::<bool>(told)).is_some() {
         return;
     }
@@ -396,19 +396,19 @@ pub fn tell_framework_fonts(ctx: &egui::Context) {
 /// On desktop, [`install_fonts_with_os_fallback`] fills in installed system fonts on demand;
 /// without OS fallback (web builds, headless views, and tests), CJK text without craft-fonts or
 /// that separate face shows boxes.
-pub fn font_definitions(craft: &'static [lightcraft_engine::CraftFont]) -> FontDefinitions {
+pub fn font_definitions(craft: &'static [snipelight_engine::CraftFont]) -> FontDefinitions {
     font_definitions_with_chinese(craft, None)
 }
 
 /// The web build keeps the large Simplified Chinese face outside the size-limited WASM module.
 /// Prefer it for Chinese UI text, including Traditional Chinese until it has its own face.
-pub fn font_definitions_with_chinese(craft: &'static [lightcraft_engine::CraftFont], chinese: Option<&Arc<FontData>>) -> FontDefinitions {
+pub fn font_definitions_with_chinese(craft: &'static [snipelight_engine::CraftFont], chinese: Option<&Arc<FontData>>) -> FontDefinitions {
     let mut fonts = FontDefinitions::default();
     fonts.font_data.insert("Inter".into(), Arc::new(FontData::from_static(include_bytes!("../../../assets/fonts/Inter-Regular.ttf"))));
     fonts.font_data.insert("Inter-SemiBold".into(), Arc::new(FontData::from_static(include_bytes!("../../../assets/fonts/Inter-SemiBold.ttf"))));
     // Craft-fonts faces in preference order for a family drawn in `style`.
     let fallback = |style: &str| {
-        lightcraft_engine::fonts::ui_fallback(craft, crate::i18n::language().script(), style)
+        snipelight_engine::fonts::ui_fallback(craft, crate::i18n::language().script(), style)
             .into_iter()
             .map(craft_font_name)
             .collect::<Vec<String>>()
@@ -463,7 +463,7 @@ pub fn font_definitions_with_chinese(craft: &'static [lightcraft_engine::CraftFo
 /// The font families used by this app instance, including the browser's separately loaded face.
 pub fn font_credits(chinese_loaded: bool) -> String {
     let mut families = vec!["Inter"];
-    for f in lightcraft_engine::CRAFT_FONTS {
+    for f in snipelight_engine::CRAFT_FONTS {
         if !families.contains(&f.family) {
             families.push(f.family);
         }
@@ -490,7 +490,7 @@ fn strong_weight(bytes: &'static [u8]) -> Option<FontData> {
     Some(face.tweak(tweak))
 }
 
-fn craft_font_name(f: &lightcraft_engine::CraftFont) -> String {
+fn craft_font_name(f: &snipelight_engine::CraftFont) -> String {
     format!("craft-fonts {} {}", f.family, f.style)
 }
 
@@ -506,13 +506,13 @@ pub const WHEEL_STRIP_SHARE: f32 = 1.0 / 3.0;
 pub const WHEEL_ZOOM_PER_POINT: f32 = 40.0 / 200.0 / WHEEL_LINE_POINTS;
 
 fn theme_id() -> egui::Id {
-    egui::Id::unique("lightcraft-theme")
+    egui::Id::unique("snipelight-theme")
 }
 
-/// The framework theme for `kind`: the suite default with LightCraft's own colours pinned on the framework's
+/// The framework theme for `kind`: the suite default with SnipeLight's own colours pinned on the framework's
 /// surfaces, text, lines, hover and pressed fills and accent (selection, focus and text-selection looks stay the
 /// framework's: suite-wide look changes come as a group, UI522), so framework panels, docks, dialogs and controls sit in the same
-/// colours as LightCraft's own chrome (the suite default's lighter grey panels and dialogs looked like a different
+/// colours as SnipeLight's own chrome (the suite default's lighter grey panels and dialogs looked like a different
 /// app). One definition per theme for the life of the process, so the framework's token cache keeps its identity.
 pub fn framework_theme(kind: ThemeKind) -> Option<Arc<craft::theme::ThemeDef>> {
     static THEMES: std::sync::OnceLock<Vec<Option<Arc<craft::theme::ThemeDef>>>> = std::sync::OnceLock::new();
@@ -520,7 +520,7 @@ pub fn framework_theme(kind: ThemeKind) -> Option<Arc<craft::theme::ThemeDef>> {
     ThemeKind::ALL.iter().position(|&k| k == kind).and_then(|at| all.get(at)).cloned().flatten()
 }
 
-/// The dim behind a modal dialog: the window's colours at about 45%, as LightCraft's dialogs always dimmed it.
+/// The dim behind a modal dialog: the window's colours at about 45%, as SnipeLight's dialogs always dimmed it.
 pub const SCRIM_ALPHA: u8 = 140;
 
 fn build_framework_theme(kind: ThemeKind) -> Option<craft::theme::ThemeDef> {
@@ -528,8 +528,8 @@ fn build_framework_theme(kind: ThemeKind) -> Option<craft::theme::ThemeDef> {
     let base = craft::theme::builtins().iter().find(|theme| theme.id.as_str() == craft::theme::SUITE_DEFAULT)?;
     let t = Tokens::for_kind(kind);
     let mut theme = base.clone();
-    theme.id = ThemeId::parse(&format!("lightcraft.{}", kind.id())).ok()?;
-    theme.name = format!("LightCraft {}", kind.label());
+    theme.id = ThemeId::parse(&format!("snipelight.{}", kind.id())).ok()?;
+    theme.name = format!("SnipeLight {}", kind.label());
     theme.apps.clear();
     theme.mode_seeds = ModeSeeds::default();
     theme.seeds.neutral = Rgba::from(t.chrome);
@@ -569,12 +569,12 @@ pub fn current(ctx: &egui::Context) -> Option<ThemeKind> {
 
 /// Windows only: tell the window its theme again, the first time it has focus. A first theme that
 /// reaches a focused window as it comes up changes the title's colour but not the caption's, so
-/// with LightCraft dark on a light system the title is white on a light caption (it looks blank),
+/// with SnipeLight dark on a light system the title is white on a light caption (it looks blank),
 /// and light on dark is dark on dark, until focus next moves (#3381). The same command repaints
 /// the caption once the window is up. A window that opens without focus shows the right colours
 /// from the start.
 pub fn refresh_window_on_first_focus(ctx: &egui::Context) {
-    let done = egui::Id::unique("lightcraft-window-theme-refreshed");
+    let done = egui::Id::unique("snipelight-window-theme-refreshed");
     if !cfg!(target_os = "windows") || !ctx.input(|i| i.focused) || ctx.data(|d| d.get_temp::<bool>(done)).is_some() {
         return;
     }
@@ -681,7 +681,7 @@ mod tests {
             }
             // the selected ring also sits on a selected cell (square grid, filmstrip), label-tinted or not
             let mut selected_cells = vec![("grid", t.grid_bg), ("selected cell", t.cell_selected)];
-            for label in lightcraft_catalog::ColorLabel::ALL {
+            for label in snipelight_catalog::ColorLabel::ALL {
                 selected_cells.push(("labelled selected cell", label_background(t.cell_selected, Some(label), true)));
             }
             for (what, surface) in selected_cells {
@@ -741,10 +741,10 @@ mod tests {
         assert_eq!(first_frame(true), first_frame(false) + 1);
     }
 
-    /// The framework draws its panels, docks and dialogs in LightCraft's own colours in every theme (the suite
+    /// The framework draws its panels, docks and dialogs in SnipeLight's own colours in every theme (the suite
     /// default's lighter grey looked like another app), and one definition per theme keeps the token cache's identity.
     #[test]
-    fn the_framework_theme_carries_lightcraft_colours_in_every_theme() {
+    fn the_framework_theme_carries_snipelight_colours_in_every_theme() {
         use craft::theme::{ColorToken, Rgba};
         for kind in ThemeKind::ALL {
             let theme = framework_theme(kind).expect("a framework theme");
@@ -830,13 +830,13 @@ mod tests {
     /// The craft-fonts face for `script` is in every UI family and draws the non-ASCII
     /// characters of `name` in each of them.
     fn folder_name_has_glyphs_in_every_ui_family(script: &str, name: &str) {
-        if lightcraft_engine::CRAFT_FONTS.is_empty() {
-            lightcraft_testkit::skip!(Fonts, "built without CRAFT_FONTS_DIR: no craft-fonts to check");
+        if snipelight_engine::CRAFT_FONTS.is_empty() {
+            snipelight_testkit::skip!(Fonts, "built without CRAFT_FONTS_DIR: no craft-fonts to check");
             return;
         }
-        let face = lightcraft_engine::CRAFT_FONTS.iter().find(|f| f.covers(script)).unwrap_or_else(|| panic!("font input includes {script}"));
+        let face = snipelight_engine::CRAFT_FONTS.iter().find(|f| f.covers(script)).unwrap_or_else(|| panic!("font input includes {script}"));
         set_language(Locale::En);
-        let definitions = font_definitions(lightcraft_engine::CRAFT_FONTS);
+        let definitions = font_definitions(snipelight_engine::CRAFT_FONTS);
         let face_name = craft_font_name(face);
         assert!(definitions.font_data.contains_key(&face_name));
         // (The strong family has the face's heavier twin instead when it is a variable font.)
@@ -863,14 +863,14 @@ mod tests {
 
     #[test]
     fn native_chinese_face_falls_back_after_default_faces() {
-        static FACES: &[lightcraft_engine::CraftFont] = &[
-            lightcraft_engine::CraftFont {
+        static FACES: &[snipelight_engine::CraftFont] = &[
+            snipelight_engine::CraftFont {
                 family: "BIZ UDPGothic",
                 style: "Regular",
                 scripts: &["Jpan", "Latn"],
                 bytes: include_bytes!("../../../assets/fonts/Inter-Regular.ttf"),
             },
-            lightcraft_engine::CraftFont {
+            snipelight_engine::CraftFont {
                 family: "Noto Sans CJK SC",
                 style: "Regular",
                 scripts: &["Hans", "Latn"],
@@ -899,13 +899,13 @@ mod tests {
     fn separate_web_chinese_face_is_available_in_every_ui_family() {
         // Simulate the WASM build, which embeds only the Japanese face. The Chinese face arrives
         // as a separate file and must precede that face when the UI uses Chinese.
-        static JAPANESE: &[lightcraft_engine::CraftFont] = &[lightcraft_engine::CraftFont {
+        static JAPANESE: &[snipelight_engine::CraftFont] = &[snipelight_engine::CraftFont {
             family: "BIZ UDPGothic",
             style: "Regular",
             scripts: &["Jpan", "Latn"],
             bytes: include_bytes!("../../../assets/fonts/Inter-Regular.ttf"),
         }];
-        let embedded = lightcraft_engine::CRAFT_FONTS.iter().find(|font| font.family == "Noto Sans CJK SC" && font.style == "Regular");
+        let embedded = snipelight_engine::CRAFT_FONTS.iter().find(|font| font.family == "Noto Sans CJK SC" && font.style == "Regular");
         let fallback: &'static [u8] = include_bytes!("../../../assets/fonts/Inter-Regular.ttf");
         let source = embedded.map_or(fallback, |font| font.bytes);
         let chinese = Arc::new(FontData::from_static(source));
@@ -970,8 +970,8 @@ mod tests {
     }
 
     /// The craft-fonts face for Arabic, when it is a variable font with a weight axis.
-    fn variable_arabic_face() -> Option<&'static lightcraft_engine::CraftFont> {
-        let face = lightcraft_engine::CRAFT_FONTS.iter().find(|font| font.covers("Arab"))?;
+    fn variable_arabic_face() -> Option<&'static snipelight_engine::CraftFont> {
+        let face = snipelight_engine::CRAFT_FONTS.iter().find(|font| font.covers("Arab"))?;
         FontData::from_static(face.bytes).variation_axes().iter().any(|axis| axis.tag.to_be_bytes() == *b"wght").then_some(face)
     }
 
@@ -986,8 +986,8 @@ mod tests {
         }
         set_language(Locale::En);
         // When an Arabic word is laid out regular and strong at the same size
-        let (regular_width, regular_ink) = width_and_ink(font_definitions(lightcraft_engine::CRAFT_FONTS), ARABIC_WORD, FontFamily::Proportional);
-        let (strong_width, strong_ink) = width_and_ink(font_definitions(lightcraft_engine::CRAFT_FONTS), ARABIC_WORD, semibold_family());
+        let (regular_width, regular_ink) = width_and_ink(font_definitions(snipelight_engine::CRAFT_FONTS), ARABIC_WORD, FontFamily::Proportional);
+        let (strong_width, strong_ink) = width_and_ink(font_definitions(snipelight_engine::CRAFT_FONTS), ARABIC_WORD, semibold_family());
         eprintln!("{ARABIC_WORD}: regular {regular_width} px, ink {regular_ink}; strong {strong_width} px, ink {strong_ink}");
         // Then the strong one is wider and puts down more ink
         assert!(strong_width > regular_width, "strong Arabic is wider than regular: strong {strong_width} px, regular {regular_width} px");
@@ -1005,7 +1005,7 @@ mod tests {
         };
         set_language(Locale::En);
         // When the UI builds its fonts
-        let definitions = font_definitions(lightcraft_engine::CRAFT_FONTS);
+        let definitions = font_definitions(snipelight_engine::CRAFT_FONTS);
         // Then the regular Arabic face is the font file untouched, and the only Arabic face of
         // the regular and monospace families
         let name = craft_font_name(arabic);
@@ -1044,7 +1044,7 @@ mod tests {
     #[test]
     fn a_static_face_has_no_strong_twin() {
         // Given a face without a weight axis for another script
-        static FACES: &[lightcraft_engine::CraftFont] = &[lightcraft_engine::CraftFont {
+        static FACES: &[snipelight_engine::CraftFont] = &[snipelight_engine::CraftFont {
             family: "Static Sans",
             style: "Regular",
             scripts: &["Thai"],
@@ -1091,11 +1091,11 @@ mod tests {
     #[test]
     fn hindi_renders_without_boxes_even_without_craft_fonts() {
         use craft::ui::fonts::on_demand_registered;
-        let Some(face) = lightcraft_engine::CRAFT_FONTS.iter().find(|f| f.covers("Deva")) else {
-            lightcraft_testkit::skip!(Fonts, "no Devanagari face in craft-fonts to offer as a system font");
+        let Some(face) = snipelight_engine::CRAFT_FONTS.iter().find(|f| f.covers("Deva")) else {
+            snipelight_testkit::skip!(Fonts, "no Devanagari face in craft-fonts to offer as a system font");
             return;
         };
-        let file = std::env::temp_dir().join(format!("lightcraft-os-fallback-deva-{}.ttf", std::process::id()));
+        let file = std::env::temp_dir().join(format!("snipelight-os-fallback-deva-{}.ttf", std::process::id()));
         std::fs::write(&file, face.bytes).expect("write the Devanagari face");
         let candidates = OneFile { script: "Deva", file: file.clone() };
         set_language(Locale::En);

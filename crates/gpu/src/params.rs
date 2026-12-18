@@ -1,13 +1,13 @@
 //! Parameter blocks: the per-pixel stage's [`FinishParams`] packed into the 32-bit words the
 //! `finish` kernel reads (`F_*` constants, generated from [`FIELDS`]), plus its auxiliary tables.
 
-use lightcraft_develop::VignetteStyle;
-use lightcraft_pipeline::colorops::POINT_WORDS;
-use lightcraft_pipeline::finish::{FinishParams, GrainModel, MASK_TERMS, srgb_lut};
+use snipelight_develop::VignetteStyle;
+use snipelight_pipeline::colorops::POINT_WORDS;
+use snipelight_pipeline::finish::{FinishParams, GrainModel, MASK_TERMS, srgb_lut};
 
 use crate::ctx::{FailKind, fail};
 
-/// Entries per tone-curve table (`lightcraft_pipeline::finish` builds them at this size).
+/// Entries per tone-curve table (`snipelight_pipeline::finish` builds them at this size).
 pub const CURVE_N: u32 = 1024;
 
 /// Set on every word of a float render's output: the values are at least 0, so the sign bit is
@@ -146,10 +146,10 @@ const FIELDS: &[(&str, usize)] = &[
     ("LR_HS", 1),
     ("LR_HL", 1),
     ("LR_HL_ALPHA", 1),
-    ("LR_HL_TAB", lightcraft_pipeline::proraw::LR_KNOTS),
+    ("LR_HL_TAB", snipelight_pipeline::proraw::LR_KNOTS),
     ("LR_SH", 1),
     ("LR_SH_ALPHA", 1),
-    ("LR_SH_TAB", lightcraft_pipeline::proraw::LR_KNOTS),
+    ("LR_SH_TAB", snipelight_pipeline::proraw::LR_KNOTS),
     // a float render (`finish_deep`): the exact sRGB curve, and three words per pixel in `out`, each
     // a linear value with `DEEP_WRITTEN` set
     ("DEEP", 1),
@@ -288,7 +288,7 @@ fn proraw_fields(p: &mut Block, aux: &mut Vec<f32>, fp: &FinishParams) {
 /// empty parameter block with a truncated aux table, which the caller discards (CPU fallback).
 pub fn finish_block(fp: &FinishParams, masks: &[[f32; MASK_TERMS]], present: &Present, deep: bool) -> (Vec<u32>, Vec<f32>) {
     let (tone, chroma): (&[f32], &[f32]) = match &fp.proraw {
-        Some(map) => (map.lut(), &[1.0; lightcraft_pipeline::tone::CHROMA_N]),
+        Some(map) => (map.lut(), &[1.0; snipelight_pipeline::tone::CHROMA_N]),
         None => (fp.tone.lut(), fp.tone.chroma_lut()),
     };
     let mut aux = tone.to_vec();
@@ -401,7 +401,7 @@ pub fn finish_block(fp: &FinishParams, masks: &[[f32; MASK_TERMS]], present: &Pr
         p.f("BALANCE", *balance);
     }
     p.f("SKIN", ops.skin);
-    p.fs("BANDH", lightcraft_pipeline::colorops::band_hues());
+    p.fs("BANDH", snipelight_pipeline::colorops::band_hues());
     p.fs("VIG_VIEW", &fp.view);
 
     if let Some(v) = &fp.vig {

@@ -2,12 +2,12 @@
 
 use serde_json::{Value, json};
 
-use lightcraft_catalog::{ColorLabel, Op};
+use snipelight_catalog::{ColorLabel, Op};
 
 use super::{CommandSpec, always, bad, bool_or, cmd, f64_or, has_selection, str_param};
 use crate::Result;
 
-fn rename_args(s: &crate::Session, p: &Value, c: &str) -> Result<(Vec<lightcraft_catalog::PhotoId>, String, usize)> {
+fn rename_args(s: &crate::Session, p: &Value, c: &str) -> Result<(Vec<snipelight_catalog::PhotoId>, String, usize)> {
     let template = str_param(p, "template").ok_or_else(|| bad(c, "missing `template`"))?.to_string();
     let start = p.get("start").and_then(Value::as_u64).unwrap_or(1);
     let ids = s.targets(p)?;
@@ -68,7 +68,7 @@ fn set_names_ops(s: &crate::Session, names: &[String; 5]) -> Vec<Op> {
 /// Auto-Tag Photos). GPX times are UTC; capture times are the camera's local clock, so a photo's
 /// recorded zone (Exif `OffsetTimeOriginal`) or the `offset` parameter converts them.
 fn auto_tag_tracklog(s: &mut crate::Session, p: &Value) -> Result<Value> {
-    use lightcraft_meta::{DateTime, Match, parse_gpx};
+    use snipelight_meta::{DateTime, Match, parse_gpx};
     const C: &str = "photo.autoTagTracklog";
     // the bound this command always had; the Map view's track log (which keeps the parsed file) has less
     const MAX_GPX_BYTES: u64 = 256 << 20;
@@ -125,7 +125,7 @@ fn auto_tag_tracklog(s: &mut crate::Session, p: &Value) -> Result<Value> {
     }
     let tagged = photos.len();
     if !bool_or(p, "dryRun", false) && !ops.is_empty() {
-        // the positions are LightCraft's (as photo.setGps's): marked once the commit landed (a
+        // the positions are SnipeLight's (as photo.setGps's): marked once the commit landed (a
         // refused one marks nothing), before the sidecars are written after the command, so they
         // and an undo follow them
         let ids: Vec<_> = ops
@@ -138,7 +138,7 @@ fn auto_tag_tracklog(s: &mut crate::Session, p: &Value) -> Result<Value> {
         s.commit("Auto-Tag from Tracklog", Op::Batch { ops })?;
         s.own_gps(ids);
     }
-    let iso = |t: f64| format!("{}Z", lightcraft_catalog::dates::civil(t.floor() as i64));
+    let iso = |t: f64| format!("{}Z", snipelight_catalog::dates::civil(t.floor() as i64));
     Ok(json!({
         "tagged": tagged,
         "interpolated": interpolated,
@@ -183,7 +183,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "{ids?, time?: `2026-09-30T14:05:00` (the active photo gets it, the others shift by the same amount), each?: bool (every photo gets `time`), shift?: seconds, hours?: time-zone shift in hours} → {changed, captured: [..], unreadable: photos skipped because their capture time can't be read}",
             has_selection,
             |s, p| {
-                use lightcraft_catalog::dates::{iso_seconds, normalize_iso, shift_iso};
+                use snipelight_catalog::dates::{iso_seconds, normalize_iso, shift_iso};
                 let c = "photo.setCaptureTime";
                 let targets: Vec<_> = s.targets(p)?.into_iter().filter(|id| s.catalog.photo(*id).is_some()).collect();
                 if targets.is_empty() {
@@ -257,7 +257,7 @@ pub fn specs() -> Vec<CommandSpec> {
                     let changed: Vec<_> = ops.iter().filter_map(|op| if let Op::SetCaptured { id, .. } = op { Some(*id) } else { None }).collect();
                     s.commit("Edit Capture Time", Op::Batch { ops })?;
                     // once it landed: the sidecars, written after the command, and an undo follow
-                    // LightCraft's capture time (Session::captured_edited)
+                    // SnipeLight's capture time (Session::captured_edited)
                     s.own_captured(changed);
                 }
                 Ok(json!({"changed": n, "captured": out, "unreadable": unreadable}))

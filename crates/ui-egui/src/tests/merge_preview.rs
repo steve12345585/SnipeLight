@@ -5,7 +5,7 @@ use std::time::Duration;
 use serde_json::json;
 
 use crate::headless::Headless;
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 const T: Duration = Duration::from_secs(120);
 
@@ -30,16 +30,16 @@ fn a_click_on_the_merge_preview_zooms_in_and_a_drag_pans() {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let mut paths = Vec::new();
-    for (i, bytes) in lightcraft_merge::synth::bracket_dngs(1600, 1200, &[-2.0, 0.0, 2.0]).unwrap().into_iter().enumerate() {
+    for (i, bytes) in snipelight_merge::synth::bracket_dngs(1600, 1200, &[-2.0, 0.0, 2.0]).unwrap().into_iter().enumerate() {
         let p = dir.join(format!("IMG_{i}.dng"));
         std::fs::write(&p, bytes).unwrap();
         paths.push(p.to_string_lossy().to_string());
     }
-    let mut session = lightcraft_engine::Session::new().with_fs();
+    let mut session = snipelight_engine::Session::new().with_fs();
     let r = session.execute("library.import", &json!({"paths": paths})).unwrap();
     let ids: Vec<u64> = r["imported"].as_array().unwrap().iter().map(|v| v.as_u64().unwrap()).collect();
     session.execute("library.select", &json!({"ids": ids})).unwrap();
-    let mut h = Headless::new(LightcraftApp::new(session, Services { png: None, ..Default::default() }), [1200.0, 800.0], 1.0);
+    let mut h = Headless::new(SnipeLightApp::new(session, Services { png: None, ..Default::default() }), [1200.0, 800.0], 1.0);
     h.settle(T);
     crate::merge::open(&mut h.app, "merge.hdr").unwrap();
     assert!(h.step_until(T, |h| h.app.merge.preview.is_some() && h.app.merge.preview_task.is_none()), "the preview rendered");
@@ -86,17 +86,17 @@ fn the_merge_dialog_says_when_a_brackets_tone_curve_is_not_undone() {
         let bytes: Vec<u8> =
             (0..w * h).flat_map(|p| [((p % w) as f32 * 1.2 * gain).min(255.0) as u8, ((p / w) as f32 * 2.0 * gain).min(255.0) as u8, 90]).collect();
         let png =
-            lightcraft_codecs::encode_png(&lightcraft_codecs::EncodeImage::new(w, h, 3, lightcraft_codecs::Samples::U8(&bytes)), &Default::default())
+            snipelight_codecs::encode_png(&snipelight_codecs::EncodeImage::new(w, h, 3, snipelight_codecs::Samples::U8(&bytes)), &Default::default())
                 .unwrap();
         let p = dir.join(format!("IMG_{i}.png"));
         std::fs::write(&p, png).unwrap();
         paths.push(p.to_string_lossy().to_string());
     }
-    let mut session = lightcraft_engine::Session::new().with_fs();
+    let mut session = snipelight_engine::Session::new().with_fs();
     let r = session.execute("library.import", &json!({"paths": paths})).unwrap();
     let ids: Vec<u64> = r["imported"].as_array().unwrap().iter().map(|v| v.as_u64().unwrap()).collect();
     session.execute("library.select", &json!({"ids": ids})).unwrap();
-    let mut h = Headless::new(LightcraftApp::new(session, Services { png: None, ..Default::default() }), [1200.0, 800.0], 1.0);
+    let mut h = Headless::new(SnipeLightApp::new(session, Services { png: None, ..Default::default() }), [1200.0, 800.0], 1.0);
     h.settle(T);
     crate::merge::open(&mut h.app, "merge.hdr").unwrap();
     assert!(h.step_until(T, |h| h.app.merge.preview.is_some() && h.app.merge.preview_task.is_none()), "the preview rendered");

@@ -3,9 +3,9 @@
 use super::*;
 use crate::{Services, headless::HeadlessView};
 use egui::{Event, Key, Modifiers, PointerButton, Pos2};
-use lightcraft_catalog::{HistoryStep, Op, Photo, PhotoId, Source, Version};
-use lightcraft_develop::DevelopSettings;
-use lightcraft_engine::{Selection, Session};
+use snipelight_catalog::{HistoryStep, Op, Photo, PhotoId, Source, Version};
+use snipelight_develop::DevelopSettings;
+use snipelight_engine::{Selection, Session};
 use serde_json::Value;
 use std::{collections::VecDeque, sync::Arc};
 const CLOCK: &str = "2026-10-01T12:00:00Z";
@@ -18,7 +18,7 @@ impl Drop for Drain {
         self.0.shapes.clear();
     }
 }
-fn model() -> LightcraftApp {
+fn model() -> SnipeLightApp {
     let mut session = Session::new();
     session.clock = Box::new(|| CLOCK.into());
     session.xmp.auto_write = false;
@@ -37,7 +37,7 @@ fn model() -> LightcraftApp {
         session.commit("Fixture", Op::AddPhoto { photo: Box::new(p) }).unwrap();
     }
     session.selection = Selection::single(PhotoId(101));
-    let mut app = LightcraftApp::new(session, Services { png: None, local_places: Some(vec![]), ..Default::default() });
+    let mut app = SnipeLightApp::new(session, Services { png: None, local_places: Some(vec![]), ..Default::default() });
     app.set_simulated_clock(Some(0.0));
     assert_eq!(app.run("album.create", json!({"name":"Parent folder","folder":true})).unwrap()["id"], 1);
     assert_eq!(app.run("album.create", json!({"name":"Unrelated album","addSelected":true})).unwrap()["id"], 2);
@@ -69,10 +69,10 @@ fn model() -> LightcraftApp {
     app.ui.settings.external_editor = "protected preference".into();
     app
 }
-fn history(entries: &[lightcraft_engine::UndoEntry]) -> Value {
+fn history(entries: &[snipelight_engine::UndoEntry]) -> Value {
     json!(entries.iter().map(|entry| json!({"label":entry.label,"op":entry.op,"folder":format!("{:?}",entry.folder)})).collect::<Vec<_>>())
 }
-fn document(app: &LightcraftApp) -> Value {
+fn document(app: &SnipeLightApp) -> Value {
     let s = &app.session;
     json!({"catalog":s.catalog,"revision":s.catalog.revision,"selection":s.selection,"previousActive":s.previous_active,
         "undo":history(&s.undo),"redo":history(&s.redo),"journal":s.journal,"commits":s.commits(),
@@ -81,14 +81,14 @@ fn document(app: &LightcraftApp) -> Value {
         "toolEffects":s.mask_tool_effects,"lastMerge":s.last_merge,"imports":s.import_defaults,"xmp":s.xmp,
         "lastExport":s.last_export,"presets":s.presets.iter().cloned().collect::<Vec<_>>(),"print":s.print,
         "templates":s.print_templates,"effects":s.mask_effects,"keywordSets":s.keyword_sets,"keywordSet":s.keyword_set,
-        "userLabelSets":s.label_sets,"labelSetReader":lightcraft_engine::cmd::manage::label_sets_json(s),
+        "userLabelSets":s.label_sets,"labelSetReader":snipelight_engine::cmd::manage::label_sets_json(s),
         "exportPresets":s.export_presets,"metadataPresets":s.metadata_presets,"filterPresets":s.filter_presets,"curvePresets":s.curve_presets,
         "recentKeywords":s.recent_keywords,"cacheMb":s.cache_mb,"slideshow":s.slideshow,"slideLayout":s.slide_layout,
         "slideOverlays":s.slide_overlays,"slideTitles":s.slide_titles,"holdView":s.hold_view})
 }
 struct Fixture {
-    app: LightcraftApp,
-    oracle: LightcraftApp,
+    app: SnipeLightApp,
+    oracle: SnipeLightApp,
     ctx: egui::Context,
     tick: u32,
     widgets: Vec<(String, egui::Rect)>,
@@ -349,9 +349,9 @@ fn label_names_pointer_all_rows_trim_empty_and_colour_defaults_keep_photos_and_u
     f.arm(CUSTOM, "", false);
     f.click("button:dialogOk");
     f.accepted(true);
-    assert_eq!(f.app.session.catalog.custom_label_name(lightcraft_catalog::ColorLabel::Red), Some("Ready"));
-    assert_eq!(f.app.session.catalog.custom_label_name(lightcraft_catalog::ColorLabel::Yellow), None);
-    assert_eq!(f.app.session.catalog.custom_label_name(lightcraft_catalog::ColorLabel::Blue), None);
+    assert_eq!(f.app.session.catalog.custom_label_name(snipelight_catalog::ColorLabel::Red), Some("Ready"));
+    assert_eq!(f.app.session.catalog.custom_label_name(snipelight_catalog::ColorLabel::Yellow), None);
+    assert_eq!(f.app.session.catalog.custom_label_name(snipelight_catalog::ColorLabel::Blue), None);
     f.undo_redo();
 }
 #[test]

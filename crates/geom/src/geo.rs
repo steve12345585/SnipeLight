@@ -1,5 +1,5 @@
 //! Geographic coordinates in degrees (WGS84): latitude in `[-90.0, 90.0]`, longitude in
-//! `[-180.0, 180.0]`. The Web Mercator projection lives in `lightcraft_engine::map::mercator`.
+//! `[-180.0, 180.0]`. The Web Mercator projection lives in `snipelight_engine::map::mercator`.
 
 use serde::{Deserialize, Serialize};
 

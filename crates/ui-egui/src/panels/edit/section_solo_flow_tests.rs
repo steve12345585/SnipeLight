@@ -1,10 +1,10 @@
 //! Physical-input Solo Mode through the actual right/Edit section header context menu.
 //! Public Menu lifecycle observes its live owner, not exiting alias paint. Original native packets remain frozen; no fake focus, hits or SDK intent.
-use crate::{LightcraftApp, Services, headless::HeadlessView, state::RightPanel};
+use crate::{SnipeLightApp, Services, headless::HeadlessView, state::RightPanel};
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect};
-use lightcraft_catalog::{HistoryStep, Op, Photo, PhotoId, Source, Version};
-use lightcraft_develop::DevelopSettings;
-use lightcraft_engine::{Selection, Session};
+use snipelight_catalog::{HistoryStep, Op, Photo, PhotoId, Source, Version};
+use snipelight_develop::DevelopSettings;
+use snipelight_engine::{Selection, Session};
 use serde_json::{Value, json};
 use std::{collections::VecDeque, sync::Arc};
 
@@ -44,7 +44,7 @@ impl Drop for Output {
     }
 }
 struct Fixture {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     photos: [PhotoId; 3],
     width: f32,
@@ -86,7 +86,7 @@ impl Fixture {
             session.commit("HDR fixture", Op::AddPhoto { photo: Box::new(p) }).unwrap();
         }
         session.selection = Selection::single(photos[0]);
-        let mut app = LightcraftApp::new(session, Services { png: None, local_places: Some(vec![]), ..Default::default() });
+        let mut app = SnipeLightApp::new(session, Services { png: None, local_places: Some(vec![]), ..Default::default() });
         app.set_simulated_clock(Some(0.0));
         app.run("library.select", json!({"ids":[101,102],"active":101})).unwrap();
         app.ui.right = RightPanel::Edit;
@@ -127,7 +127,7 @@ impl Fixture {
     fn normal() -> Self {
         Self::new(crate::state::RIGHT_WIDTH.default, crate::i18n::Locale::En)
     }
-    fn history(entries: &[lightcraft_engine::UndoEntry]) -> Value {
+    fn history(entries: &[snipelight_engine::UndoEntry]) -> Value {
         json!(entries.iter().map(|e| json!({"label":e.label,"op":e.op,"folder":format!("{:?}",e.folder)})).collect::<Vec<_>>())
     }
     fn document(&self) -> Value {

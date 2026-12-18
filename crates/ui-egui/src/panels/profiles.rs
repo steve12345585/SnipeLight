@@ -3,9 +3,9 @@
 //! star, the applied profile's amount, a temporary loupe preview while hovering and apply on click.
 
 use egui::{Align2, Color32, Rect, Sense, Stroke, pos2, vec2};
-use lightcraft_catalog::PhotoId;
-use lightcraft_develop::DevelopSettings;
-use lightcraft_engine::presets::{PROFILES, profile_groups};
+use snipelight_catalog::PhotoId;
+use snipelight_develop::DevelopSettings;
+use snipelight_engine::presets::{PROFILES, profile_groups};
 use serde_json::json;
 
 use super::presets::cover_uv;
@@ -13,22 +13,22 @@ use crate::icons::Icon;
 use crate::state::RightPanel;
 use crate::theme::Tokens;
 use crate::widgets::{divider, icon_button, one_line};
-use crate::{HoverPreview, LightcraftApp};
+use crate::{HoverPreview, SnipeLightApp};
 
 /// Long edge of the variant thumbnails (px).
 const THUMB_EDGE: usize = 256;
 /// Thumbnail columns.
 const COLUMNS: usize = 2;
 
-pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
+pub fn show(app: &mut SnipeLightApp, ui: &mut egui::Ui, id: PhotoId) {
     show_with_thumbnail(app, ui, id, paint_thumbnail);
 }
 
 fn show_with_thumbnail(
-    app: &mut LightcraftApp,
+    app: &mut SnipeLightApp,
     ui: &mut egui::Ui,
     id: PhotoId,
-    thumbnail: impl Fn(&mut LightcraftApp, &egui::Painter, PhotoId, &DevelopSettings, Rect),
+    thumbnail: impl Fn(&mut SnipeLightApp, &egui::Painter, PhotoId, &DevelopSettings, Rect),
 ) {
     let t = Tokens::get(ui.ctx());
     let d = (*app.session.develop_of(id).unwrap_or_default()).clone();
@@ -261,7 +261,7 @@ fn with_profile_id(d: &DevelopSettings, profile_id: &str) -> DevelopSettings {
     s
 }
 
-fn paint_thumbnail(app: &mut LightcraftApp, painter: &egui::Painter, id: PhotoId, s: &DevelopSettings, thumb: Rect) {
+fn paint_thumbnail(app: &mut SnipeLightApp, painter: &egui::Painter, id: PhotoId, s: &DevelopSettings, thumb: Rect) {
     if let Some(job) = app.session.variant_job(id, s, THUMB_EDGE)
         && let Some(tex) = app.renderer.variant(job)
     {
@@ -271,7 +271,7 @@ fn paint_thumbnail(app: &mut LightcraftApp, painter: &egui::Painter, id: PhotoId
 
 #[allow(clippy::too_many_arguments)]
 fn cell_ui(
-    app: &mut LightcraftApp,
+    app: &mut SnipeLightApp,
     ui: &mut egui::Ui,
     d: &DevelopSettings,
     id: PhotoId,
@@ -279,7 +279,7 @@ fn cell_ui(
     p: &(String, String, String),
     cell: Rect,
     th: f32,
-    thumbnail: &impl Fn(&mut LightcraftApp, &egui::Painter, PhotoId, &DevelopSettings, Rect),
+    thumbnail: &impl Fn(&mut SnipeLightApp, &egui::Painter, PhotoId, &DevelopSettings, Rect),
 ) {
     let (p_id, p_name, p_group) = (p.0.as_str(), p.1.as_str(), p.2.as_str());
     let t = Tokens::get(ui.ctx());
@@ -325,7 +325,7 @@ fn cell_ui(
     let tooltip = format!(
         "{} ({})",
         crate::i18n::profile_label(p_id, p_name),
-        crate::i18n::builtin_label(p_group, lightcraft_engine::presets::profile(p_id).is_some())
+        crate::i18n::builtin_label(p_group, snipelight_engine::presets::profile(p_id).is_some())
     );
     let _ = controls.tile.clone().on_hover_text(tooltip.clone());
     let _ = controls.star.clone().on_hover_text(tooltip);
@@ -394,7 +394,7 @@ fn profile_cell_controls(
 }
 
 /// Shared with in-memory tests: the real command boundary, not a model-mutating focus proxy.
-fn profile_cell_apply(app: &mut LightcraftApp, ui: &egui::Ui, p_id: &str, intent: ProfileCellIntent) {
+fn profile_cell_apply(app: &mut SnipeLightApp, ui: &egui::Ui, p_id: &str, intent: ProfileCellIntent) {
     if ui.is_sizing_pass() || craft::ui::runtime::measure::active(ui.ctx()) {
         return;
     }

@@ -3,10 +3,10 @@
 #
 # Exports:
 #   ROOT                    workspace root
-#   VERSION                 [workspace.package] version from Cargo.toml (override: LIGHTCRAFT_VERSION)
+#   VERSION                 [workspace.package] version from Cargo.toml (override: SNIPELIGHT_VERSION)
 #   DIST                    output directory for release artifacts (default: $ROOT/dist/release)
-#   LIGHTCRAFT_BUILD_SHA    git commit baked into the binaries (see crates/engine/src/build_info.rs)
-#   LIGHTCRAFT_BUILD_DATE   UTC build date, YYYY-MM-DD
+#   SNIPELIGHT_BUILD_SHA    git commit baked into the binaries (see crates/engine/src/build_info.rs)
+#   SNIPELIGHT_BUILD_DATE   UTC build date, YYYY-MM-DD
 #   CARGO_TARGET_DIR        cargo's target dir (default: $ROOT/target)
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -22,7 +22,7 @@ workspace_version() {
   return $?
 }
 
-VERSION="${LIGHTCRAFT_VERSION:-$(workspace_version)}"
+VERSION="${SNIPELIGHT_VERSION:-$(workspace_version)}"
 if [[ -z "$VERSION" ]]; then
   echo "error: could not read [workspace.package] version from $ROOT/Cargo.toml" >&2
   exit 1
@@ -33,11 +33,11 @@ DIST="${DIST:-$ROOT/dist/release}"
 mkdir -p "$DIST"
 export DIST
 
-if [[ -z "${LIGHTCRAFT_BUILD_SHA:-}" ]]; then
-  LIGHTCRAFT_BUILD_SHA="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || true)"
+if [[ -z "${SNIPELIGHT_BUILD_SHA:-}" ]]; then
+  SNIPELIGHT_BUILD_SHA="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || true)"
 fi
-export LIGHTCRAFT_BUILD_SHA
-export LIGHTCRAFT_BUILD_DATE="${LIGHTCRAFT_BUILD_DATE:-$(date -u +%Y-%m-%d)}"
+export SNIPELIGHT_BUILD_SHA
+export SNIPELIGHT_BUILD_DATE="${SNIPELIGHT_BUILD_DATE:-$(date -u +%Y-%m-%d)}"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$ROOT/target}"
 
 # Emit a GitHub Actions warning (plain stderr outside Actions).
@@ -58,7 +58,7 @@ copy_docs() {
 }
 
 # Inter is embedded in every build (crates/ui-egui/src/theme.rs), so its OFL always ships with the
-# package as OFL-Inter.txt. Builds made with CRAFT_FONTS_DIR (storytold/craft-fonts, an optional
+# package as OFL-Inter.txt. Builds made with CRAFT_FONTS_DIR (steve12345585/snipe-fonts, an optional
 # build input) also embed its fonts; their OFL licences go with the package as OFL-<family-dir>.txt.
 copy_font_licences() {
   local dest="$1" lic family

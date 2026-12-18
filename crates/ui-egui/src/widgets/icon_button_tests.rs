@@ -274,7 +274,7 @@ fn selected_plate_and_keyboard_focus_remain_visible_in_every_theme() {
 fn real_tool_strip_changes_panel_by_pointer_enter_and_space() {
     for activation in [None, Some(Key::Enter), Some(Key::Space)] {
         let mut frames = Frames::new();
-        let mut app = crate::LightcraftApp::new(lightcraft_engine::Session::with_demo(), crate::Services::default());
+        let mut app = crate::SnipeLightApp::new(snipelight_engine::Session::with_demo(), crate::Services::default());
         app.ui.right = crate::state::RightPanel::Edit;
         let mut draw = |ui: &mut Ui| crate::panels::strip::show(&mut app, ui);
         frames.settle(&mut draw);
@@ -296,7 +296,7 @@ fn real_tool_strip_changes_panel_by_pointer_enter_and_space() {
 #[test]
 fn real_tool_strip_unavailable_photo_controls_do_not_activate() {
     let mut frames = Frames::new();
-    let mut app = crate::LightcraftApp::new(lightcraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::SnipeLightApp::new(snipelight_engine::Session::new(), crate::Services::default());
     app.ui.right = crate::state::RightPanel::Info;
     let mut draw = |ui: &mut Ui| crate::panels::strip::show(&mut app, ui);
     frames.settle(&mut draw);
@@ -314,7 +314,7 @@ fn real_tool_strip_unavailable_photo_controls_do_not_activate() {
 fn real_presets_menu_opens_on_long_release_and_keyboard_then_escape_dismisses() {
     for activation in [None, Some(Key::Enter), Some(Key::Space)] {
         let mut frames = Frames::new();
-        let mut app = crate::LightcraftApp::new(lightcraft_engine::Session::with_demo(), crate::Services::default());
+        let mut app = crate::SnipeLightApp::new(snipelight_engine::Session::with_demo(), crate::Services::default());
         let mut draw = |ui: &mut Ui| crate::panels::presets::show(&mut app, ui);
         frames.settle(&mut draw);
         let hit = frames.hit("icon:presetMore");
@@ -345,7 +345,7 @@ fn real_bottom_bar_sort_and_compact_view_options_open_and_dismiss() {
     for (width, target, content) in [(1600.0, "icon:sort", "Capture Date"), (390.0, "icon:viewOptions", "Photo Grid (G)")] {
         let mut frames = Frames::new();
         frames.size = vec2(width, 560.0);
-        let mut app = crate::LightcraftApp::new(lightcraft_engine::Session::with_demo(), crate::Services::default());
+        let mut app = crate::SnipeLightApp::new(snipelight_engine::Session::with_demo(), crate::Services::default());
         let mut draw = |ui: &mut Ui| crate::panels::bottombar::show(&mut app, ui);
         frames.settle(&mut draw);
         assert!(!frames.nodes.contains_key(content), "popup content must not already be present: {target}");
@@ -408,7 +408,7 @@ fn real_calendar_opens_by_enter_escape_preserves_value_and_pick_returns_changed_
 #[test]
 fn actual_app_letter_shortcut_still_routes_when_no_control_owns_focus() {
     let mut frames = Frames::new();
-    let mut app = crate::LightcraftApp::new(lightcraft_engine::Session::with_demo(), crate::Services::default());
+    let mut app = crate::SnipeLightApp::new(snipelight_engine::Session::with_demo(), crate::Services::default());
     app.ui.right = crate::state::RightPanel::Crop;
     let mut draw = |ui: &mut Ui| {
         crate::panels::strip::show(&mut app, ui);

@@ -7,23 +7,23 @@ use serde_json::json;
 
 use crate::headless::Headless;
 use crate::tests_fixtures::SyntheticLibrary;
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 const T: Duration = Duration::from_secs(20);
 const SETTLE: Duration = Duration::from_secs(120);
 
 fn crop_tool() -> Headless {
-    let app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() });
+    let app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services { png: None, ..Default::default() });
     crop_view(app, false)
 }
 
 /// The crop tool on `app`, asserting the setup settle: a pixel comparison must not run on a view
 /// whose first render never finished.
-fn crop_tool_with(app: LightcraftApp) -> Headless {
+fn crop_tool_with(app: SnipeLightApp) -> Headless {
     crop_view(app, true)
 }
 
-fn crop_view(app: LightcraftApp, assert_settle: bool) -> Headless {
+fn crop_view(app: SnipeLightApp, assert_settle: bool) -> Headless {
     let mut h = Headless::new(app, [1200.0, 800.0], 1.0);
     for (method, params) in [("ui.set", json!({"view": "detail"})), ("engine.execute", json!({"command": "panel.crop"}))] {
         let r = h.request(method, params, T);
@@ -54,7 +54,7 @@ fn crop_fits(h: &Headless) -> bool {
     let (w, h) = (p.width as f64, p.height as f64);
     let (w, h) = if p.develop.orientation.swaps_axes() { (h, w) } else { (w, h) };
     let g = p.develop.crop.geometry;
-    g.rect != lightcraft_geom::Rect::UNIT && g.is_within_image(w, h)
+    g.rect != snipelight_geom::Rect::UNIT && g.is_within_image(w, h)
 }
 
 fn hover(h: &mut Headless, p: egui::Pos2) {
@@ -481,7 +481,7 @@ fn rotating_the_crop_dims_nothing_inside_the_box() {
     assert!(rotated_lum < plain_lum, "the photo's corner, outside the box, is dimmed: {rotated_lum} < {plain_lum}");
 }
 
-fn crop_rect(h: &Headless) -> lightcraft_geom::Rect {
+fn crop_rect(h: &Headless) -> snipelight_geom::Rect {
     let id = h.app.session.active().expect("a photo");
     h.app.session.catalog.photo(id).expect("the photo").develop.crop.geometry.rect
 }
@@ -527,13 +527,13 @@ fn auto_straighten_says_when_it_finds_nothing() {
     let dir = std::env::temp_dir().join(format!("lc-ui-auto-straighten-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let img = lightcraft_raster::Rgba8 { width: 64, height: 48, data: vec![[90, 120, 160, 255]; 64 * 48] };
-    let bytes = lightcraft_codecs::encode_png(&lightcraft_codecs::EncodeImage::rgba8(&img), &lightcraft_codecs::EncodeMeta::default()).unwrap();
+    let img = snipelight_raster::Rgba8 { width: 64, height: 48, data: vec![[90, 120, 160, 255]; 64 * 48] };
+    let bytes = snipelight_codecs::encode_png(&snipelight_codecs::EncodeImage::rgba8(&img), &snipelight_codecs::EncodeMeta::default()).unwrap();
     let path = dir.join("flat.png");
     std::fs::write(&path, bytes).unwrap();
-    let mut session = lightcraft_engine::Session::new().with_fs();
+    let mut session = snipelight_engine::Session::new().with_fs();
     session.execute("library.import", &json!({"paths": [path.to_string_lossy()]})).unwrap();
-    let app = LightcraftApp::new(session, Services { png: None, ..Default::default() });
+    let app = SnipeLightApp::new(session, Services { png: None, ..Default::default() });
     let mut h = Headless::new(app, [1200.0, 800.0], 1.0);
     for (method, params) in [("ui.set", json!({"view": "detail"})), ("engine.execute", json!({"command": "panel.crop"}))] {
         let r = h.request(method, params, T);
@@ -552,7 +552,7 @@ fn auto_straighten_says_when_it_finds_nothing() {
 fn size_of(h: &Headless) -> String {
     let id = h.app.session.active().expect("a photo");
     let p = h.app.session.catalog.photo(id).expect("the photo");
-    let (w, ht) = lightcraft_pipeline::native_output_size(p.width as usize, p.height as usize, &p.develop);
+    let (w, ht) = snipelight_pipeline::native_output_size(p.width as usize, p.height as usize, &p.develop);
     format!("{} × {} px", w.round() as u64, ht.round() as u64)
 }
 

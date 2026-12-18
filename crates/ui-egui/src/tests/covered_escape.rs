@@ -8,7 +8,7 @@ use serde_json::json;
 
 use crate::headless::Headless;
 use crate::state::Dialog;
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 const T: Duration = Duration::from_secs(20);
 
@@ -25,7 +25,7 @@ fn album_name(h: &Headless) -> Option<String> {
 
 /// A New Album dialog with "Only a draft" typed into its focused name field.
 fn typed_draft() -> Headless {
-    let app = LightcraftApp::new(lightcraft_engine::Session::new(), Services { png: None, ..Default::default() });
+    let app = SnipeLightApp::new(snipelight_engine::Session::new(), Services { png: None, ..Default::default() });
     let mut h = Headless::new(app, [1200.0, 900.0], 1.0);
     h.step();
     h.app.run("dialog.newAlbum", json!({"name": ""})).expect("New Album opens");

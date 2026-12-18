@@ -23,24 +23,24 @@ const INVALID_PARAMS: i64 = -32602;
 const INTERNAL_ERROR: i64 = -32603;
 const RESOURCE_NOT_FOUND: i64 = -32002;
 
-const INSTRUCTIONS: &str = "LightCraft is a non-destructive photo library and raw developer (a Lightroom alternative). \
-Photos have integer ids; most editing acts on the *active* photo (`set_develop`, `crop` and `export` with an explicit photo id end the current edit interaction, replace the selection with that one photo and make it active; `get_develop` and `render_photo` do not change the selection; the resources `lightcraft://photo/{id}` and `lightcraft://develop/{id}` read any photo without changing it). \
+const INSTRUCTIONS: &str = "SnipeLight is a non-destructive photo library and raw developer (a Lightroom alternative). \
+Photos have integer ids; most editing acts on the *active* photo (`set_develop`, `crop` and `export` with an explicit photo id end the current edit interaction, replace the selection with that one photo and make it active; `get_develop` and `render_photo` do not change the selection; the resources `snipelight://photo/{id}` and `snipelight://develop/{id}` read any photo without changing it). \
 Typical loop: query_photos → select_photos (or pass id) → list_controls → set_develop {values: {\"light.exposure\": 0.5}} → \
 render_preview to look at the result → export. Positions (crop rects, mask points, brush strokes) are normalized image \
 coordinates 0..1 with the origin at the top-left. Every action is a command: command_list shows ids and parameter \
 docs; command_run {id, params} runs any of them; command_batch runs steps in order. Inspect with doc_inspect. Edits are undoable (undo / redo).";
 
 /// Resource URIs.
-pub const DOCUMENT_URI: &str = "lightcraft://document";
-pub const COMMANDS_URI: &str = "lightcraft://commands";
-pub const LIBRARY_URI: &str = "lightcraft://library";
-pub const PHOTOS_URI: &str = "lightcraft://photos";
-pub const PHOTO_URI: &str = "lightcraft://photo/active";
-pub const DEVELOP_URI: &str = "lightcraft://develop/active";
-pub const CONTROLS_URI: &str = "lightcraft://controls";
+pub const DOCUMENT_URI: &str = "snipelight://document";
+pub const COMMANDS_URI: &str = "snipelight://commands";
+pub const LIBRARY_URI: &str = "snipelight://library";
+pub const PHOTOS_URI: &str = "snipelight://photos";
+pub const PHOTO_URI: &str = "snipelight://photo/active";
+pub const DEVELOP_URI: &str = "snipelight://develop/active";
+pub const CONTROLS_URI: &str = "snipelight://controls";
 /// Resource templates: any photo by id, without changing the selection.
-pub const PHOTO_TEMPLATE: &str = "lightcraft://photo/{id}";
-pub const DEVELOP_TEMPLATE: &str = "lightcraft://develop/{id}";
+pub const PHOTO_TEMPLATE: &str = "snipelight://photo/{id}";
+pub const DEVELOP_TEMPLATE: &str = "snipelight://develop/{id}";
 
 /// An MCP server bound to one backend.
 pub struct Server {
@@ -95,7 +95,7 @@ impl Server {
     }
 
     /// Whether `tools/list` includes one `cmd_*` tool per registered command (the library default is true;
-    /// `lightcraft-cli mcp` turns it off unless given `--command-tools`).
+    /// `snipelight-cli mcp` turns it off unless given `--command-tools`).
     /// Off, every command stays reachable through `command_run`.
     pub fn with_command_tools(mut self, on: bool) -> Self {
         self.command_tools = on;
@@ -206,7 +206,7 @@ impl Server {
                 Ok(json!({
                     "protocolVersion": version,
                     "capabilities": {"tools": {"listChanged": self.command_tools}, "resources": {"subscribe": false, "listChanged": false}},
-                    "serverInfo": {"name": "lightcraft", "title": "LightCraft", "version": env!("CARGO_PKG_VERSION")},
+                    "serverInfo": {"name": "snipelight", "title": "SnipeLight", "version": env!("CARGO_PKG_VERSION")},
                     "instructions": format!("{INSTRUCTIONS} Backend: {}.", self.backend.describe()),
                 }))
             }
@@ -250,7 +250,7 @@ impl Server {
             ]})),
             "resources/read" => {
                 let uri = params.get("uri").and_then(Value::as_str).ok_or((INVALID_PARAMS, "missing `uri`".to_string()))?;
-                // `lightcraft://photo/<id>` and `lightcraft://develop/<id>`: the command with `{id}` (no selection change)
+                // `snipelight://photo/<id>` and `snipelight://develop/<id>`: the command with `{id}` (no selection change)
                 let by_id = |prefix: &str, cmd: &'static str| Some((cmd, photo_id(uri.strip_prefix(prefix)?)?));
                 let (cmd, id) = match uri {
                     DOCUMENT_URI | COMMANDS_URI => ("", None),
@@ -259,7 +259,7 @@ impl Server {
                     PHOTO_URI => ("photo.inspect", None),
                     DEVELOP_URI => ("develop.get", None),
                     CONTROLS_URI => ("develop.controls", None),
-                    _ => match by_id("lightcraft://photo/", "photo.inspect").or_else(|| by_id("lightcraft://develop/", "develop.get")) {
+                    _ => match by_id("snipelight://photo/", "photo.inspect").or_else(|| by_id("snipelight://develop/", "develop.get")) {
                         Some((cmd, id)) => (cmd, Some(id)),
                         None => return Err((RESOURCE_NOT_FOUND, format!("resource not found: {uri}"))),
                     },
@@ -291,7 +291,7 @@ impl Server {
         if let Some(reason) = &unlisted
             && !self.commands_unlisted
         {
-            eprintln!("lightcraft-cli mcp: command tools could not be listed ({reason}); will announce them when LightCraft is reachable");
+            eprintln!("snipelight-cli mcp: command tools could not be listed ({reason}); will announce them when SnipeLight is reachable");
         }
         self.commands_unlisted = unlisted.is_some();
     }

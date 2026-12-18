@@ -2,7 +2,7 @@
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use lightcraft_engine::slideshow_export::{ExportSettings, Format};
+use snipelight_engine::slideshow_export::{ExportSettings, Format};
 use serde_json::{Value, json};
 
 use crate::headless::Headless;

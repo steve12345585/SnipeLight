@@ -117,7 +117,7 @@ fn create_temp(path: &Path, private: bool) -> io::Result<(PathBuf, File)> {
     }
     let dir = parent_of(path);
     for _ in 0..1000 {
-        let tmp = dir.join(format!(".lightcraft-{}-{}.tmp", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
+        let tmp = dir.join(format!(".snipelight-{}-{}.tmp", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
         let mut options = OpenOptions::new();
         options.write(true).create_new(true);
         #[cfg(unix)]
@@ -522,7 +522,7 @@ mod tests {
             // no hard links on this volume (FAT/exFAT, some shares), as in `publish_new`
             Err(e) => {
                 let _ = fs::remove_dir_all(&d);
-                lightcraft_testkit::skip!(System, "no hard links in {}: {e}", d.display());
+                snipelight_testkit::skip!(System, "no hard links in {}: {e}", d.display());
                 return;
             }
         }

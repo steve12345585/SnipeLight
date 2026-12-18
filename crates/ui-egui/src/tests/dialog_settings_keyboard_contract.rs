@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 
 use crate::headless::Headless;
 use crate::state::Dialog;
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 /// A generous settle budget: the point is that the dialog settles, and hosted runners are several times slower
 /// than a developer machine.
@@ -20,7 +20,7 @@ fn steps(h: &mut Headless) {
 
 fn fixture() -> Headless {
     // Use a real in-memory session without rendering demo photos.
-    let mut h = Headless::new(LightcraftApp::new(lightcraft_engine::Session::new(), Services::default()), [1400.0, 1100.0], 1.0);
+    let mut h = Headless::new(SnipeLightApp::new(snipelight_engine::Session::new(), Services::default()), [1400.0, 1100.0], 1.0);
     assert!(h.settle(T));
     h
 }

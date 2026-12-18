@@ -1,24 +1,24 @@
 //! The lens database is offered once, on the first launch, and downloaded only after a click: Download in the offer
 //! or in Settings. Not Now downloads nothing and the next start doesn't ask; an installed database and headless
-//! hosts (CLI, MCP) never ask (`crate::lens_db`, `lightcraft_engine::lensfun_download::fetch_on_start`).
+//! hosts (CLI, MCP) never ask (`crate::lens_db`, `snipelight_engine::lensfun_download::fetch_on_start`).
 
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-use lightcraft_engine::activity::Activity;
-use lightcraft_engine::lensfun_download::{self, Offer, Start};
-use lightcraft_engine::{Session, lens_profiles};
+use snipelight_engine::activity::Activity;
+use snipelight_engine::lensfun_download::{self, Offer, Start};
+use snipelight_engine::{Session, lens_profiles};
 
 use crate::state::Dialog;
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 /// A desktop-like app (allowed to ask) and a folder of this test's own for the database.
-fn desktop(name: &str) -> (LightcraftApp, std::path::PathBuf) {
+fn desktop(name: &str) -> (SnipeLightApp, std::path::PathBuf) {
     let mut session = Session::with_demo();
     session.lens_auto_download = true;
-    let app = LightcraftApp::new(session, Services { png: None, ..Default::default() });
+    let app = SnipeLightApp::new(session, Services { png: None, ..Default::default() });
     let unique = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos());
     let root = std::env::temp_dir().join(format!("lc-lens-offer-{name}-{}-{unique}", std::process::id()));
     (app, root)
@@ -39,7 +39,7 @@ struct LensHostDirGuard<'a> {
 }
 
 impl<'a> LensHostDirGuard<'a> {
-    fn new(app: &LightcraftApp, root: &'a Path) -> Self {
+    fn new(app: &SnipeLightApp, root: &'a Path) -> Self {
         // A failed assertion still runs Drop, so the next test can use the restored directory.
         let lock = LENS_HOST_DIR_TEST_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
         Self { activity: app.session.activity.clone(), root, before: lens_profiles::host_dir(), _lock: lock }
@@ -140,7 +140,7 @@ fn an_installed_database_is_not_offered() {
 /// A headless app (CLI snapshot, MCP) never shows the offer and never fetches, whatever the settings say.
 #[test]
 fn a_headless_app_never_offers_or_fetches() {
-    let mut app = LightcraftApp::new(Session::with_demo(), Services { png: None, ..Default::default() });
+    let mut app = SnipeLightApp::new(Session::with_demo(), Services { png: None, ..Default::default() });
     assert!(!app.session.lens_auto_download);
     for offer in [Offer::Ask, Offer::Accepted] {
         app.ui.settings.lens_database = offer;
@@ -157,7 +157,7 @@ fn a_headless_app_never_offers_or_fetches() {
 fn a_download_that_cannot_start_keeps_the_offer_open_and_says_why() {
     use crate::headless::Headless;
     let t = std::time::Duration::from_secs(20);
-    let app = LightcraftApp::new(Session::with_demo(), Services { png: None, ..Default::default() });
+    let app = SnipeLightApp::new(Session::with_demo(), Services { png: None, ..Default::default() });
     let mut h = Headless::new(app, [1300.0, 900.0], 1.0);
     h.step();
     let root = std::env::temp_dir().join(format!("lc-lens-offer-fail-{}", std::process::id()));

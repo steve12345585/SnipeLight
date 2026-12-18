@@ -1,17 +1,17 @@
 [package]
-name = "lightcraft-raster"
+name = "snipelight-raster"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "LightCraft raster (L0)"
+description = "SnipeLight raster (L0)"
 
 [lints]
 workspace = true
 
 [dependencies]
 serde = { workspace = true }
-lightcraft-geom = { workspace = true }
-lightcraft-color = { workspace = true }
+snipelight-geom = { workspace = true }
+snipelight-color = { workspace = true }
 rayon = { workspace = true, optional = true }
 
 [features]

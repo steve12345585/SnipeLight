@@ -20,9 +20,9 @@ All algorithms are our own implementations from published papers (cited in the m
   - `merge.panorama {ids?, projection=auto|spherical|cylindrical|perspective, boundaryWarp=0..100, autoCrop=false, fillEdges=false, autoSettings=true, maxMegapixels (default: the photos' own resolution), preview, previewPath?}`
   - `merge.hdrPanorama {ids?, bracket=0 (from EXIF), …both sets of options}`
   - `merge.hdrBatch {ids?, align, deghost, autoSettings, stack}` → `{merged: [{id, path, …}], failed: [{photos, error}]}`
-- **CLI:** `lightcraft-cli merge hdr|panorama|hdr-panorama|hdr-batch [options] FILES…` (`hdr-batch` finds the brackets
+- **CLI:** `snipelight-cli merge hdr|panorama|hdr-panorama|hdr-batch [options] FILES…` (`hdr-batch` finds the brackets
   among the files, e.g. a whole folder);
-  `lightcraft-cli synth-merge hdr|panorama -o DIR` writes synthetic inputs (procedural scene).
+  `snipelight-cli synth-merge hdr|panorama -o DIR` writes synthetic inputs (procedural scene).
 
 ## Panorama inclusion diagnostics
 
@@ -46,16 +46,16 @@ registration fails entirely. An accepted pair can belong to a component that is 
 `notRegistered` means the photo has no camera in the final registered set. It does not
 establish missing overlap, moving water, or parallax as the cause.
 
-Issue [#1765](https://github.com/storytold/lightcraft/issues/1765) and @aterveus's
-[logging prototype](https://github.com/aterveus/lightcraft/commit/49054c2b94) prompted these
-diagnostics. Their [lower-slope experiment](https://github.com/aterveus/lightcraft/commit/e7ed794c72)
+Issue [#1765](https://github.com/steve12345585/snipelight/issues/1765) and @aterveus's
+[logging prototype](https://github.com/aterveus/snipelight/commit/49054c2b94) prompted these
+diagnostics. Their [lower-slope experiment](https://github.com/aterveus/snipelight/commit/e7ed794c72)
 identified a useful test regime. The verification threshold remains `inliers > 8 + 0.3 * matches`:
 original procedural correspondence tests recover known homographies with 30 to 36 inliers
 among 100 to 140 matches, then reproduce their rejection. A slope of 0.15 also accepts the
 tests' coherent wrong panel match and translated-camera parallax. Spatial spread and a
 small reprojection error alone do not distinguish all of these cases.
 
-The [waterfall registration report](https://github.com/storytold/lightcraft/issues/1765#issuecomment-7026674014)
+The [waterfall registration report](https://github.com/steve12345585/snipelight/issues/1765#issuecomment-7026674014)
 found two groups in the original raws. No pair between the groups reached the minimum
 inlier count for a model, so changing the verification slope would leave those groups
 apart. A separate three-frame moving-texture experiment fails registration, while its
@@ -66,7 +66,7 @@ clean control registers all three frames.
 **HDR** (`hdr.rs`): frames ordered by EXIF exposure (or median luminance); the middle one is the
 reference. Auto Align: features on exposure-normalised luminance, RANSAC translation / similarity /
 homography (the simplest model that explains ≥ 97 % of the matches). Frames are resampled with Lanczos-3, held to
-the range of their 4 × 4 neighbours so edges don't ring (`lightcraft_raster::sample`); bilinear lost a third of the
+the range of their 4 × 4 neighbours so edges don't ring (`snipelight_raster::sample`); bilinear lost a third of the
 finest detail. JPEG and other display-referred brackets (integer-coded files no brighter than white; an HDR AVIF,
 PQ or HLG, decodes above 1.0 and is not one) carry the camera's tone curve, which the codecs don't undo: when every
 frame has an exposure time and they are not all within 0.1 EV of the first, the curve is recovered from the bracket
@@ -115,7 +115,7 @@ tiles for 16-bit integer; values scaled below 1.0 with the scale in `BaselineExp
 keep their DNG colour tags (camera RGB), other sources get `ColorMatrix1`/`ForwardMatrix1` of their
 RGB space.
 
-## Measured (synthetic tests, `cargo test -p lightcraft-merge`)
+## Measured (synthetic tests, `cargo test -p snipelight-merge`)
 
 - HDR, 3 brackets ±2 EV with 14-bit noise and handheld shifts: alignment error < 0.3 px, exposure
   error < 0.02 EV, radiance median log error < 0.03 (noise-limited, bias < 0.01), recovered

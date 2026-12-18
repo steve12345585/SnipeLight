@@ -5,12 +5,12 @@ use super::*;
 use crate::headless::HeadlessView;
 use crate::widgets::{WidgetHit, take_registries};
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, Response};
-use lightcraft_catalog::{Op, Photo, PhotoId, Source};
+use snipelight_catalog::{Op, Photo, PhotoId, Source};
 
 const NOW: &str = "2026-11-19T12:00:00";
 
-fn fixture(random: bool, held: bool) -> (LightcraftApp, PhotoId) {
-    let mut s = lightcraft_engine::Session::new();
+fn fixture(random: bool, held: bool) -> (SnipeLightApp, PhotoId) {
+    let mut s = snipelight_engine::Session::new();
     s.clock = Box::new(|| NOW.to_owned());
     for n in 1..=8 {
         let mut photo = Photo::new(PhotoId(n), Source::Demo { scene: 0 }, &format!("popup-{n}.jpg"), "JPEG", 2, 2, NOW);
@@ -30,7 +30,7 @@ fn fixture(random: bool, held: bool) -> (LightcraftApp, PhotoId) {
     s.execute("photo.rate", &json!({"ids": [removed.0], "rating": 1})).unwrap();
     assert_eq!(s.visible_cloned().contains(&removed), held);
     s.journal.clear();
-    (LightcraftApp::new(s, Default::default()), removed)
+    (SnipeLightApp::new(s, Default::default()), removed)
 }
 
 #[derive(Clone, Copy)]
@@ -42,7 +42,7 @@ enum Pass {
 
 struct Frames {
     ctx: egui::Context,
-    app: LightcraftApp,
+    app: SnipeLightApp,
     time: f64,
     scale: f32,
     rects: Vec<(String, Rect)>,
@@ -349,7 +349,7 @@ fn library_sort_choices_measuring_release_is_inert_then_same_owner_changes_order
         let recovered = f.hit(target);
         assert_eq!(recovered.id, hit.id);
         f.click_at(recovered.interact_rect.center(), false);
-        assert_eq!(f.app.session.sort.key, lightcraft_catalog::SortKey::Rating);
+        assert_eq!(f.app.session.sort.key, snipelight_catalog::SortKey::Rating);
         assert_eq!(f.app.session.journal, [("library.sort".to_owned(), json!({"key":"rating"}))]);
     }
 }
@@ -362,7 +362,7 @@ fn compact_view_sort_changes_rating_order_without_changing_photo_selection() {
     oracle.run("library.sort", json!({"key":"rating"})).unwrap();
     let mut ready = false;
     let mut h = egui_kittest::Harness::builder().with_size(vec2(320.0, 700.0)).build_ui_state(
-        move |ui, app: &mut LightcraftApp| {
+        move |ui, app: &mut SnipeLightApp| {
             if !ready {
                 crate::theme::install_fonts(ui.ctx());
                 crate::theme::apply(ui.ctx());
@@ -405,7 +405,7 @@ fn capture_external_sort_popup_matched_old_new() {
                 let (app, _) = fixture(random, held);
                 let mut ready = false;
                 let mut harness = egui_kittest::Harness::builder().with_size(vec2(1000.0, 700.0)).with_pixels_per_point(scale).wgpu().build_ui_state(
-                    move |ui, app: &mut LightcraftApp| {
+                    move |ui, app: &mut SnipeLightApp| {
                         if !ready {
                             crate::theme::install_fonts(ui.ctx());
                             crate::theme::apply(ui.ctx());

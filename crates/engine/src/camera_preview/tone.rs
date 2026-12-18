@@ -97,7 +97,7 @@ pub(super) fn highlights_hold(tone: &CameraTone, check: &HighlightCheck, colour:
         }
     }
     let hold = look.is_finite() && look <= fallback;
-    if !hold && lightcraft_pipeline::profiling() {
+    if !hold && snipelight_pipeline::profiling() {
         eprintln!("[profile] camera look: narrow tone curve renders the bright areas worse than the fallback ({look:.3} > {fallback:.3})");
     }
     hold
@@ -223,7 +223,7 @@ pub(super) fn limit_elasticity(mut knots: [[f32; 2]; 32], pairs: &[(f64, f64)]) 
             (false, Some(free)) => free,
             (false, None) => return None,
         };
-        if lightcraft_pipeline::profiling() {
+        if snipelight_pipeline::profiling() {
             let moved: Vec<usize> = (0..32).filter(|&k| next[k][1] != knots[k][1]).collect();
             eprintln!("[profile] camera tone: elasticity {:.1} at scene {:.4}, knots {moved:?} moved", slope(&knots, i, i + 1), knots[i][0]);
         }
@@ -294,7 +294,7 @@ pub(super) fn fit_tone_conditional(mut pairs: Vec<(f64, f64)>) -> Option<CameraT
         let last = first + n - 1;
         let stops = (knots.get(last)?[0] / knots.get(first)?[0]).log2();
         if stops > MAX_POOLED_STOPS {
-            if lightcraft_pipeline::profiling() {
+            if snipelight_pipeline::profiling() {
                 eprintln!("[profile] camera tone: conditional medians pooled over knots {first}-{last} ({stops:.2} stops), refused");
             }
             return None;

@@ -3,12 +3,12 @@
 
 use super::geometry::CanvasMap;
 use super::masks::{frame_long_norm, pen_force, pin, record_pressure};
-use super::{Color32, DevelopSettings, Gesture, LightcraftApp, Point, Pos2, Rect, Stroke, json, register, vec2};
+use super::{Color32, DevelopSettings, Gesture, SnipeLightApp, Point, Pos2, Rect, Stroke, json, register, vec2};
 
 /// Lens Blur's fixed focus shape on the photo (Edit Shape): its outline, a centre pin that moves
 /// it (or drag anywhere inside), and handles on its right and bottom edges that stretch it
 /// sideways or up and down. One drag is one undo step.
-pub(super) fn lens_blur_shape_overlay(app: &mut LightcraftApp, ui: &mut egui::Ui, resp: &egui::Response, map: &CanvasMap, d: &DevelopSettings) {
+pub(super) fn lens_blur_shape_overlay(app: &mut SnipeLightApp, ui: &mut egui::Ui, resp: &egui::Response, map: &CanvasMap, d: &DevelopSettings) {
     let Some(area) = d.lens_blur.focus_area(d.crop_center()) else { return };
     let clip = app.canvas_rect.unwrap_or(map.rect);
     let p = &ui.painter_at(clip);
@@ -68,9 +68,9 @@ pub(super) fn lens_blur_shape_overlay(app: &mut LightcraftApp, ui: &mut egui::Ui
         let n = map.norm(q);
         let n0 = map.norm(ui.input(|i| i.pointer.press_origin()).unwrap_or(q));
         let moved = match handle {
-            0 => lightcraft_develop::FocusArea { center: Point::new(original.center.x + n.x - n0.x, original.center.y + n.y - n0.y), ..original },
-            1 => lightcraft_develop::FocusArea { rx: (n.x - original.center.x).abs() / l.0.max(1e-9), ..original },
-            _ => lightcraft_develop::FocusArea { ry: (n.y - original.center.y).abs() / l.1.max(1e-9), ..original },
+            0 => snipelight_develop::FocusArea { center: Point::new(original.center.x + n.x - n0.x, original.center.y + n.y - n0.y), ..original },
+            1 => snipelight_develop::FocusArea { rx: (n.x - original.center.x).abs() / l.0.max(1e-9), ..original },
+            _ => snipelight_develop::FocusArea { ry: (n.y - original.center.y).abs() / l.1.max(1e-9), ..original },
         }
         .sanitized();
         let _ = app.run("develop.merge", json!({"settings": {"lens_blur": {"area": moved}}, "label": "Lens Blur Shape"}));
@@ -84,7 +84,7 @@ pub(super) fn lens_blur_shape_overlay(app: &mut LightcraftApp, ui: &mut egui::Ui
 /// Lens Blur Brush Refinement on the photo: the brush circle (size and feather), the stroke being
 /// painted (green: Focus, red: Blur), committed as `lensBlur.brushStroke` when the drag ends.
 /// ⌥ (Alt) erases what the brush painted.
-pub(super) fn lens_blur_brush_overlay(app: &mut LightcraftApp, ui: &mut egui::Ui, resp: &egui::Response, map: &CanvasMap, d: &DevelopSettings) {
+pub(super) fn lens_blur_brush_overlay(app: &mut SnipeLightApp, ui: &mut egui::Ui, resp: &egui::Response, map: &CanvasMap, d: &DevelopSettings) {
     let long = (map.rect.width().max(map.rect.height())) as f64;
     let clip = app.canvas_rect.unwrap_or(map.rect);
     let p = &ui.painter_at(clip);
@@ -124,8 +124,8 @@ pub(super) fn lens_blur_brush_overlay(app: &mut LightcraftApp, ui: &mut egui::Ui
             density: (app.ui.lens_blur_brush_amount / 100.0).clamp(0.0, 1.0),
             // (its strokes render as a mask brush does: Flow per radius travelled from V15, the edge by stroke from V16,
             // except an Auto Mask stroke, which keeps V15's accumulation as the committed one does)
-            per_radius: lightcraft_pipeline::masks::flow_per_radius(d),
-            by_stroke: lightcraft_pipeline::masks::stroke_feather(d) && !app.ui.brush_auto_mask,
+            per_radius: snipelight_pipeline::masks::flow_per_radius(d),
+            by_stroke: snipelight_pipeline::masks::stroke_feather(d) && !app.ui.brush_auto_mask,
             color: if focus { [70, 200, 120] } else { [230, 70, 70] },
             opacity: 0.45,
         };

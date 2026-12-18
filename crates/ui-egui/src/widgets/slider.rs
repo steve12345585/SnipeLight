@@ -1,9 +1,9 @@
-//! LightCraft's develop slider row on the framework's `SliderField`: the caption and the typed value on one line
+//! SnipeLight's develop slider row on the framework's `SliderField`: the caption and the typed value on one line
 //! over the track, as in Lightroom. The framework owns the gestures: a drag or click on the track, Shift for a
 //! fine drag, a click on the value to type one (Return applies, Escape restores), a drag on the value or the
 //! caption to scrub it, a double-click on the caption or the thumb to reset, the vertical arrows of a hovered or
 //! focused row (Shift: five nudges), sideways and armed wheel nudges, and AccessKit increment and decrement.
-//! This module keeps LightCraft's own words: the control's steps and nudges, its typed-value grammar
+//! This module keeps SnipeLight's own words: the control's steps and nudges, its typed-value grammar
 //! ([`super::typed_value`]), the Kelvin temperature track, the coloured tracks and the automation names
 //! (`slider:`, `sliderValue:`, `sliderField:`, `sliderLabel:`, `sliderThumb:`).
 
@@ -14,7 +14,7 @@ use craft::ui::runtime::env::{WheelScope, with_env};
 use craft::ui::runtime::keys::{ScalarKeyPolicy, ScalarKeyTrigger};
 use craft::ui::value_drag::{DragModifier, DragModifiers, SliderScale, TrackFace};
 use egui::{Rect, Ui};
-use lightcraft_develop::{ControlSpec, Track};
+use snipelight_develop::{ControlSpec, Track};
 
 /// What a slider did this pass, as one summary of the framework's edit stream.
 #[derive(Default, Debug, Clone, Copy)]
@@ -125,7 +125,7 @@ pub(crate) fn summarize(events: &EditEvents<f64>, current: f64) -> SliderOut {
     out
 }
 
-/// The framework row for `row`, with LightCraft's steps, grammar, track and automation names.
+/// The framework row for `row`, with SnipeLight's steps, grammar, track and automation names.
 pub(crate) fn field(ui: &mut Ui, row: &Row<'_>) -> Shown {
     field_named(ui, row, None)
 }
@@ -230,7 +230,7 @@ fn field_named(ui: &mut Ui, row: &Row<'_>, spoken: Option<&str>) -> Shown {
     Shown { events, track }
 }
 
-/// The framework row for `props`, with LightCraft's steps, grammar, track and automation names.
+/// The framework row for `props`, with SnipeLight's steps, grammar, track and automation names.
 fn show_row(props: &mut RowProps<'_>, ui: &mut Ui) {
     #[cfg(test)]
     BUILDS.with(|builds| builds.set(builds.get() + 1));
@@ -381,7 +381,7 @@ fn publish(
     let mut number_focus = None;
     let mut engaged = Engaged { rect: Rect::NOTHING, held: false };
     let ended = events.iter().any(|event| matches!(event, EditEvent::Set { .. } | EditEvent::Commit { .. } | EditEvent::Cancel { .. }));
-    // Return or Escape gives the keyboard back too, as LightCraft's fields did (and the dialogs' number fields do):
+    // Return or Escape gives the keyboard back too, as SnipeLight's fields did (and the dialogs' number fields do):
     // the field has applied its commit or put its text back first, so nothing is lost.
     // (The framework's key stage takes the keys from egui's events; it still says which keys are down.)
     let keyed = key_went_down(ctx, "Enter", egui::Id::unique(("lc-slider-enter-down", spec.id)).with(row.salt))
@@ -520,11 +520,11 @@ fn hint(ui: &Ui, owner: egui::Id, area: Rect, text: Option<&str>) {
 
 /// Lightroom's Kelvin track: 2000–7000 K over the left half, logarithmic up to 50000 K ([`ControlSpec::position`]).
 fn kelvin_position(value: f64, _min: f64, _max: f64) -> f64 {
-    lightcraft_develop::controls::find("wb.temp").map_or(0.0, |spec| spec.position(value))
+    snipelight_develop::controls::find("wb.temp").map_or(0.0, |spec| spec.position(value))
 }
 
 fn kelvin_value_at(position: f64, _min: f64, _max: f64) -> f64 {
-    lightcraft_develop::controls::find("wb.temp").map_or(6500.0, |spec| spec.value_at(position))
+    snipelight_develop::controls::find("wb.temp").map_or(6500.0, |spec| spec.value_at(position))
 }
 
 /// The colour ramp of a coloured track (temperature, tint, the mixer's bands, gradients), drawn in the real
@@ -633,7 +633,7 @@ mod memo_tests {
     #[test]
     fn a_settled_row_is_replayed_and_stays_registered() {
         let ctx = HeadlessView::new().ctx;
-        let spec = lightcraft_develop::controls::find("light.exposure").unwrap();
+        let spec = snipelight_develop::controls::find("light.exposure").unwrap();
         let mut builds = Vec::new();
         let mut seen = Vec::new();
         for pass in 0..14 {

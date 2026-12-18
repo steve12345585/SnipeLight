@@ -1,6 +1,6 @@
 //! Software updates, background check at startup, and startup prompt modal.
 //!
-//! Nightly is updated by the ArtCraft Launcher, never by this app's stable release feed: every entry
+//! Nightly is updated by the Snipe Hub, never by this app's stable release feed: every entry
 //! point below returns early on [`crate::channel::is_nightly`], so no check runs, no result dialog
 //! opens and a ready stable update is never installed under a Nightly build.
 
@@ -14,12 +14,20 @@ use craft::ui::display::Text;
 #[cfg(not(target_arch = "wasm32"))]
 use craft::ui::sections::{DialogRole, FooterButton};
 
-use crate::LightcraftApp;
+use crate::SnipeLightApp;
 
 #[cfg(not(target_arch = "wasm32"))]
-use craft_update::dialog::CheckResultResponse;
-#[cfg(not(target_arch = "wasm32"))]
 use craft_update::updater::{Action, Status, Updater};
+
+/// The check-result dialog's answer, reported by [`show_result`].
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum CheckResultResponse {
+    None,
+    Close,
+    CheckAgain,
+    RestartToUpdate,
+}
 
 pub(crate) struct Runtime {
     #[cfg(not(target_arch = "wasm32"))]
@@ -58,7 +66,7 @@ impl Default for Runtime {
     }
 }
 
-impl LightcraftApp {
+impl SnipeLightApp {
     /// Whether the app asks for a newer release when it starts (off until the desktop app turns it on).
     #[cfg(not(target_arch = "wasm32"))]
     pub fn set_startup_update_check(&mut self, on: bool) {
@@ -77,7 +85,7 @@ impl LightcraftApp {
 }
 
 /// Modal update prompts and results own the keyboard; the installed-version notice stays modeless.
-pub(crate) fn blocks_input(app: &LightcraftApp) -> bool {
+pub(crate) fn blocks_input(app: &SnipeLightApp) -> bool {
     #[cfg(not(target_arch = "wasm32"))]
     {
         !crate::channel::is_nightly()
@@ -90,12 +98,12 @@ pub(crate) fn blocks_input(app: &LightcraftApp) -> bool {
     }
 }
 
-pub(crate) fn check(app: &mut LightcraftApp) -> Result<Value, String> {
+pub(crate) fn check(app: &mut SnipeLightApp) -> Result<Value, String> {
     #[cfg(not(target_arch = "wasm32"))]
     {
         if crate::channel::is_nightly() {
             // Also keeps a command-palette or shortcut invocation from asking the stable feed.
-            return Err("LightCraft Nightly is updated by the ArtCraft Launcher".into());
+            return Err("SnipeLight Nightly is updated by the Snipe Hub".into());
         }
         app.updates_rt.check_requested = true;
         if let Some(ctx) = &app.updates_rt.repaint {
@@ -111,7 +119,7 @@ pub(crate) fn check(app: &mut LightcraftApp) -> Result<Value, String> {
     }
 }
 
-pub(crate) fn tick(app: &mut LightcraftApp, ctx: &egui::Context) {
+pub(crate) fn tick(app: &mut SnipeLightApp, ctx: &egui::Context) {
     if craft::ui::runtime::measure::active(ctx) {
         return;
     }
@@ -123,9 +131,9 @@ pub(crate) fn tick(app: &mut LightcraftApp, ctx: &egui::Context) {
         let rt = &mut app.updates_rt;
         rt.repaint = Some(ctx.clone());
         if std::mem::take(&mut rt.check_requested) {
-            rt.updater.check_now(ctx);
+            rt.updater.check_now();
         } else if rt.startup_check {
-            rt.updater.check_at_start(ctx);
+            rt.updater.check_at_start();
         }
         rt.updater.tick(ctx);
     }
@@ -154,10 +162,10 @@ fn show_result(ctx: &egui::Context, status: &Status) -> CheckResultResponse {
     let buttons = choices.iter().map(|(label, _, _)| FooterButton::new((*label).to_owned(), DialogRole::Other));
     let notice = matches!(status, Status::Updated(_));
     let mut answer = CheckResultResponse::None;
-    crate::dialogs::host_ui(ctx, egui::Id::unique("lightcraft.updates.host"), |ui| {
-        let (output, record) = craft::ui::runtime::inspect::record(ui, egui::Id::unique("lightcraft.updates.inspect"), |ui| {
-            let dialog = Dialog::new(crate::i18n::tr("LightCraft Updates").to_owned())
-                .id_salt("lightcraft.updates.result")
+    crate::dialogs::host_ui(ctx, egui::Id::unique("snipelight.updates.host"), |ui| {
+        let (output, record) = craft::ui::runtime::inspect::record(ui, egui::Id::unique("snipelight.updates.inspect"), |ui| {
+            let dialog = Dialog::new(crate::i18n::tr("SnipeLight Updates").to_owned())
+                .id_salt("snipelight.updates.result")
                 .opened(Bind::given(true))
                 .buttons(buttons)
                 .overlay(|mut overlay| {
@@ -211,7 +219,7 @@ fn show_result(ctx: &egui::Context, status: &Status) -> CheckResultResponse {
 /// window below and reports it to the dialog) and released in a later pass, as the old result card closed.
 #[cfg(not(target_arch = "wasm32"))]
 fn outside_click(ui: &egui::Ui, dialog: &egui::Response) -> bool {
-    let key = egui::Id::unique("lightcraft.updates.outside-press");
+    let key = egui::Id::unique("snipelight.updates.outside-press");
     let rect = dialog.rect;
     let pressed = craft::ui::runtime::overlay::pressed_outside(ui.ctx(), dialog.id)
         || ui.input(|input| input.pointer.primary_pressed() && input.pointer.press_origin().is_some_and(|at| !rect.contains(at)));
@@ -292,10 +300,11 @@ fn result_body(ui: &mut egui::Ui, status: &Status) {
             Text::new(format!("{} {} is the newest version available.", crate::UPDATE_APP.name, env!("CARGO_PKG_VERSION"))).show(ui);
         }
         Status::Idle => {}
+        _ => {}
     }
 }
 
-pub(crate) fn show(app: &mut LightcraftApp, ctx: &egui::Context) {
+pub(crate) fn show(app: &mut SnipeLightApp, ctx: &egui::Context) {
     // Measurement must not consume keys, dismiss outcomes, or start the retained updater's actions.
     if craft::ui::runtime::measure::active(ctx) {
         return;
@@ -307,10 +316,10 @@ pub(crate) fn show(app: &mut LightcraftApp, ctx: &egui::Context) {
         }
         // The close for a ready update waits until nothing is unsaved.
         let clean = app.session.unsaved().is_none();
-        match app.updates_rt.updater.show_if(ctx, clean) {
+        match app.updates_rt.updater.run(&mut app.framework_dialogs, clean) {
             Action::OpenUrl(url) => ctx.open_url(egui::OpenUrl::new_tab(url)),
             Action::Close => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
-            Action::None => {}
+            _ => {}
         }
         // A found update opens the startup prompt and leaves the status idle, which ends the result dialog.
         let rt = &mut app.updates_rt;
@@ -338,18 +347,18 @@ pub(crate) fn show(app: &mut LightcraftApp, ctx: &egui::Context) {
 fn show_web_result(ctx: &egui::Context, message: Option<&str>) -> bool {
     use std::cell::Cell;
     let dismissed = Cell::new(false);
-    crate::dialogs::host_ui(ctx, egui::Id::unique("lightcraft.updates.host"), |ui| {
+    crate::dialogs::host_ui(ctx, egui::Id::unique("snipelight.updates.host"), |ui| {
         let ok = [crate::dialogs::FooterSpec {
             label: crate::i18n::tr("OK").to_owned(),
             name: "button:updatesWebOk".into(),
             enabled: true,
             primary: true,
         }];
-        let output = Dialog::new(crate::i18n::tr("LightCraft Updates").to_owned())
-            .id_salt("lightcraft.updates.web")
+        let output = Dialog::new(crate::i18n::tr("SnipeLight Updates").to_owned())
+            .id_salt("snipelight.updates.web")
             .opened(Bind::given(true))
             .footer(|ui, _| {
-                if crate::dialogs::footer_buttons(ui, "lightcraft.updates.web", &ok).is_some() {
+                if crate::dialogs::footer_buttons(ui, "snipelight.updates.web", &ok).is_some() {
                     dismissed.set(true);
                 }
             })
@@ -376,7 +385,7 @@ mod updates_external155_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lightcraft_engine::Session;
+    use snipelight_engine::Session;
 
     #[test]
     fn default_runtime_is_idle() {
@@ -420,13 +429,13 @@ mod tests {
     #[test]
     #[cfg(not(target_arch = "wasm32"))]
     fn startup_prompt_shows_and_closes() {
-        let mut app = LightcraftApp::new(Session::new(), Default::default());
+        let mut app = SnipeLightApp::new(Session::new(), Default::default());
         let ctx = egui::Context::default();
         let release = craft_update::Release {
             tag: "v99.0.0".into(),
             version: craft_update::parse_version("99.0.0"),
-            name: "LightCraft 99.0.0".into(),
-            html_url: "https://github.com/storytold/lightcraft/releases/tag/v99.0.0".into(),
+            name: "SnipeLight 99.0.0".into(),
+            html_url: "https://github.com/steve12345585/snipelight/releases/tag/v99.0.0".into(),
             ..Default::default()
         };
         // A missing pins file means stable releases, whatever the launcher on this machine chose.

@@ -1,6 +1,6 @@
 //! Library view state: what the grid shows and what is selected.
 
-use lightcraft_catalog::{AlbumId, Catalog, Filter, PhotoId};
+use snipelight_catalog::{AlbumId, Catalog, Filter, PhotoId};
 use serde::{Deserialize, Serialize};
 
 /// The "My Photos" source in the left panel.
@@ -43,14 +43,14 @@ impl LibrarySource {
             // everything imported in the 30 days up to the latest import (by import, newest first)
             LibrarySource::RecentlyAdded => {
                 let latest = cat.photos().filter(|p| p.in_library()).map(|p| p.imported.clone()).max().unwrap_or_default();
-                let from = lightcraft_catalog::stacks::iso_seconds(&latest)
-                    .map(|s| lightcraft_catalog::dates::civil(s - RECENT_DAYS * 86_400))
+                let from = snipelight_catalog::stacks::iso_seconds(&latest)
+                    .map(|s| snipelight_catalog::dates::civil(s - RECENT_DAYS * 86_400))
                     .unwrap_or_else(|| latest.get(..10).unwrap_or("").to_string());
                 f.imported_from = Some(from);
             }
             LibrarySource::Album(a) => f.album = Some(*a),
             LibrarySource::RecentlyDeleted => f.deleted = true,
-            LibrarySource::Picks => f.flag = Some(lightcraft_catalog::Flag::Pick),
+            LibrarySource::Picks => f.flag = Some(snipelight_catalog::Flag::Pick),
             // the folder itself is filled in by the session (it holds the path)
             LibrarySource::Folder | LibrarySource::Missing | LibrarySource::LibraryFolder => {}
         }
@@ -144,7 +144,7 @@ pub struct FilterChip {
 
 /// The chips for every constraint in the filter bar / search / sidebar (not the source itself).
 pub fn filter_chips(f: &Filter, cat: &Catalog) -> Vec<FilterChip> {
-    use lightcraft_catalog::{MediaKind, RatingOp};
+    use snipelight_catalog::{MediaKind, RatingOp};
     use serde_json::{Value::Null, json};
     let mut v = Vec::new();
     let mut add = |label: String, clear: serde_json::Value| v.push(FilterChip { label, clear });
@@ -162,8 +162,8 @@ pub fn filter_chips(f: &Filter, cat: &Catalog) -> Vec<FilterChip> {
         add(label, json!({"rating": 0, "ratingOp": "atLeast"}));
     }
     if let Some(shown) = f.flags_shown() {
-        let name = |fl: &lightcraft_catalog::Flag| format!("{fl:?}").to_lowercase();
-        let or = |fls: &[lightcraft_catalog::Flag]| fls.iter().map(name).collect::<Vec<_>>().join(" or ");
+        let name = |fl: &snipelight_catalog::Flag| format!("{fl:?}").to_lowercase();
+        let or = |fls: &[snipelight_catalog::Flag]| fls.iter().map(name).collect::<Vec<_>>().join(" or ");
         // empty: `flag` and `flags` exclude each other, so name both constraints
         let names = if shown.is_empty() {
             // parenthesised when plural, so "pick and reject or none" cannot read as "(pick and reject) or none"
@@ -176,7 +176,7 @@ pub fn filter_chips(f: &Filter, cat: &Catalog) -> Vec<FilterChip> {
     }
     if let Some(shown) = f.labels_shown() {
         // the colours, then "No label" when the photos without one pass too
-        let or = |ls: &[lightcraft_catalog::ColorLabel], none: bool| {
+        let or = |ls: &[snipelight_catalog::ColorLabel], none: bool| {
             ls.iter().map(|l| cat.label_name(*l)).chain(none.then(|| "No label".to_string())).collect::<Vec<_>>().join(" or ")
         };
         // empty and no unlabeled photos: `label` and `labels` exclude each other, so name both constraints
@@ -225,7 +225,7 @@ pub fn filter_chips(f: &Filter, cat: &Catalog) -> Vec<FilterChip> {
     }
     if let Some(d) = f.library_folder.as_deref().filter(|d| !d.trim().is_empty()) {
         // the last two names, so two folders called "Pictures" are told apart
-        let name = lightcraft_catalog::folders::folder_label(d);
+        let name = snipelight_catalog::folders::folder_label(d);
         add(format!("Folder: {name}"), json!({"libraryFolder": Null}));
     }
     if let Some(d) = &f.imported {
@@ -263,7 +263,7 @@ fn date_label(d: &str) -> String {
 #[cfg(test)]
 mod selection_state_tests {
     use super::*;
-    use lightcraft_catalog::PhotoId;
+    use snipelight_catalog::PhotoId;
 
     #[test]
     fn select_all_marks_the_others_selected_and_one_active() {

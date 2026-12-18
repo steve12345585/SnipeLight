@@ -8,24 +8,24 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::Duration;
 
-use lightcraft_develop::DevelopSettings;
-use lightcraft_pipeline::{RenderRequest, SourceInfo};
+use snipelight_develop::DevelopSettings;
+use snipelight_pipeline::{RenderRequest, SourceInfo};
 
 #[test]
 fn nothing_renders_on_the_gpu_once_the_process_is_ending() {
     let (w, h) = (600, 400);
-    let src = Arc::new(lightcraft_scenes::demo_library()[0].render(w, h));
+    let src = Arc::new(snipelight_scenes::demo_library()[0].render(w, h));
     let info = SourceInfo { raw: true, ..Default::default() };
     let mut s = DevelopSettings::default();
     s.light.exposure = 0.3;
     let req = RenderRequest::fit(w, h);
-    let has_gpu = lightcraft_gpu::available();
+    let has_gpu = snipelight_gpu::available();
     if !has_gpu {
-        let why = lightcraft_gpu::unavailable_reason().unwrap_or_default();
-        lightcraft_testkit::skip!(Gpu, "no GPU adapter ({why}), so only the CPU side is checked");
+        let why = snipelight_gpu::unavailable_reason().unwrap_or_default();
+        snipelight_testkit::skip!(Gpu, "no GPU adapter ({why}), so only the CPU side is checked");
     }
-    assert!(!lightcraft_gpu::shutting_down());
-    assert!(lightcraft_gpu::wait_idle(Duration::ZERO), "nothing is in flight yet");
+    assert!(!snipelight_gpu::shutting_down());
+    assert!(snipelight_gpu::wait_idle(Duration::ZERO), "nothing is in flight yet");
 
     // a worker that renders until the GPU refuses, as the preview workers do while the app quits
     let (rendered, refused) = (Arc::new(AtomicUsize::new(0)), Arc::new(AtomicBool::new(false)));
@@ -33,7 +33,7 @@ fn nothing_renders_on_the_gpu_once_the_process_is_ending() {
         let (src, info, s) = (src.clone(), info.clone(), s.clone());
         let (rendered, refused) = (rendered.clone(), refused.clone());
         std::thread::spawn(move || {
-            while lightcraft_gpu::render(&src, &info, &s, &req, None).is_some() {
+            while snipelight_gpu::render(&src, &info, &s, &req, None).is_some() {
                 rendered.fetch_add(1, Ordering::SeqCst);
             }
             refused.store(true, Ordering::SeqCst);
@@ -44,17 +44,17 @@ fn nothing_renders_on_the_gpu_once_the_process_is_ending() {
         while rendered.load(Ordering::SeqCst) == 0 && !refused.load(Ordering::SeqCst) && std::time::Instant::now() < end {
             std::thread::yield_now();
         }
-        assert!(rendered.load(Ordering::SeqCst) > 0, "the GPU renders before the shutdown ({:?})", lightcraft_gpu::last_fallback());
+        assert!(rendered.load(Ordering::SeqCst) > 0, "the GPU renders before the shutdown ({:?})", snipelight_gpu::last_fallback());
     }
 
-    lightcraft_gpu::begin_shutdown();
-    assert!(lightcraft_gpu::shutting_down());
-    assert!(lightcraft_gpu::wait_idle(Duration::from_secs(60)), "the render in flight ends");
+    snipelight_gpu::begin_shutdown();
+    assert!(snipelight_gpu::shutting_down());
+    assert!(snipelight_gpu::wait_idle(Duration::from_secs(60)), "the render in flight ends");
     worker.join().unwrap();
     assert!(refused.load(Ordering::SeqCst));
-    assert!(lightcraft_gpu::render(&src, &info, &s, &req, None).is_none(), "no GPU render once the process is ending");
-    assert!(lightcraft_gpu::wait_idle(Duration::ZERO));
+    assert!(snipelight_gpu::render(&src, &info, &s, &req, None).is_none(), "no GPU render once the process is ending");
+    assert!(snipelight_gpu::wait_idle(Duration::ZERO));
     if has_gpu {
-        assert_eq!(lightcraft_gpu::unavailable_reason().as_deref(), Some("LightCraft is closing"));
+        assert_eq!(snipelight_gpu::unavailable_reason().as_deref(), Some("SnipeLight is closing"));
     }
 }

@@ -1,9 +1,9 @@
 [package]
-name = "lightcraft-geom"
+name = "snipelight-geom"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "LightCraft geom (L0)"
+description = "SnipeLight geom (L0)"
 
 [lints]
 workspace = true

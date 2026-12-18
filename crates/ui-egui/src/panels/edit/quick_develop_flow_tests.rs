@@ -1,12 +1,12 @@
 //! Native Quick Develop baseline through the real right/Edit parent. No image/frame/service execution.
 use crate::{
-    LightcraftApp, Services,
+    SnipeLightApp, Services,
     headless::HeadlessView,
     state::{RightPanel, ViewMode},
 };
 use egui::{Event, Id, Key, Modifiers, PointerButton, Pos2, Rect, Response};
-use lightcraft_catalog::{Flag, HistoryStep, MediaKind, Op, Photo, PhotoId, Source, Version};
-use lightcraft_develop::{DevelopSettings, WbMode, WbScale, controls};
+use snipelight_catalog::{Flag, HistoryStep, MediaKind, Op, Photo, PhotoId, Source, Version};
+use snipelight_develop::{DevelopSettings, WbMode, WbScale, controls};
 use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -50,7 +50,7 @@ impl Drop for Output {
     }
 }
 struct Review {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     tick: u32,
     pass: Pass,
@@ -80,7 +80,7 @@ impl Review {
     fn scene(view: &str, raw_wb: bool, bound: Option<(usize, bool)>, auto_sync: bool, selection: Option<&[u64]>) -> Self {
         let old_language = crate::i18n::language();
         crate::i18n::set_language(crate::i18n::Locale::En);
-        let mut session = lightcraft_engine::Session::new();
+        let mut session = snipelight_engine::Session::new();
         session.clock = Box::new(|| CLOCK.into());
         let mut initial = BTreeMap::new();
         for id in 101..=105 {
@@ -132,7 +132,7 @@ impl Review {
         let ids = selection.map(<[u64]>::to_vec).unwrap_or_else(|| if raw_wb { vec![101, 102, 103] } else { vec![101, 102] });
         session.execute("library.select", &json!({"ids":ids,"active":ids.first().copied()})).unwrap();
         session.auto_sync = auto_sync;
-        let mut app = LightcraftApp::new(session, Services { local_places: Some(vec![]), png: None, ..Default::default() });
+        let mut app = SnipeLightApp::new(session, Services { local_places: Some(vec![]), png: None, ..Default::default() });
         app.set_simulated_clock(Some(0.0));
         app.ui.auto_advance = false;
         app.ui.right = RightPanel::Edit;
@@ -178,7 +178,7 @@ impl Review {
         r.observe("opened-native-actual-right-edit-parent");
         r
     }
-    fn history(entries: &[lightcraft_engine::UndoEntry]) -> Value {
+    fn history(entries: &[snipelight_engine::UndoEntry]) -> Value {
         json!(entries.iter().map(|e| json!({"label":e.label,"op":e.op,"folder":format!("{:?}",e.folder)})).collect::<Vec<_>>())
     }
     fn snapshot(&self) -> Value {
@@ -498,7 +498,7 @@ impl Review {
                 }
                 102 if d.wb.scale == WbScale::Legacy => {
                     // Pure color math, not normalize_wb or a second command-running Session.
-                    let (temp, tint) = lightcraft_engine::pipeline::local::legacy_to_kelvin(d.wb.temp, d.wb.tint, (6200.0, 8.0));
+                    let (temp, tint) = snipelight_engine::pipeline::local::legacy_to_kelvin(d.wb.temp, d.wb.tint, (6200.0, 8.0));
                     d.wb.temp = temp;
                     d.wb.tint = tint;
                     d.wb.scale = WbScale::Kelvin;

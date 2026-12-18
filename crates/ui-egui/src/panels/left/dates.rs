@@ -1,10 +1,10 @@
 use super::rows::{ROW_HEIGHT, Said, count_width, library_rows, note_count_room, set_tree_open_with, tree_inside, tree_open};
-use super::{LibrarySource, LightcraftApp, json};
+use super::{LibrarySource, SnipeLightApp, json};
 
 /// By Date and Keywords count every photo in the library, so choosing a row shows those photos
 /// from All Photos, not from whatever album or folder happened to be open, where they could be
 /// missing (issue #341). Only when choosing (`on`), not when clearing the row again.
-pub(crate) fn browse_all_photos(app: &mut LightcraftApp, on: bool) {
+pub(crate) fn browse_all_photos(app: &mut SnipeLightApp, on: bool) {
     if on && app.session.source != LibrarySource::All {
         let _ = app.run("library.source", json!({"kind": "all"}));
     }
@@ -16,7 +16,7 @@ fn date_open_id(key: &str) -> egui::Id {
 }
 
 /// The By Date tree, on the framework's collection lifecycle.
-pub(super) fn date_rows(app: &mut LightcraftApp, ui: &mut egui::Ui) {
+pub(super) fn date_rows(app: &mut SnipeLightApp, ui: &mut egui::Ui) {
     if craft::ui::runtime::measure::active(ui.ctx()) && !ui.is_sizing_pass() {
         // A context-only measure supplies a supported non-publishing sizing UI,
         // rather than registering live collection input in the measured pass.
@@ -90,7 +90,7 @@ impl DateItems {
         Self::of(shown)
     }
 
-    fn from_groups(ui: &egui::Ui, groups: &[lightcraft_catalog::DateGroup]) -> Self {
+    fn from_groups(ui: &egui::Ui, groups: &[snipelight_catalog::DateGroup]) -> Self {
         let mut shown = Vec::new();
         // `above`: what a row above said of the rows inside it (an Alt-click on its triangle opens or folds them all)
         let item = |key: &str, count: usize, depth: usize, above: Option<Said>| DateItem {
@@ -126,7 +126,7 @@ impl DateItems {
     }
 }
 
-fn sdk_date_rows(app: &mut LightcraftApp, ui: &mut egui::Ui) {
+fn sdk_date_rows(app: &mut SnipeLightApp, ui: &mut egui::Ui) {
     use craft::behavior::{ColumnKey, ColumnWidth, PartKey, Selection};
     use craft::ui::contract::{ActivateOn, Bind, CollectionEvent, ColumnAlign, ColumnSpec, Props as _, SelectMode, ShowCollection as _};
     use craft::ui::list::{List, ListRow};

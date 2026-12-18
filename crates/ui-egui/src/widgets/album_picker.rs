@@ -33,7 +33,7 @@ fn measuring(ui: &Ui) -> bool {
     ui.is_sizing_pass() || craft::ui::runtime::measure::active(ui.ctx())
 }
 
-/// Reuse LightCraft's original artwork in the SDK face; no extra interaction or focus stop.
+/// Reuse SnipeLight's original artwork in the SDK face; no extra interaction or focus stop.
 #[derive(craft::ui::contract::MemoProps)]
 struct AlbumIcon(Icon);
 
@@ -60,16 +60,16 @@ pub struct AlbumEntry {
 /// Every album, smart album and folder of `cat` in the sidebar's order (folders first, the user's
 /// order, else by name), each folder followed by what it holds. `blocked` says why an album can't
 /// be picked, if so.
-pub fn entries_from(cat: &lightcraft_catalog::Catalog, blocked: impl Fn(&lightcraft_catalog::Album) -> Option<String>) -> Vec<AlbumEntry> {
+pub fn entries_from(cat: &snipelight_catalog::Catalog, blocked: impl Fn(&snipelight_catalog::Album) -> Option<String>) -> Vec<AlbumEntry> {
     let kids = cat.album_children_by_parent();
     let mut out = Vec::new();
     // depth-first, guarded against a parent loop in a damaged catalog
     let mut seen = std::collections::HashSet::new();
     fn walk(
-        parent: Option<lightcraft_catalog::AlbumId>,
-        kids: &std::collections::HashMap<Option<lightcraft_catalog::AlbumId>, Vec<&lightcraft_catalog::Album>>,
-        blocked: &dyn Fn(&lightcraft_catalog::Album) -> Option<String>,
-        seen: &mut std::collections::HashSet<lightcraft_catalog::AlbumId>,
+        parent: Option<snipelight_catalog::AlbumId>,
+        kids: &std::collections::HashMap<Option<snipelight_catalog::AlbumId>, Vec<&snipelight_catalog::Album>>,
+        blocked: &dyn Fn(&snipelight_catalog::Album) -> Option<String>,
+        seen: &mut std::collections::HashSet<snipelight_catalog::AlbumId>,
         out: &mut Vec<AlbumEntry>,
         depth: usize,
     ) {

@@ -7,12 +7,12 @@
 //! preview ([`super::slide_layout::preview`]) to that screen; its Photo / Intro / Ending buttons
 //! pick what it shows ([`preview_shows`]).
 
-use lightcraft_engine::slide_overlay::{PLATE_SIZE_MAX, SIZE_MIN};
-use lightcraft_engine::slide_title::{TitleContent, TitleScreen};
-use lightcraft_engine::slideshow::{SLIDE_MAX, SLIDE_MIN, Title};
+use snipelight_engine::slide_overlay::{PLATE_SIZE_MAX, SIZE_MIN};
+use snipelight_engine::slide_title::{TitleContent, TitleScreen};
+use snipelight_engine::slideshow::{SLIDE_MAX, SLIDE_MIN, Title};
 use serde_json::{Value, json};
 
-use crate::LightcraftApp;
+use crate::SnipeLightApp;
 use crate::panels::settings::{check, choices, heading, hint, row};
 use crate::theme::Tokens;
 
@@ -42,7 +42,7 @@ pub fn preview_choice(ui: &mut egui::Ui) {
 }
 
 /// Change `key` of screen `t` (and show that screen in the preview).
-fn set(app: &mut LightcraftApp, ctx: &egui::Context, t: Title, key: &str, v: Value) {
+fn set(app: &mut SnipeLightApp, ctx: &egui::Context, t: Title, key: &str, v: Value) {
     let _ = app.run("slideshow.titles", json!({ t.id(): { key: v } }));
     set_preview_shows(ctx, Some(t));
 }
@@ -50,7 +50,7 @@ fn set(app: &mut LightcraftApp, ctx: &egui::Context, t: Title, key: &str, v: Val
 /// A slider (`slider:{id}`) for `key` of screen `t`; `k` scales the value for display.
 #[allow(clippy::too_many_arguments)]
 fn slider(
-    app: &mut LightcraftApp,
+    app: &mut SnipeLightApp,
     ui: &mut egui::Ui,
     id: &str,
     label: &str,
@@ -80,7 +80,7 @@ fn slider(
 }
 
 /// A colour well (`button:{id}`) for `key` of screen `t`.
-fn colour(app: &mut LightcraftApp, ui: &mut egui::Ui, id: &str, label: &str, t: Title, key: &str, value: [u8; 3]) {
+fn colour(app: &mut SnipeLightApp, ui: &mut egui::Ui, id: &str, label: &str, t: Title, key: &str, value: [u8; 3]) {
     use super::controls;
     if let Some(c) = controls::colour(ui, controls::owner(id), id, label, value) {
         set(app, ui.ctx(), t, key, json!(c));
@@ -100,7 +100,7 @@ struct TitleDraft {
 }
 
 /// The screen's text field (`field:{id}`), saved when the edit ends.
-fn text(app: &mut LightcraftApp, ui: &mut egui::Ui, id: &str, t: Title, value: &str) {
+fn text(app: &mut SnipeLightApp, ui: &mut egui::Ui, id: &str, t: Title, value: &str) {
     use craft::ui::contract::{Bind, Props as _, Show as _};
 
     let mem = egui::Id::unique(("slideshow-title-field", id));
@@ -141,7 +141,7 @@ fn text(app: &mut LightcraftApp, ui: &mut egui::Ui, id: &str, t: Title, value: &
 }
 
 /// Enable is independent for each title screen; disabled controls never commit.
-fn screen_enable(app: &mut LightcraftApp, ui: &mut egui::Ui, title: Title, s: &TitleScreen, name: &str, label: &str) -> bool {
+fn screen_enable(app: &mut SnipeLightApp, ui: &mut egui::Ui, title: Title, s: &TitleScreen, name: &str, label: &str) -> bool {
     let mut on = s.enabled;
     if check(ui, &format!("settings.{name}"), &mut on, label) && title_input(ui) {
         set(app, ui.ctx(), title, "enabled", json!(on));
@@ -155,7 +155,7 @@ fn screen_enable(app: &mut LightcraftApp, ui: &mut egui::Ui, title: Title, s: &T
 }
 
 /// Content and its optional editor are one workflow. Colour/scale/duration stay with `screen`.
-fn screen_content(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, title: Title, s: &TitleScreen, name: &str, content_id: &str) {
+fn screen_content(app: &mut SnipeLightApp, ui: &mut egui::Ui, t: &Tokens, title: Title, s: &TitleScreen, name: &str, content_id: &str) {
     row(ui, t, "Shows", |ui| {
         let mut c = s.content;
         let opts = [(TitleContent::IdentityPlate, "Identity plate"), (TitleContent::Text, "Text"), (TitleContent::None, "Colour only")];
@@ -171,7 +171,7 @@ fn screen_content(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, title:
 }
 
 /// One screen's controls; `name` prefixes the widget ids (`slideshowIntro…`).
-fn screen(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, title: Title, s: &TitleScreen) {
+fn screen(app: &mut SnipeLightApp, ui: &mut egui::Ui, t: &Tokens, title: Title, s: &TitleScreen) {
     let (name, content_id, label) = match title {
         Title::Intro => ("slideshowIntro", "settingsSlideshowIntroContent", "Intro screen"),
         Title::Ending => ("slideshowEnding", "settingsSlideshowEndingContent", "Ending screen"),
@@ -205,7 +205,7 @@ fn screen(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, title: Title, 
 }
 
 /// The Titles section.
-pub fn sections(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens) {
+pub fn sections(app: &mut SnipeLightApp, ui: &mut egui::Ui, t: &Tokens) {
     let s = app.session.slide_titles.clone();
     heading(ui, t, "Titles");
     screen(app, ui, t, Title::Intro, &s.intro);

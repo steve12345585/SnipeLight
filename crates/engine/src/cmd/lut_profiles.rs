@@ -46,9 +46,9 @@ pub fn register_all(s: &mut Session, profiles: Option<&Path>) {
         }
         // the registry outlives a library: a LUT loaded under this id before (this library opened earlier in the
         // session, or another one) goes first, so a file that can't be read leaves the profile unloaded
-        lightcraft_pipeline::lut::unregister(&p.id);
-        if let Some(l) = std::fs::read_to_string(&p.file).ok().and_then(|t| lightcraft_pipeline::lut::Lut3d::parse_cube(&t).ok()) {
-            lightcraft_pipeline::lut::register(&p.id, l);
+        snipelight_pipeline::lut::unregister(&p.id);
+        if let Some(l) = std::fs::read_to_string(&p.file).ok().and_then(|t| snipelight_pipeline::lut::Lut3d::parse_cube(&t).ok()) {
+            snipelight_pipeline::lut::register(&p.id, l);
         }
     }
 }
@@ -127,7 +127,7 @@ fn import(s: &mut Session, p: &Value) -> Result<Value> {
     let mut taken: std::collections::HashSet<String> = s.lut_profiles.iter().map(|x| x.id.clone()).collect();
     let mut next_suffix: std::collections::HashMap<String, u32> = std::collections::HashMap::new();
     for (name, text, group) in files {
-        let lut = match lightcraft_pipeline::lut::Lut3d::parse_cube(&text) {
+        let lut = match snipelight_pipeline::lut::Lut3d::parse_cube(&text) {
             Ok(l) => l,
             Err(e) => {
                 failed.push(json!([name, e]));
@@ -139,17 +139,17 @@ fn import(s: &mut Session, p: &Value) -> Result<Value> {
         // the same LUT imported again (name, group and table): keep the one there is. The name already
         // stands for the title, so a file without a TITLE line, named like it, is the same LUT. With a
         // library on disk the copy in Profiles/ counts (a deleted one is imported again), else the registry
-        let same_table = |l: &lightcraft_pipeline::lut::Lut3d| {
+        let same_table = |l: &snipelight_pipeline::lut::Lut3d| {
             l.size == lut.size && l.data == lut.data && l.domain_min == lut.domain_min && l.domain_max == lut.domain_max
         };
         let same_copy = |p: &LutProfile| {
             if dir.is_some() {
                 std::fs::read_to_string(&p.file)
                     .ok()
-                    .and_then(|t| lightcraft_pipeline::lut::Lut3d::parse_cube(&t).ok())
+                    .and_then(|t| snipelight_pipeline::lut::Lut3d::parse_cube(&t).ok())
                     .is_some_and(|l| same_table(&l))
             } else {
-                lightcraft_pipeline::lut::get(&p.id).is_some_and(|l| same_table(&l))
+                snipelight_pipeline::lut::get(&p.id).is_some_and(|l| same_table(&l))
             }
         };
         let same = s.lut_profiles.iter().find(|p| p.name == display && p.group == group && same_copy(p));
@@ -173,14 +173,14 @@ fn import(s: &mut Session, p: &Value) -> Result<Value> {
                 let f = d.join(format!("{}.cube", id.trim_start_matches("lut:")));
                 // a new file renamed into place: an entry already under the name (a link planted
                 // in the Profiles folder) is replaced, never written through
-                lightcraft_catalog::safe_file::write_atomic(&f, text.as_bytes()).map_err(|e| bad(C, format!("{}: {e}", f.display())))?;
+                snipelight_catalog::safe_file::write_atomic(&f, text.as_bytes()).map_err(|e| bad(C, format!("{}: {e}", f.display())))?;
                 f.to_string_lossy().to_string()
             }
             // no library on disk: the registered LUT is all this session needs (a copy would only
             // be read back when a library opens, and that takes its own list from its prefs)
             None => String::new(),
         };
-        lightcraft_pipeline::lut::register(&id, lut);
+        snipelight_pipeline::lut::register(&id, lut);
         s.lut_profiles.push(LutProfile { id: id.clone(), name: display.clone(), group: group.clone(), file });
         imported.push(json!({"id": id, "name": display, "group": group}));
     }
@@ -217,7 +217,7 @@ pub fn specs() -> Vec<CommandSpec> {
             if profiles_dir(s).is_some_and(|d| Path::new(&gone.file).starts_with(d)) {
                 let _ = std::fs::remove_file(&gone.file);
             }
-            lightcraft_pipeline::lut::unregister(&id);
+            snipelight_pipeline::lut::unregister(&id);
             s.save_prefs()?;
             crate::profile_refs::refresh(s);
             Ok(json!({"deleted": id}))

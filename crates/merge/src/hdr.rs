@@ -26,8 +26,8 @@
 //!    are dilated and feathered (Gaussian), upsampled, and remove the frame's weight. Their union
 //!    is the deghost overlay.
 
-use lightcraft_raster::blur::gaussian;
-use lightcraft_raster::{Plane, Rgb32f};
+use snipelight_raster::blur::gaussian;
+use snipelight_raster::{Plane, Rgb32f};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 
@@ -87,11 +87,11 @@ pub struct HdrResult {
     pub alignments: Vec<Alignment>,
     pub color: FrameColor,
     pub raw: bool,
-    pub orientation: lightcraft_geom::Orientation,
-    pub metadata: lightcraft_meta::Metadata,
+    pub orientation: snipelight_geom::Orientation,
+    pub metadata: snipelight_meta::Metadata,
     pub baseline_exposure: f64,
     /// The reference frame's lens corrections, for `radiance` ([`Frame::lens`]).
-    pub lens: Vec<lightcraft_raw::Opcode>,
+    pub lens: Vec<snipelight_raw::Opcode>,
     /// The inputs' as-shot white-balance multipliers they agree on ([`crate::frame::consensus_multipliers`]), already in
     /// `color`; kept so merged brackets stitched into a panorama can vote as frames of their own.
     pub wb_multipliers: Option<[f32; 3]>,
@@ -593,7 +593,7 @@ fn deghost_maps(
                 m.data[p] = smoothstep(thr * 0.7, thr, d);
             }
             // dilate (max filter, square r) then feather
-            let dil = lightcraft_raster::morph::max_filter(&m, r);
+            let dil = snipelight_raster::morph::max_filter(&m, r);
             let mut g = gaussian(&dil, r as f32);
             for v in g.data.iter_mut() {
                 *v = v.clamp(0.0, 1.0);

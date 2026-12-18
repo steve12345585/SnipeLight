@@ -3,11 +3,11 @@
 //! where Auto-Tag would put them, Auto-Tag tags them in one undo step, and bad files, hostile tracks
 //! and tiny windows never crash. The map is never online in tests.
 
-use lightcraft_catalog::{Op, PhotoId};
+use snipelight_catalog::{Op, PhotoId};
 use serde_json::{Value, json};
 
 use crate::headless::Headless;
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 /// Two tracks: "Walk" (10:00–10:02 and 12:00–12:01 UTC, two segments) and "Ride" (14:00–14:10).
 const TWO_TRACKS: &str = r#"<?xml version="1.0"?>
@@ -40,7 +40,7 @@ fn temp_gpx(tag: &str, text: &str) -> std::path::PathBuf {
 
 fn demo() -> Headless {
     let mut h = Headless::new(
-        LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() }),
+        SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services { png: None, ..Default::default() }),
         [1300.0, 1000.0],
         1.0,
     );

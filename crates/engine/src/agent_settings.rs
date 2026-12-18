@@ -1,6 +1,6 @@
-//! The agent settings of Settings › AI Agents, shared by the app and `lightcraft-cli mcp`: the
+//! The agent settings of Settings › AI Agents, shared by the app and `snipelight-cli mcp`: the
 //! control port agents connect on, the folders they should open from and save to, and what the CLI
-//! does while LightCraft is closed. They are kept in [`FILE`] in the settings folder, beside the
+//! does while SnipeLight is closed. They are kept in [`FILE`] in the settings folder, beside the
 //! connection file the app publishes for agents, so the CLI reads them without the app.
 //!
 //! Only the person changes them, on the Settings page: no command writes this file, so an agent
@@ -46,7 +46,7 @@ pub fn load(dir: &Path) -> AgentSettings {
 pub fn save(dir: &Path, settings: &AgentSettings) -> io::Result<()> {
     let json = serde_json::to_vec_pretty(settings).map_err(io::Error::other)?;
     std::fs::create_dir_all(dir)?;
-    lightcraft_catalog::safe_file::write_atomic(&dir.join(FILE), &json)
+    snipelight_catalog::safe_file::write_atomic(&dir.join(FILE), &json)
 }
 
 #[cfg(test)]
@@ -56,7 +56,7 @@ mod tests {
     /// What the Settings page saves is what the CLI reads; a damaged file reads as the defaults.
     #[test]
     fn saved_settings_read_back_and_a_damaged_file_is_the_defaults() {
-        let root = std::env::temp_dir().join(format!("lightcraft-agent-settings-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("snipelight-agent-settings-{}", std::process::id()));
         let dir = root.join("new");
         let _ = std::fs::remove_dir_all(&root);
         let mut settings = AgentSettings::default();

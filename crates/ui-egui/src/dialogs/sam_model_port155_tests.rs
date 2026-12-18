@@ -5,7 +5,7 @@ use crate::state::Dialog;
 use crate::widgets::{WidgetHit, take_registries};
 use craft::ui::runtime::focus::{self, FocusTarget};
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect, Ui, vec2};
-use lightcraft_engine::segment::{DownloadStatus, LICENSE_URL};
+use snipelight_engine::segment::{DownloadStatus, LICENSE_URL};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -85,8 +85,8 @@ fn key(key: Key) -> Vec<Event> {
     [true, false].map(|pressed| Event::Key { key, physical_key: Some(key), pressed, repeat: false, modifiers: Modifiers::NONE }).to_vec()
 }
 
-fn app() -> LightcraftApp {
-    LightcraftApp::new(lightcraft_engine::Session::new(), crate::Services::default())
+fn app() -> SnipeLightApp {
+    SnipeLightApp::new(snipelight_engine::Session::new(), crate::Services::default())
 }
 
 fn running(total: u64) -> DownloadStatus {

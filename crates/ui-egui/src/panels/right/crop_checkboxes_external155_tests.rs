@@ -22,7 +22,7 @@ enum Pass {
 }
 
 struct Controls {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     photo: PhotoId,
     panel: Panel,
@@ -36,7 +36,7 @@ impl Controls {
         let ctx = egui::Context::default();
         crate::theme::install_fonts(&ctx);
         crate::theme::apply(&ctx);
-        let mut app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), crate::Services { png: None, ..Default::default() });
+        let mut app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), crate::Services { png: None, ..Default::default() });
         app.install_framework(&ctx);
         let photo = app.session.visible_cloned()[0];
         app.run("library.select", json!({"ids": [photo.0], "active": photo.0})).unwrap();
@@ -195,7 +195,7 @@ fn crop_checkboxes_external155_catchlight_is_pet_only_and_uses_selected_index() 
     assert!(changed.red_eye[1].catchlight.is_some());
     assert_eq!(changed.red_eye[0], before.red_eye[0], "selected index 1 must not affect red eye 0");
     let mut expected = (*before).clone();
-    expected.red_eye[1].catchlight = Some(lightcraft_geom::Point::new(-0.35, -0.35));
+    expected.red_eye[1].catchlight = Some(snipelight_geom::Point::new(-0.35, -0.35));
     assert_eq!(changed.as_ref(), &expected);
     assert_eq!(h.app.session.undo.len(), undo + 1);
     assert_eq!(h.app.session.undo_step().unwrap(), "Catchlight");

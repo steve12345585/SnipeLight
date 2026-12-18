@@ -88,7 +88,7 @@ pub(crate) fn read_settings(dir: &Path) -> Settings {
 }
 
 pub(super) fn builtin_pin() -> DenoiseModelPin {
-    let m = lightcraft_denoise::builtin::manifest();
+    let m = snipelight_denoise::builtin::manifest();
     DenoiseModelPin { id: m.id, version: m.version, sha256: None }
 }
 
@@ -156,7 +156,7 @@ impl Installed {
     pub(super) fn pin(&self, previous_hash: Option<&str>) -> Result<DenoiseModelPin, String> {
         let sha = match self.recorded_hash().or(previous_hash) {
             Some(hash) => hash.to_owned(),
-            None => lightcraft_denoise::hash::sha256_file(&self.onnx).map_err(|e| format!("{}: {e}", self.onnx.display()))?,
+            None => snipelight_denoise::hash::sha256_file(&self.onnx).map_err(|e| format!("{}: {e}", self.onnx.display()))?,
         };
         Ok(DenoiseModelPin { id: self.manifest.id.clone(), version: self.manifest.version.clone(), sha256: Some(sha) })
     }
@@ -171,11 +171,11 @@ pub(crate) fn installed_models(dir: &Path) -> Vec<Installed> {
         let p = e.path();
         let Some(name) = p.file_name().and_then(|n| n.to_str()).map(str::to_string) else { continue };
         let onnx = p.join("model.onnx");
-        if name == lightcraft_denoise::builtin::ID || !lightcraft_denoise::licence::valid_id(&name) || !p.is_dir() || !onnx.is_file() {
+        if name == snipelight_denoise::builtin::ID || !snipelight_denoise::licence::valid_id(&name) || !p.is_dir() || !onnx.is_file() {
             continue;
         }
-        let Some(m) = read_capped(&p.join("denoise-model.json"), lightcraft_denoise::manifest::MAX_MANIFEST_BYTES)
-            .and_then(|b| lightcraft_denoise::manifest::parse(&b).ok())
+        let Some(m) = read_capped(&p.join("denoise-model.json"), snipelight_denoise::manifest::MAX_MANIFEST_BYTES)
+            .and_then(|b| snipelight_denoise::manifest::parse(&b).ok())
         else {
             continue;
         };
@@ -189,12 +189,12 @@ pub(crate) fn installed_models(dir: &Path) -> Vec<Installed> {
     out
 }
 
-/// Forget that setting the graphics card up for a model closed LightCraft before (the markers [`set_up_card`] leaves):
+/// Forget that setting the graphics card up for a model closed SnipeLight before (the markers [`set_up_card`] leaves):
 /// the user chose where denoise runs, so the card may be tried again.
 pub(crate) fn forget_gpu_set_ups(dir: &Path) {
     for i in installed_models(dir) {
         let _ = std::fs::remove_file(i.onnx.with_file_name(GPU_SETUP_MARKER));
     }
     #[cfg(feature = "denoise")]
-    forget_builtin_card(&builtin_marker(&dir.join(lightcraft_denoise::builtin::ID)));
+    forget_builtin_card(&builtin_marker(&dir.join(snipelight_denoise::builtin::ID)));
 }

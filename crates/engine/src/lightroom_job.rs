@@ -129,7 +129,7 @@ impl LightroomArchiveFinalization {
         if bytes.len() > MAX_INDEX_BYTES {
             return Err(error("Lightroom import index exceeds 16 MiB"));
         }
-        lightcraft_catalog::safe_file::write_atomic(&path, &bytes).map_err(|e| error(e.to_string()))
+        snipelight_catalog::safe_file::write_atomic(&path, &bytes).map_err(|e| error(e.to_string()))
     }
 
     pub fn path(&self) -> Option<&Path> {
@@ -588,8 +588,8 @@ mod tests {
         let first = commit_prepared(&mut session, prepared).unwrap();
         assert_eq!(first.report["mapping"]["1"].as_u64(), Some(1));
         assert_eq!(session.undo.len(), 1);
-        let id = lightcraft_catalog::PhotoId(1);
-        let mut personal = lightcraft_develop::DevelopSettings::default();
+        let id = snipelight_catalog::PhotoId(1);
+        let mut personal = snipelight_develop::DevelopSettings::default();
         personal.light.exposure = 1.5;
         session.set_develop(id, personal, "Personal").unwrap();
         let before = session.catalog.photo(id).map(|photo| photo.develop.clone());
@@ -609,7 +609,7 @@ mod tests {
             (true, "Lightroom source archive exceeded 32 MiB; archived without history-step and snapshot settings", true),
             (false, "Lightroom source archive exceeded 32 MiB; archive skipped", false),
         ] {
-            let archive_dir = std::env::temp_dir().join(format!("lightcraft-lr-prepared-scale-{in_history}-{}", std::process::id()));
+            let archive_dir = std::env::temp_dir().join(format!("snipelight-lr-prepared-scale-{in_history}-{}", std::process::id()));
             let mut data = empty_data();
             data.photos = (0..5_000)
                 .map(|source_id| {
@@ -664,9 +664,9 @@ mod tests {
         }
     }
 
-    fn album_step(s: &mut crate::Session, name: &str) -> lightcraft_catalog::AlbumId {
+    fn album_step(s: &mut crate::Session, name: &str) -> snipelight_catalog::AlbumId {
         let id = s.catalog.alloc_album_id();
-        s.commit(name, lightcraft_catalog::Op::AddAlbum { album: lightcraft_catalog::Album::new(id, name) }).unwrap();
+        s.commit(name, snipelight_catalog::Op::AddAlbum { album: snipelight_catalog::Album::new(id, name) }).unwrap();
         id
     }
 
@@ -728,9 +728,9 @@ mod tests {
             let queued = s.drain_log();
             if written {
                 assert_eq!(log.len(), 2);
-                assert!(matches!(queued.as_slice(), [lightcraft_catalog::Op::RemoveAlbum { id: removed }] if *removed == id), "{queued:?}");
+                assert!(matches!(queued.as_slice(), [snipelight_catalog::Op::RemoveAlbum { id: removed }] if *removed == id), "{queued:?}");
             } else {
-                assert!(matches!(queued.as_slice(), [lightcraft_catalog::Op::AddAlbum { album }] if album.name == "mine"), "{queued:?}");
+                assert!(matches!(queued.as_slice(), [snipelight_catalog::Op::AddAlbum { album }] if album.name == "mine"), "{queued:?}");
             }
         }
     }
@@ -743,7 +743,7 @@ mod tests {
         let id = album_step(&mut s, "import");
         let step = s.committed_step(&before).unwrap();
         // the album goes behind the step's back: its reversal (removing it) has nothing to remove
-        s.apply_system(lightcraft_catalog::Op::RemoveAlbum { id }).unwrap();
+        s.apply_system(snipelight_catalog::Op::RemoveAlbum { id }).unwrap();
         assert!(s.take_back(step, before).is_err());
         assert_eq!(undo_labels(&s), ["import"]);
     }
@@ -785,7 +785,7 @@ mod tests {
 
     #[test]
     fn execute_fn_import_does_not_rewrite_source_sidecar() {
-        let dir = std::env::temp_dir().join(format!("lightcraft-lr-job-sidecar-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipelight-lr-job-sidecar-{}", std::process::id()));
         let path = dir.join("source.jpg");
         let sidecar = dir.join("source.xmp");
         std::fs::create_dir_all(&dir).unwrap();
@@ -816,7 +816,7 @@ mod tests {
 
     fn catalog_with_original(name: &str) -> (Fixture, PathBuf) {
         use crate::lightroom_catalog::tests::{native_catalog, photo_tables};
-        let dir = std::env::temp_dir().join(format!("lightcraft-lr-job-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("snipelight-lr-job-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("Photos")).unwrap();
         let guard = Fixture(dir.clone());
@@ -847,7 +847,7 @@ mod tests {
             assert_eq!(probed.load(Ordering::Relaxed), probes, "online only {online_only}: {report}");
             assert_eq!(report["cloudOnly"].as_u64(), Some(u64::from(online_only)), "{report}");
             assert_eq!(report["missing"].as_array().map(Vec::len), Some(0), "not missing: {report}");
-            let id = lightcraft_catalog::PhotoId(report["mapping"]["1"].as_u64().unwrap());
+            let id = snipelight_catalog::PhotoId(report["mapping"]["1"].as_u64().unwrap());
             assert_eq!(s.catalog.photo(id).unwrap().rating, 5, "the catalog's record: {report}");
         }
     }

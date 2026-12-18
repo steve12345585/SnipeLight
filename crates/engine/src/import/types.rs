@@ -49,7 +49,7 @@ pub struct ImportOptions {
     pub on_deleted: OnDeleted,
     pub mode: ImportMode,
     /// Applied to every imported photo (one History entry).
-    pub preset: Option<lightcraft_develop::Preset>,
+    pub preset: Option<snipelight_develop::Preset>,
     /// Added to every imported photo.
     pub keywords: Vec<String>,
     /// Browsing a folder: photos come in as `local` (not in the library), and a file with the
@@ -187,16 +187,16 @@ pub struct Duplicate {
 #[derive(Clone, Debug, Default)]
 pub struct FileFacts {
     /// The metadata the file carries (EXIF, IPTC, embedded XMP).
-    pub meta: lightcraft_catalog::Meta,
+    pub meta: snipelight_catalog::Meta,
     /// The capture time a file import gives it: the file's, else its XMP sidecar's, else the
     /// file's modification time.
     pub captured: Option<String>,
     /// The file's own orientation, when it states one ([`crate::media::ProbeInfo::orientation`]): it turns what its
     /// sidecar's regions were drawn on, the photo as stored, upright (#2674).
-    pub orientation: Option<lightcraft_geom::Orientation>,
+    pub orientation: Option<snipelight_geom::Orientation>,
     /// The part of `orientation` the photo is shown by ([`crate::media::ProbeInfo::stated_orientation`]): regions read
     /// as drawn on the photo as stored turn by this alone.
-    pub stated_orientation: Option<lightcraft_geom::Orientation>,
+    pub stated_orientation: Option<snipelight_geom::Orientation>,
     /// Its XMP sidecar (or a raw's embedded XMP), which a file import merges into the record.
     pub sidecar: Option<crate::sidecar::SidecarData>,
     /// An Apple ProRAW carrying its local tone map ([`crate::media::ProbeInfo::proraw_local_tone`]).
@@ -254,7 +254,7 @@ pub enum ImportWarningCode {
     CameraProfile,
     /// Lightroom geometry data was found but its saved transform is not retained.
     UprightGeometry,
-    /// One or more other XMP develop fields have no LightCraft mapping.
+    /// One or more other XMP develop fields have no SnipeLight mapping.
     UnmappedXmp,
 }
 

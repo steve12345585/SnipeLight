@@ -8,11 +8,11 @@ use craft::ui::display::{Shade, Text};
 use craft::ui::pickers::Select;
 use craft::ui::text::{NumberField, TextField};
 use craft::ui::value_drag::Slider;
-use lightcraft_engine::export::{ExportOptions, Resize};
+use snipelight_engine::export::{ExportOptions, Resize};
 use serde_json::json;
 
 use super::{LIMIT_KB, QUALITY, START_NUMBER, WM_IMAGE_WIDTH, WM_INSET_X, WM_INSET_Y, WM_OPACITY, WM_POSITIONS, WM_SIZE};
-use super::{LightcraftApp, Tokens, export_dialog_params, export_size, preset_lzw_note, tiff_lzw_note, watermark_preview};
+use super::{SnipeLightApp, Tokens, export_dialog_params, export_size, preset_lzw_note, tiff_lzw_note, watermark_preview};
 use crate::dialogs::frame::trailing_button_row;
 use crate::state::Dialog;
 
@@ -100,7 +100,7 @@ pub(super) fn check(ui: &mut egui::Ui, id: &str, label: &str, value: &mut bool) 
 /// exact typed entry (one-pixel sizes too) and the existing `slider:` / `sliderValue:` / `sliderField:` ids. Every part
 /// is placed at a rect of the row, so the row is as wide as the dialog's room (a flow-mounted framework row measured to
 /// its content and came out a short track with its caption cut).
-pub(super) fn num(ui: &mut egui::Ui, spec: &lightcraft_develop::ControlSpec, value: &mut f64) -> bool {
+pub(super) fn num(ui: &mut egui::Ui, spec: &snipelight_develop::ControlSpec, value: &mut f64) -> bool {
     const INDENT: f32 = 24.0;
     const END: f32 = 22.0;
     const VALUE_W: f32 = 72.0;
@@ -173,7 +173,7 @@ fn naming_tags(ui: &mut egui::Ui) -> bool {
 }
 
 /// The body of the Export dialog.
-pub(super) fn body(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, dlg: &mut Dialog) {
+pub(super) fn body(app: &mut SnipeLightApp, ui: &mut egui::Ui, t: &Tokens, dlg: &mut Dialog) {
     if craft::ui::runtime::measure::active(ui.ctx()) {
         ui.disable();
     }
@@ -201,7 +201,7 @@ pub(super) fn body(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, dlg: 
 
 /// Export dialog: load a built-in or saved set of options.
 fn export_preset_row(
-    app: &mut LightcraftApp,
+    app: &mut SnipeLightApp,
     ui: &mut egui::Ui,
     opts: &mut ExportOptions,
     full_size: &mut bool,
@@ -238,7 +238,7 @@ fn export_preset_row(
         if let Some(name) = chosen
             && let Ok(params) = app.session.export_params(&json!({"preset": name}))
         {
-            let o = lightcraft_engine::export::ExportOptions::from_json(&params);
+            let o = snipelight_engine::export::ExportOptions::from_json(&params);
             *full_size = o.resize.is_none();
             *resize = o.resize.unwrap_or_default();
             *limit_kb = o.limit_kb.unwrap_or(0);
@@ -249,7 +249,7 @@ fn export_preset_row(
 
 /// Export dialog: the format, its variants and the bit depth.
 fn export_format_rows(ui: &mut egui::Ui, t: &Tokens, opts: &mut ExportOptions) {
-    use lightcraft_engine::export::ExportFormat as F;
+    use snipelight_engine::export::ExportFormat as F;
     let before = opts.format;
     // "Rendered DNG" is a DNG option (below), not a format of its own in this list
     let mut shown = if opts.format == F::RenderedDng { F::Dng } else { opts.format };
@@ -289,7 +289,7 @@ fn export_format_rows(ui: &mut egui::Ui, t: &Tokens, opts: &mut ExportOptions) {
         opts.bit_depth = None;
     }
     let rendered = opts.format.is_rendered();
-    let depths = lightcraft_engine::export::ExportOptions::bit_depths(opts.format);
+    let depths = snipelight_engine::export::ExportOptions::bit_depths(opts.format);
     if rendered && depths.len() > 1 {
         let mut bd = opts.bit_depth.filter(|b| depths.iter().any(|d| d.0 == *b)).unwrap_or(depths[0].0);
         choices(ui, "Bit depth", "exportBitDepth", depths, &mut bd);
@@ -299,7 +299,7 @@ fn export_format_rows(ui: &mut egui::Ui, t: &Tokens, opts: &mut ExportOptions) {
 
 /// Export dialog: HDR output and the color space it implies (or the choice of one).
 fn export_color_rows(ui: &mut egui::Ui, t: &Tokens, opts: &mut ExportOptions) {
-    use lightcraft_engine::export::ExportFormat as F;
+    use snipelight_engine::export::ExportFormat as F;
     let rendered = opts.format.is_rendered();
     if matches!(opts.format, F::Jpeg | F::Tiff | F::Avif | F::Png | F::Jxl) {
         let tip = crate::i18n::tr(
@@ -310,13 +310,13 @@ fn export_color_rows(ui: &mut egui::Ui, t: &Tokens, opts: &mut ExportOptions) {
             ui.label(egui::RichText::new(crate::i18n::tr("HDR TIFF needs 32-bit float.")).color(t.text_dim));
         }
         if opts.hdr && opts.format == F::Avif {
-            use lightcraft_engine::export::HdrCurve as H;
+            use snipelight_engine::export::HdrCurve as H;
             choices(ui, "HDR curve", "exportHdrCurve", &[(H::Pq, "PQ"), (H::Hlg, "HLG")], &mut opts.hdr_transfer);
         }
     }
     if !rendered {
     } else if opts.format == F::Avif && opts.hdr {
-        let label = if opts.hdr_transfer == lightcraft_engine::export::HdrCurve::Hlg {
+        let label = if opts.hdr_transfer == snipelight_engine::export::HdrCurve::Hlg {
             crate::i18n::tr("Color space: Rec. 2020 HLG (HDR AVIF)")
         } else {
             crate::i18n::tr("Color space: Rec. 2020 PQ (HDR AVIF)")
@@ -330,7 +330,7 @@ fn export_color_rows(ui: &mut egui::Ui, t: &Tokens, opts: &mut ExportOptions) {
     } else if opts.format == F::Avif {
         ui.label(egui::RichText::new(crate::i18n::tr("Color space: sRGB (AVIF)")).color(t.text_dim));
     } else {
-        use lightcraft_engine::export::OutputSpace as C;
+        use snipelight_engine::export::OutputSpace as C;
         choice_combo(
             ui,
             "Color space",
@@ -353,7 +353,7 @@ fn export_color_rows(ui: &mut egui::Ui, t: &Tokens, opts: &mut ExportOptions) {
 
 /// Export dialog: quality and the other options of a lossy or JPEG XL file.
 fn export_quality_rows(ui: &mut egui::Ui, opts: &mut ExportOptions, limit_kb: &mut u32) {
-    use lightcraft_engine::export::ExportFormat as F;
+    use snipelight_engine::export::ExportFormat as F;
     if opts.format == F::Jxl {
         let tip = "Mathematically lossless: every pixel is kept exactly (larger files)";
         check(ui, "check:exportJxlLossless", "Lossless", &mut opts.jxl_lossless).on_hover_text(crate::i18n::tr(tip));
@@ -365,7 +365,7 @@ fn export_quality_rows(ui: &mut egui::Ui, opts: &mut ExportOptions, limit_kb: &m
         }
     }
     if opts.format == F::Jxl {
-        use lightcraft_engine::export::JxlEffort as E;
+        use snipelight_engine::export::JxlEffort as E;
         choices(ui, "Effort", "exportJxlEffort", &[(E::Fast, "Fast"), (E::Normal, "Normal")], &mut opts.jxl_effort);
         let tip = "Shows a coarse version first and refines it as the file loads";
         check(ui, "check:exportJxlProgressive", "Progressive", &mut opts.jxl_progressive).on_hover_text(crate::i18n::tr(tip));
@@ -379,8 +379,8 @@ fn export_quality_rows(ui: &mut egui::Ui, opts: &mut ExportOptions, limit_kb: &m
 }
 
 /// Export dialog: sharpening, metadata and the watermark of a rendered photo.
-fn export_output_rows(app: &mut LightcraftApp, ui: &mut egui::Ui, opts: &mut ExportOptions, full_size: bool, resize: Resize) {
-    use lightcraft_engine::export::{MetadataPolicy as M, SharpenAmount as A, SharpenFor as S};
+fn export_output_rows(app: &mut SnipeLightApp, ui: &mut egui::Ui, opts: &mut ExportOptions, full_size: bool, resize: Resize) {
+    use snipelight_engine::export::{MetadataPolicy as M, SharpenAmount as A, SharpenFor as S};
     choice_combo(
         ui,
         "Sharpen",
@@ -406,10 +406,10 @@ fn export_output_rows(app: &mut LightcraftApp, ui: &mut egui::Ui, opts: &mut Exp
 }
 
 /// Export dialog: the watermark switch, its preview and its settings.
-fn export_watermark(app: &mut LightcraftApp, ui: &mut egui::Ui, opts: &mut ExportOptions, full_size: bool, resize: Resize) {
+fn export_watermark(app: &mut SnipeLightApp, ui: &mut egui::Ui, opts: &mut ExportOptions, full_size: bool, resize: Resize) {
     let mut wm_on = opts.watermark.is_some();
     if check(ui, "check:exportWatermark", "Watermark", &mut wm_on).changed() {
-        opts.watermark = wm_on.then(|| lightcraft_engine::export::Watermark { text: "© ".into(), ..Default::default() });
+        opts.watermark = wm_on.then(|| snipelight_engine::export::Watermark { text: "© ".into(), ..Default::default() });
     }
     let wm_shown = opts.watermark.clone();
     if !craft::ui::runtime::measure::active(ui.ctx())
@@ -475,7 +475,7 @@ fn export_watermark(app: &mut LightcraftApp, ui: &mut egui::Ui, opts: &mut Expor
         }
         // like Lightroom Classic: a margin from the side edges and one from the top and bottom
         // edges, each unused (greyed) when the position is centred along that axis
-        use lightcraft_engine::export::Anchor as P;
+        use snipelight_engine::export::Anchor as P;
         let across = !matches!(wm.anchor, P::Top | P::Center | P::Bottom);
         let mut x = wm.inset_x as f64 * 100.0;
         if ui.add_enabled_ui(across, |ui| num(ui, &WM_INSET_X, &mut x)).inner {
@@ -498,9 +498,9 @@ fn export_watermark(app: &mut LightcraftApp, ui: &mut egui::Ui, opts: &mut Expor
 
 /// Export dialog: compression and the file name.
 fn export_naming_rows(ui: &mut egui::Ui, opts: &mut ExportOptions) {
-    use lightcraft_engine::export::ExportFormat as F;
+    use snipelight_engine::export::ExportFormat as F;
     if opts.format == F::Png {
-        use lightcraft_engine::export::PngCompression as Z;
+        use snipelight_engine::export::PngCompression as Z;
         choices(
             ui,
             "Compression",
@@ -510,7 +510,7 @@ fn export_naming_rows(ui: &mut egui::Ui, opts: &mut ExportOptions) {
         );
     }
     if opts.format == F::Tiff {
-        use lightcraft_engine::export::TiffCompression as Z;
+        use snipelight_engine::export::TiffCompression as Z;
         choices(ui, "Compression", "exportTiffCompression", &[(Z::None, "None"), (Z::Lzw, "LZW"), (Z::Deflate, "ZIP")], &mut opts.tiff_compression);
         // issue #2882: LZW stays as picked, with a note on what it costs
         if let Some(note) = tiff_lzw_note(opts) {
@@ -520,7 +520,7 @@ fn export_naming_rows(ui: &mut egui::Ui, opts: &mut ExportOptions) {
         }
     }
     if opts.format == F::Dng {
-        use lightcraft_engine::export::DngCompression as Z;
+        use snipelight_engine::export::DngCompression as Z;
         choices(
             ui,
             "Compression",
@@ -579,10 +579,10 @@ fn export_naming_rows(ui: &mut egui::Ui, opts: &mut ExportOptions) {
 }
 
 /// Export dialog: where the files go and what happens when one exists.
-fn export_destination_rows(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, opts: &mut ExportOptions, dir: &mut String) {
+fn export_destination_rows(app: &mut SnipeLightApp, ui: &mut egui::Ui, t: &Tokens, opts: &mut ExportOptions, dir: &mut String) {
     // like Lightroom Classic's Export To: one folder, or each photo's own folder (not on
     // the web, where originals live in the browser's storage, not in folders)
-    use lightcraft_engine::export::DestinationMode as D;
+    use snipelight_engine::export::DestinationMode as D;
     if !cfg!(target_arch = "wasm32") || opts.destination_mode != D::SpecificFolder {
         choices(
             ui,
@@ -637,7 +637,7 @@ fn export_destination_rows(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Token
         });
     });
     export_subfolder_warning_row(app, ui, t, opts);
-    use lightcraft_engine::export::Conflict as K;
+    use snipelight_engine::export::Conflict as K;
     choices(ui, "If file exists", "exportConflict", &[(K::Unique, "Add number"), (K::Overwrite, "Overwrite"), (K::Skip, "Skip")], &mut opts.conflict);
     export_apple_photos_rows(ui, t, opts);
 }
@@ -645,15 +645,15 @@ fn export_destination_rows(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Token
 /// Export dialog: `{album}` outside an album view expands to nothing, so say so rather than write there silently.
 /// While a subfolder is entered the row is held, as tall as the longest warning, so completing `{album}` or changing
 /// Export to doesn't move the rows below. With no subfolder there is no row.
-fn export_subfolder_warning_row(app: &LightcraftApp, ui: &mut egui::Ui, t: &Tokens, opts: &ExportOptions) {
+fn export_subfolder_warning_row(app: &SnipeLightApp, ui: &mut egui::Ui, t: &Tokens, opts: &ExportOptions) {
     if opts.subfolder.trim().is_empty() {
         return;
     }
-    let warning = lightcraft_engine::export::subfolder_album_warning(&app.session, opts, None, 0);
+    let warning = snipelight_engine::export::subfolder_album_warning(&app.session, opts, None, 0);
     let warning = warning.as_deref().map(crate::i18n::tr).unwrap_or_default();
     let width = ui.available_width();
     let font = egui::FontSelection::Default.resolve(ui.style());
-    let tallest = lightcraft_engine::export::SUBFOLDER_ALBUM_WARNINGS
+    let tallest = snipelight_engine::export::SUBFOLDER_ALBUM_WARNINGS
         .iter()
         .map(|w| ui.painter().layout(crate::i18n::tr(w).to_string(), font.clone(), t.caution, width).size().y)
         .fold(0.0, f32::max);
@@ -677,7 +677,7 @@ fn export_apple_photos_rows(ui: &mut egui::Ui, t: &Tokens, opts: &mut ExportOpti
             text(ui, "field:exportPhotosAlbum", "Album", &mut opts.photos_album, "none");
         });
         ui.label(
-            egui::RichText::new(crate::i18n::tr("The first time, macOS asks whether LightCraft may control Photos.")).size(11.0).color(t.text_dim),
+            egui::RichText::new(crate::i18n::tr("The first time, macOS asks whether SnipeLight may control Photos.")).size(11.0).color(t.text_dim),
         );
     }
 }
@@ -690,7 +690,7 @@ fn export_apple_photos_rows(_ui: &mut egui::Ui, _t: &Tokens, opts: &mut ExportOp
 
 /// Export dialog: save the options as a preset.
 fn export_save_preset_row(
-    app: &mut LightcraftApp,
+    app: &mut SnipeLightApp,
     ui: &mut egui::Ui,
     opts: &ExportOptions,
     full_size: bool,
@@ -723,12 +723,12 @@ mod sdk_export_tests {
     use std::sync::{Arc, Mutex};
     use std::time::Duration;
 
-    use lightcraft_engine::export::{DestinationMode, ExportFormat, Resize};
+    use snipelight_engine::export::{DestinationMode, ExportFormat, Resize};
     use serde_json::{Value, json};
 
     use crate::headless::{Headless, HeadlessView};
     use crate::state::Dialog;
-    use crate::{LightcraftApp, Services};
+    use crate::{SnipeLightApp, Services};
 
     const T: Duration = Duration::from_secs(20);
     type Writes = Arc<Mutex<Vec<(String, Vec<u8>)>>>;
@@ -745,7 +745,7 @@ mod sdk_export_tests {
             })),
             ..Default::default()
         };
-        let mut app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), services);
+        let mut app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), services);
         app.ui.view = crate::state::ViewMode::PhotoGrid;
         let mut h = Headless::new(app, [1600.0, 1500.0], 1.0);
         h.settle(T);
@@ -792,7 +792,7 @@ mod sdk_export_tests {
         ask(h, "ui.key", json!({"key": "Enter"}));
     }
 
-    fn opts(h: &Headless) -> &lightcraft_engine::export::ExportOptions {
+    fn opts(h: &Headless) -> &snipelight_engine::export::ExportOptions {
         let Some(Dialog::Export { opts, .. }) = &h.app.ui.dialog else { panic!("export draft closed") };
         opts
     }
@@ -1015,7 +1015,7 @@ mod sdk_export_tests {
             })),
             ..Default::default()
         };
-        let mut app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), services);
+        let mut app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), services);
         let view = HeadlessView::new();
         app.install_framework(&view.ctx);
         let mut draft = Dialog::Export {

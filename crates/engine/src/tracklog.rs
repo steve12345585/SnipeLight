@@ -13,7 +13,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::map::TrackShape;
-use lightcraft_meta::{DateTime, Tracklog, parse_gpx};
+use snipelight_meta::{DateTime, Tracklog, parse_gpx};
 use serde_json::{Value, json};
 
 use crate::cmd::bad;
@@ -86,14 +86,14 @@ pub(crate) fn capture_utc(dt: &DateTime, offset: Option<i64>) -> f64 {
 }
 
 /// A position as tagging stores it (7 decimals, about a centimetre).
-pub(crate) fn rounded(g: &lightcraft_meta::Gps) -> (f64, f64) {
+pub(crate) fn rounded(g: &snipelight_meta::Gps) -> (f64, f64) {
     ((g.latitude * 1e7).round() / 1e7, (g.longitude * 1e7).round() / 1e7)
 }
 
 /// Where `photo.autoTagTracklog {loaded: true, replace: true}` would put each of `ids` (those
 /// with a capture time within the active track's reach): the same reading of capture times, the
 /// track's offset and the default 10-minute gap. Nothing is written or journaled (the map's marks).
-pub fn positions(s: &Session, ids: &[lightcraft_catalog::PhotoId]) -> Vec<(u64, f64, f64)> {
+pub fn positions(s: &Session, ids: &[snipelight_catalog::PhotoId]) -> Vec<(u64, f64, f64)> {
     let Some(t) = s.map.track.as_ref() else { return Vec::new() };
     ids.iter()
         .filter_map(|id| {
@@ -107,7 +107,7 @@ pub fn positions(s: &Session, ids: &[lightcraft_catalog::PhotoId]) -> Vec<(u64, 
 
 /// Seconds as an ISO date-time (no zone) at `offset` minutes from UTC.
 pub fn iso(t: f64, offset: i64) -> String {
-    lightcraft_catalog::dates::civil((t.floor() as i64).saturating_add(offset.saturating_mul(60)))
+    snipelight_catalog::dates::civil((t.floor() as i64).saturating_add(offset.saturating_mul(60)))
 }
 
 /// `+02:00` for 120 minutes.

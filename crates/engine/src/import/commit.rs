@@ -196,7 +196,7 @@ fn back_up(
     to: &Path,
     probe_hash: Option<&str>,
 ) -> Result<String, String> {
-    let expect = probe_hash.and_then(lightcraft_preview::Hash128::parse);
+    let expect = probe_hash.and_then(snipelight_preview::Hash128::parse);
     let same = |a: &Path, b: &Path| crate::import_move::compare_key(a) == crate::import_move::compare_key(b);
     let is_source = |p: &Path| {
         same(p, Path::new(source))
@@ -219,7 +219,7 @@ fn back_up(
 
 /// A trashed photo's file is not where the library had it (never on the web, where paths are
 /// storage keys, not files).
-fn trashed_file_is_gone(cat: &lightcraft_catalog::Catalog, id: PhotoId) -> bool {
+fn trashed_file_is_gone(cat: &snipelight_catalog::Catalog, id: PhotoId) -> bool {
     !cfg!(target_arch = "wasm32")
         && match cat.photo(id).map(|p| &p.source) {
             Some(Source::File { path }) => !Path::new(path).exists(),
@@ -248,7 +248,7 @@ pub(crate) fn start_from_file(s: &Session, p: &mut Photo, file: FileFacts, now: 
 impl Session {
     /// An older sidecar or preset can enable denoise without naming a model. Remember
     /// the effective default for those settings, including the intermediate import looks.
-    pub(crate) fn pin_import_denoisers(&self, photo: &mut Photo, default: &mut Option<lightcraft_develop::DenoiseModelPin>) {
+    pub(crate) fn pin_import_denoisers(&self, photo: &mut Photo, default: &mut Option<snipelight_develop::DenoiseModelPin>) {
         if !crate::denoise::eligible(photo) {
             return;
         }
@@ -409,7 +409,7 @@ pub fn commit_prepared(s: &mut Session, opts: &ImportOptions, now: &str, prepare
                     crate::cmd::metadata::apply_to(&mut p.meta, &mp.fields);
                 }
                 for k in &opts.keywords {
-                    let k = lightcraft_catalog::keywords::clean(k);
+                    let k = snipelight_catalog::keywords::clean(k);
                     if !k.is_empty() && !p.meta.keywords.iter().any(|x| x.eq_ignore_ascii_case(&k)) {
                         p.meta.keywords.push(k);
                     }
@@ -419,7 +419,7 @@ pub fn commit_prepared(s: &mut Session, opts: &ImportOptions, now: &str, prepare
                     let label = format!("Preset: {}", preset.name);
                     p.develop = d.clone();
                     p.edited = Some(now.clone());
-                    p.history.push(lightcraft_catalog::HistoryStep { label, settings: d });
+                    p.history.push(snipelight_catalog::HistoryStep { label, settings: d });
                 }
                 // the batch-edit recipe goes on top of everything above (sidecar, camera default,
                 // preset): only the controls it names change, through the same specs the sliders use
@@ -427,12 +427,12 @@ pub fn commit_prepared(s: &mut Session, opts: &ImportOptions, now: &str, prepare
                     let mut d = (*p.develop).clone();
                     for (id, v) in &opts.recipe {
                         // (`ImportJob::new` refused any id `set` would not write, and `set` clamps to the range)
-                        lightcraft_develop::controls::set(&mut d, id, *v);
+                        snipelight_develop::controls::set(&mut d, id, *v);
                     }
                     let d = std::sync::Arc::new(d);
                     p.develop = d.clone();
                     p.edited = Some(now.clone());
-                    p.history.push(lightcraft_catalog::HistoryStep { label: "Import adjustments".into(), settings: d });
+                    p.history.push(snipelight_catalog::HistoryStep { label: "Import adjustments".into(), settings: d });
                 }
                 report.imported.push(id.0);
                 s.pin_import_denoisers(&mut p, &mut default_denoiser);
@@ -557,7 +557,7 @@ pub fn system_clock() -> String {
 
 /// Unix seconds → `YYYY-MM-DDTHH:MM:SS` (UTC), proleptic Gregorian.
 pub fn civil(secs: i64) -> String {
-    lightcraft_catalog::dates::civil(secs)
+    snipelight_catalog::dates::civil(secs)
 }
 
 /// Unix seconds → `YYYY-MM-DDTHH:MM:SS` in the host's time zone: the local civil time every date
@@ -575,7 +575,7 @@ pub fn local_civil(secs: i64) -> String {
 /// The host's zone. It holds the whole rule set, so each instant still gets the offset that was in
 /// force then. jiff keeps the zone it read for five minutes (a cheap shared handle, so an import
 /// does not re-read the system database per file) and reads it again after that, so a host whose
-/// zone is changed while LightCraft runs dates its files in the new zone from then on, not in the
+/// zone is changed while SnipeLight runs dates its files in the new zone from then on, not in the
 /// one it started in.
 #[cfg(not(target_arch = "wasm32"))]
 fn system_zone() -> jiff::tz::TimeZone {
@@ -621,7 +621,7 @@ fn instant_in(civil: &str, zone: &jiff::tz::TimeZone) -> Option<i64> {
 
 #[cfg(target_arch = "wasm32")]
 pub fn local_instant(civil: &str) -> Option<i64> {
-    lightcraft_catalog::dates::iso_seconds(civil)
+    snipelight_catalog::dates::iso_seconds(civil)
 }
 
 // (the clock is the host's only natively: the web build's is UTC, and has no jiff)
@@ -638,7 +638,7 @@ mod clock_tests {
         // the report, then one in each half of the year (so a zone with DST uses both offsets),
         // one on a year boundary, and one before the epoch
         for iso in ["2026-10-19T01:15:11Z", "2026-07-04T12:00:00Z", "2026-01-15T23:30:00Z", "2027-01-01T00:00:00Z", "1969-12-31T23:59:59Z"] {
-            let secs = lightcraft_meta::DateTime::parse_iso(iso).expect("a test timestamp").unix_seconds();
+            let secs = snipelight_meta::DateTime::parse_iso(iso).expect("a test timestamp").unix_seconds();
             let zoned = jiff::Timestamp::from_second(secs).expect("in range").to_zoned(zone.clone());
             assert_eq!(local_civil(secs), zoned.strftime("%Y-%m-%dT%H:%M:%S").to_string(), "{iso}");
         }
@@ -648,7 +648,7 @@ mod clock_tests {
     /// runner set to UTC would make the test above agree with itself and prove nothing.
     #[test]
     fn an_evening_in_utc_minus_5_stays_that_evening() {
-        let secs = lightcraft_meta::DateTime::parse_iso("2026-10-19T01:15:11Z").expect("a test timestamp").unix_seconds();
+        let secs = snipelight_meta::DateTime::parse_iso("2026-10-19T01:15:11Z").expect("a test timestamp").unix_seconds();
         assert_eq!(civil(secs), "2026-10-19T01:15:11", "the UTC reading the file used to be dated by");
         let zone = jiff::tz::TimeZone::fixed(jiff::tz::offset(-5));
         assert_eq!(civil_in(secs, &zone), "2026-10-18T20:15:11");
@@ -672,7 +672,7 @@ mod clock_tests {
     #[test]
     fn a_local_time_a_spring_forward_removed_has_no_instant() {
         let Ok(zone) = jiff::tz::TimeZone::get("America/New_York") else {
-            lightcraft_testkit::skip!(System, "no IANA time zone database to read America/New_York from");
+            snipelight_testkit::skip!(System, "no IANA time zone database to read America/New_York from");
             return;
         };
         // 2026-03-08: 02:00 becomes 03:00, so nothing happened at 02:30
@@ -685,7 +685,7 @@ mod clock_tests {
         // 2026-11-01: 02:00 becomes 01:00, so 01:30 happens twice; the first is the one in summer
         // time, 05:30 UTC, and it reads back as what was asked for
         let fold = instant_in("2026-11-01T01:30:00", &zone).expect("the repeated hour");
-        assert_eq!(fold, lightcraft_meta::DateTime::parse_iso("2026-11-01T05:30:00Z").expect("a test timestamp").unix_seconds());
+        assert_eq!(fold, snipelight_meta::DateTime::parse_iso("2026-11-01T05:30:00Z").expect("a test timestamp").unix_seconds());
         assert_eq!(civil_in(fold, &zone), "2026-11-01T01:30:00");
     }
 
@@ -693,12 +693,12 @@ mod clock_tests {
     /// and it differs from UTC only by a whole number of minutes no larger than a real offset.
     #[test]
     fn local_civil_is_a_catalog_date_within_a_real_offset_of_utc() {
-        let secs = lightcraft_meta::DateTime::parse_iso("2026-10-19T01:15:11Z").expect("a test timestamp").unix_seconds();
+        let secs = snipelight_meta::DateTime::parse_iso("2026-10-19T01:15:11Z").expect("a test timestamp").unix_seconds();
         let local = local_civil(secs);
-        let read = lightcraft_catalog::dates::iso_seconds(&local).expect("a date the catalog can read");
+        let read = snipelight_catalog::dates::iso_seconds(&local).expect("a date the catalog can read");
         let shift = read - secs;
         assert_eq!(shift % 60, 0, "{local}");
         assert!(shift.abs() <= 18 * 3600, "{local}");
-        assert_eq!(lightcraft_catalog::dates::normalize_iso(&local).as_deref(), Some(local.as_str()));
+        assert_eq!(snipelight_catalog::dates::normalize_iso(&local).as_deref(), Some(local.as_str()));
     }
 }

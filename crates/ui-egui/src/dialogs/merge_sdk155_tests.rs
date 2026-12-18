@@ -218,7 +218,7 @@ fn sdk155_merge_speculative_native_measurement_publishes_no_hits_or_edits() {
 
 #[test]
 fn sdk155_merge_cancel_discards_draft_and_invalid_confirm_cannot_start_or_save() {
-    let mut app = LightcraftApp::new(lightcraft_engine::Session::new(), crate::Services::default());
+    let mut app = SnipeLightApp::new(snipelight_engine::Session::new(), crate::Services::default());
     let mut frames = Frames::new();
     app.install_framework(&frames.ctx);
     let opts = MergeDialog { stack: true, deghost: "high".into(), ..Default::default() };

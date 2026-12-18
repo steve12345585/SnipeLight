@@ -1,10 +1,10 @@
 //! Fake in-memory task rows only: no worker, filesystem operation, or real job is started/cancelled.
 use super::{CROSS, MAX_ROWS, SHOW_AFTER_MS, WIDTH, cancel, count_text, detail_line, more_control, row, show};
-use crate::LightcraftApp;
+use crate::SnipeLightApp;
 use crate::headless::HeadlessView;
 use crate::theme::Tokens;
 use egui::vec2;
-use lightcraft_engine::activity::{Cancel, TaskGuard};
+use snipelight_engine::activity::{Cancel, TaskGuard};
 use std::time::Duration;
 
 #[derive(Clone, Copy)]
@@ -18,7 +18,7 @@ enum Pass {
 }
 
 struct Harness {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     view: HeadlessView,
     time: f64,
     owners: std::collections::HashMap<String, (crate::widgets::WidgetHit, egui::Sense, bool, bool)>,
@@ -29,7 +29,7 @@ struct Harness {
 
 impl Harness {
     fn new(sdk: bool) -> Self {
-        let app = LightcraftApp::new(lightcraft_engine::Session::new(), crate::Services { png: None, ..Default::default() });
+        let app = SnipeLightApp::new(snipelight_engine::Session::new(), crate::Services { png: None, ..Default::default() });
         let view = HeadlessView::new();
         view.ctx.enable_accesskit();
         if sdk {

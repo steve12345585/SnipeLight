@@ -1,6 +1,6 @@
 //! Times the "never write over an original" check on export targets that already exist (#3533).
 //!
-//! `cargo run --release -p lightcraft-engine --example original_guard_bench -- [originals] [targets]`
+//! `cargo run --release -p snipelight-engine --example original_guard_bench -- [originals] [targets]`
 //!
 //! Builds a library of `originals` real files (default 20000) in a temp folder and `targets`
 //! existing export files (default 20), then times `OriginalGuard::check` on each target, as an
@@ -9,8 +9,8 @@
 use std::path::Path;
 use std::time::Instant;
 
-use lightcraft_catalog::{Catalog, Op, Photo, PhotoId, Source};
-use lightcraft_engine::originals::OriginalGuard;
+use snipelight_catalog::{Catalog, Op, Photo, PhotoId, Source};
+use snipelight_engine::originals::OriginalGuard;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args().skip(1).map(|a| a.parse::<u64>());

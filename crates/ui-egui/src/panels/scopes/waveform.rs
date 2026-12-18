@@ -16,13 +16,13 @@ use craft::ui::contract::{Props as _, Show as _, ShowContainer as _, Trigger};
 use craft::ui::display::Divider;
 use craft::ui::menu::{Menu, MenuItem};
 use egui::{Align2, Color32, Rect, Sense, Shape, Stroke, pos2, vec2};
-use lightcraft_catalog::PhotoId;
-use lightcraft_raster::scope::{Waveform, luma};
+use snipelight_catalog::PhotoId;
+use snipelight_raster::scope::{Waveform, luma};
 use serde_json::json;
 
 use super::State;
 use super::vectorscope::{is_dark, trace_color};
-use crate::LightcraftApp;
+use crate::SnipeLightApp;
 use crate::icons::Icon;
 use crate::state::WaveformSettings;
 use crate::theme::Tokens;
@@ -43,7 +43,7 @@ const MAX_HEIGHT: f32 = 150.0;
 /// The graticule's levels, 0..1 from the bottom; the ones labelled are the major ones.
 const LEVELS: [f32; 5] = [0.0, 0.25, 0.5, 0.75, 1.0];
 
-pub(super) fn show(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
+pub(super) fn show(app: &mut SnipeLightApp, ui: &mut egui::Ui, id: PhotoId) {
     let t = Tokens::get(ui.ctx());
     let plot_w = (ui.available_width() - GUTTER - RIGHT).max(40.0);
     let plot_h = (plot_w * ASPECT).clamp(MIN_HEIGHT, MAX_HEIGHT);
@@ -99,7 +99,7 @@ pub(super) fn show(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
 
 /// The name over the plot, its gain when it isn't 1 (said in words, not only by the plot), and the
 /// settings menu at the other end.
-fn header(app: &mut LightcraftApp, ui: &mut egui::Ui, r: Rect, t: &Tokens, set: WaveformSettings) {
+fn header(app: &mut SnipeLightApp, ui: &mut egui::Ui, r: Rect, t: &Tokens, set: WaveformSettings) {
     let p = ui.painter().clone();
     let y = r.top() + HEADER / 2.0 + 2.0;
     let name = p.text(pos2(r.left() + 12.0, y), Align2::LEFT_CENTER, crate::i18n::tr("Waveform"), t.font(12.5), t.text_label);
@@ -306,7 +306,7 @@ fn density_image(scope: &Waveform, size: [usize; 2], look: Look) -> egui::ColorI
 
 #[cfg(test)]
 mod tests {
-    use lightcraft_raster::Rgba8;
+    use snipelight_raster::Rgba8;
 
     use super::*;
 

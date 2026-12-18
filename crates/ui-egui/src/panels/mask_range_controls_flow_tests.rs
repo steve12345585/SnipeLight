@@ -1,10 +1,10 @@
 //! Installed Masking parent workflows. Demo records only; no render/model/logic loop or OS services.
 //! The Settings native scope stays private; these tests do not manufacture native-parent coverage.
-use super::{LightcraftApp, MaskShape};
+use super::{SnipeLightApp, MaskShape};
 use crate::{Services, headless::HeadlessView};
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect};
-use lightcraft_catalog::PhotoId;
-use lightcraft_develop::DevelopSettings;
+use snipelight_catalog::PhotoId;
+use snipelight_develop::DevelopSettings;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
@@ -28,12 +28,12 @@ fn color() -> MaskShape {
     MaskShape::ColorRange { samples: vec![[0.6, 0.1, -0.2], [0.3, -0.1, 0.1]], refine: 37.0 }
 }
 fn object() -> MaskShape {
-    MaskShape::Object { hint: vec![], exclude: vec![], seg: Some(lightcraft_develop::SegMask::from_logits(1, &[0.7])), detail: vec![], edge: 12.0 }
+    MaskShape::Object { hint: vec![], exclude: vec![], seg: Some(snipelight_develop::SegMask::from_logits(1, &[0.7])), detail: vec![], edge: 12.0 }
 }
 fn prompt() -> MaskShape {
     MaskShape::Prompt {
         text: "Stored fixture, never submitted to a model".into(),
-        seg: Some(lightcraft_develop::SegMask::from_logits(1, &[0.8])),
+        seg: Some(snipelight_develop::SegMask::from_logits(1, &[0.8])),
         detail: vec![],
         edge: -17.0,
     }
@@ -45,7 +45,7 @@ fn owned(key: &str) -> bool {
     key.contains(":maskRange:") || key.starts_with("check:lumMap")
 }
 struct Fixture {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     photos: [PhotoId; 2],
     target: u32,
@@ -60,7 +60,7 @@ impl Fixture {
     fn new(shapes: &[MaskShape]) -> Self {
         assert!(!shapes.is_empty());
         let mut app =
-            LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, local_places: Some(vec![]), ..Default::default() });
+            SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services { png: None, local_places: Some(vec![]), ..Default::default() });
         let ids = app.session.visible_cloned();
         let photos = [ids[0], ids[1]];
         app.run("library.select", json!({"ids":[photos[1].0],"active":photos[1].0})).unwrap();

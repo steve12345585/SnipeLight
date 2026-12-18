@@ -1,6 +1,6 @@
 name: Nightly macOS build
 
-# Builds the unsigned Apple-silicon LightCraft Nightly (packaging/macos/nightly.sh) on a hosted macOS
+# Builds the unsigned Apple-silicon SnipeLight Nightly (packaging/macos/nightly.sh) on a hosted macOS
 # runner and checks the archive as the Launcher unpacks it, ending with the bundle's version query
 # (packaging/macos/nightly-verify.sh --expect unsigned). No secrets and no environment: the real Nightly
 # is signed and notarized by the shared release-ref signer (craft-common-actions), which calls
@@ -44,12 +44,12 @@ jobs:
           persist-credentials: false
       # The release's pin (release.yml craft-fonts-ref), so the bundle's notices match a shipped build.
       - name: Check out craft-fonts
-        uses: storytold/craft-common-actions/actions/checkout-craft-fonts@main
+        uses: steve12345585/snipe-common-actions/actions/checkout-craft-fonts@main
         with:
           ref: cc9269cd8d8258785dac603fba3122e5d2556795
-      - uses: storytold/craft-common-actions/actions/checkout-craft-i18n@main
+      - uses: steve12345585/snipe-common-actions/actions/checkout-craft-i18n@main
       - id: rust
-        uses: storytold/craft-common-actions/actions/rust-channel@main
+        uses: steve12345585/snipe-common-actions/actions/rust-channel@main
         with:
           targets: aarch64-apple-darwin
       - uses: step-security/dtolnay-rust-toolchain@8dd607977d06adf4ed49b190381e74c17a9dd25f # v1.0.0
@@ -66,26 +66,26 @@ jobs:
           sha="$(git rev-parse HEAD)"
           date="$(date -u +%Y-%m-%d)"
           {
-            echo "LIGHTCRAFT_BUILD_SHA=$sha"
-            echo "LIGHTCRAFT_BUILD_DATE=$date"
-            echo "LIGHTCRAFT_VERSION=$base-nightly.${date//-/}.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT.g${sha:0:12}"
+            echo "SNIPELIGHT_BUILD_SHA=$sha"
+            echo "SNIPELIGHT_BUILD_DATE=$date"
+            echo "SNIPELIGHT_VERSION=$base-nightly.${date//-/}.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT.g${sha:0:12}"
           } >>"$GITHUB_ENV"
       - name: Build the unsigned Nightly bundle
         env:
-          LIGHTCRAFT_BUILD_CHANNEL: nightly-v1
+          SNIPELIGHT_BUILD_CHANNEL: nightly-v1
           CARGO_TARGET_DIR: ${{ runner.temp }}/nightly-targets
           DIST: ${{ runner.temp }}/nightly-dist
           CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
           CRAFT_FONTS_REQUIRED: "1"
         run: bash packaging/macos/nightly.sh --arch aarch64
       - name: Check the archive and the bundle's version
-        run: bash packaging/macos/nightly-verify.sh --expect unsigned --input "$RUNNER_TEMP/nightly-dist/lightcraft-$LIGHTCRAFT_VERSION-macos-aarch64-nightly.zip"
+        run: bash packaging/macos/nightly-verify.sh --expect unsigned --input "$RUNNER_TEMP/nightly-dist/snipelight-$SNIPELIGHT_VERSION-macos-aarch64-nightly.zip"
       # Keeps the verified unsigned zip briefly for keyless signer tests and hand testing. Unsigned only.
       - name: Keep the unsigned archive
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: lightcraft-nightly-macos-aarch64-unsigned
-          path: ${{ runner.temp }}/nightly-dist/lightcraft-${{ env.LIGHTCRAFT_VERSION }}-macos-aarch64-nightly.zip
+          name: snipelight-nightly-macos-aarch64-unsigned
+          path: ${{ runner.temp }}/nightly-dist/snipelight-${{ env.SNIPELIGHT_VERSION }}-macos-aarch64-nightly.zip
           if-no-files-found: error
           retention-days: 7
           compression-level: 0

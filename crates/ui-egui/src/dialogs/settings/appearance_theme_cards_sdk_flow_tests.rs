@@ -2,11 +2,11 @@
 //! Real AppSettings and memory catalog/Undo; no app logic, picker, image decoding or worker.
 use crate::state::{AppearanceMode, DarkTheme, LightTheme};
 use crate::theme::ThemeKind;
-use crate::{LightcraftApp, Services, headless::HeadlessView};
+use crate::{SnipeLightApp, Services, headless::HeadlessView};
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect};
-use lightcraft_catalog::{HistoryStep, Op, Photo, PhotoId, Source, Version};
-use lightcraft_develop::DevelopSettings;
-use lightcraft_engine::{Selection, Session};
+use snipelight_catalog::{HistoryStep, Op, Photo, PhotoId, Source, Version};
+use snipelight_develop::DevelopSettings;
+use snipelight_engine::{Selection, Session};
 use serde_json::{Value, json};
 use std::{
     collections::VecDeque,
@@ -46,7 +46,7 @@ struct Node {
     bounds: Option<Rect>,
 }
 struct Fixture {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     host: Host,
     pass: Pass,
@@ -84,7 +84,7 @@ impl Fixture {
         session.selection = Selection::single(PhotoId(101));
         let system = Arc::new(AtomicU8::new(2));
         let read_system = system.clone();
-        let mut app = LightcraftApp::new(
+        let mut app = SnipeLightApp::new(
             session,
             Services {
                 png: None,
@@ -136,7 +136,7 @@ impl Fixture {
         assert_eq!(f.state(), before, "initial Appearance page is passive");
         f
     }
-    fn history(entries: &[lightcraft_engine::UndoEntry]) -> Value {
+    fn history(entries: &[snipelight_engine::UndoEntry]) -> Value {
         json!(entries.iter().map(|entry| json!({"label":entry.label,"op":entry.op,"folder":format!("{:?}",entry.folder)})).collect::<Vec<_>>())
     }
     fn document(&self) -> Value {

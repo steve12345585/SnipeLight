@@ -263,11 +263,11 @@ pub(crate) fn place(src: &Path, dir: &Path, name: &str, owns_stem: bool) -> Resu
 /// of it. Returns the new path.
 ///
 /// `expect` is the content hash the import's probe computed from its full read of the source
-/// ([`lightcraft_preview::hash_bytes`]): the copy is read back and checked against it, which spares
+/// ([`snipelight_preview::hash_bytes`]): the copy is read back and checked against it, which spares
 /// a third read of the card (issue #134). It also catches a source that changed since the probe
 /// (whose recorded metadata and hash would be stale). Without one the copy is compared byte for
 /// byte with the source.
-pub(crate) fn copy_new(src: &Path, dir: &Path, name: &str, expect: Option<lightcraft_preview::Hash128>) -> Result<PathBuf, String> {
+pub(crate) fn copy_new(src: &Path, dir: &Path, name: &str, expect: Option<snipelight_preview::Hash128>) -> Result<PathBuf, String> {
     fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let (stem, ext) = match name.rsplit_once('.') {
         Some((s, e)) if !s.is_empty() => (s.to_string(), format!(".{e}")),
@@ -290,7 +290,7 @@ pub(crate) fn copy_new(src: &Path, dir: &Path, name: &str, expect: Option<lightc
 /// synced to disk, verified against `expect` or byte for byte against `file`; a bad copy is
 /// removed), but never another name: a file already there with the same bytes counts as the
 /// backup, and one with other bytes is left alone and reported. Returns the backup's path.
-pub(crate) fn backup_copy(file: &Path, root: &Path, backup: &Path, expect: Option<lightcraft_preview::Hash128>) -> Result<PathBuf, String> {
+pub(crate) fn backup_copy(file: &Path, root: &Path, backup: &Path, expect: Option<snipelight_preview::Hash128>) -> Result<PathBuf, String> {
     let rel = file.strip_prefix(root).map_err(|_| format!("{} is not inside {}: no backup copy was made", file.display(), root.display()))?;
     let dst = backup.join(rel);
     if let Some(dir) = dst.parent() {
@@ -419,7 +419,7 @@ fn link_or_copy(src: &Path, dst: &Path) -> io::Result<()> {
 /// Copy into a new file, sync it to disk and verify it: against `expect` (the probe's hash of the
 /// source) when given, else byte for byte against the source. On any failure the partial copy is
 /// removed.
-pub(crate) fn copy_verified(src: &Path, dst: &Path, expect: Option<lightcraft_preview::Hash128>) -> io::Result<()> {
+pub(crate) fn copy_verified(src: &Path, dst: &Path, expect: Option<snipelight_preview::Hash128>) -> io::Result<()> {
     let mut out = OpenOptions::new().write(true).create_new(true).open(dst)?;
     let r = (|| {
         let mut inp = File::open(src)?;
@@ -476,10 +476,10 @@ pub(crate) fn copy_in_chunks<W: Write>(from: &mut impl Read, to: &mut W) -> io::
     Ok(n)
 }
 
-/// [`lightcraft_preview::hash_bytes`] of a file's content, read in chunks.
-fn hash_file(path: &Path) -> io::Result<lightcraft_preview::Hash128> {
+/// [`snipelight_preview::hash_bytes`] of a file's content, read in chunks.
+fn hash_file(path: &Path) -> io::Result<snipelight_preview::Hash128> {
     let mut f = File::open(path)?;
-    let mut h = lightcraft_preview::Hasher128::new();
+    let mut h = snipelight_preview::Hasher128::new();
     let mut buf = vec![0u8; 1 << 20];
     loop {
         let n = fill(&mut f, &mut buf)?;

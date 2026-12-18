@@ -6,7 +6,7 @@ use super::{CatalogError, EngineError, HashMap, HashSet, Op, Path, PathBuf, Phot
 
 /// The photos among `ids` a rename handles, in order: photos sharing one file (virtual copies)
 /// rename once. No file-system calls.
-pub fn rename_photos(cat: &lightcraft_catalog::Catalog, ids: &[PhotoId]) -> Vec<std::sync::Arc<Photo>> {
+pub fn rename_photos(cat: &snipelight_catalog::Catalog, ids: &[PhotoId]) -> Vec<std::sync::Arc<Photo>> {
     let mut seen_paths: HashSet<String> = HashSet::new();
     ids.iter()
         .filter_map(|id| cat.photo(*id))
@@ -331,7 +331,7 @@ impl Session {
         let ids: Vec<PhotoId> = moving.iter().map(|p| p.id).collect();
         let owners = crate::sidecar::StemOwners::among(&self.catalog, &ids);
         let mut by_path: HashMap<&str, StemShare> = HashMap::new();
-        let mut kinds: HashMap<&str, lightcraft_catalog::MediaKind> = HashMap::new();
+        let mut kinds: HashMap<&str, snipelight_catalog::MediaKind> = HashMap::new();
         for p in moving {
             let Source::File { path } = &p.source else { continue };
             kinds.entry(path.as_str()).or_insert(p.kind);
@@ -352,7 +352,7 @@ impl Session {
         // raw, or a file whose name sorts first), takes its packet under its own file's name instead: the stem
         // sidecar there is that file's (the library as it is now stands for the library after the move, but for
         // the files that move).
-        let arriving: Vec<(&str, lightcraft_catalog::MediaKind)> =
+        let arriving: Vec<(&str, snipelight_catalog::MediaKind)> =
             moves.iter().filter_map(|(a, b)| kinds.get(a.as_str()).map(|k| (b.as_str(), *k))).collect();
         let at_destination = (self.xmp.naming == SidecarNaming::Stem)
             .then(|| crate::sidecar::ImportStems::for_moves(Some(&self.catalog), arriving.iter().copied(), &from));

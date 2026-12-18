@@ -4,17 +4,17 @@
 //! shows each location with the photos in view inside it, a checkbox selecting them, a private
 //! mark, and a right-click menu (Go To, Select Photos, Rename…, Private, Delete… with a
 //! confirmation). `+` makes one at the map's centre, or around the selected photos with a position.
-//! Distances are along the Earth's surface (`lightcraft_catalog::rules::GpsCircle`), so circles
+//! Distances are along the Earth's surface (`snipelight_catalog::rules::GpsCircle`), so circles
 //! across the antimeridian and around a pole work. Ported in spirit from PR #906 (Jason Baldwin).
 
 use egui::{Align2, FontId, Painter, Pos2, Rect, Stroke, pos2, vec2};
-use lightcraft_catalog::rules::{EARTH_RADIUS_M, distance_m};
-use lightcraft_engine::locations::SavedLocation;
-use lightcraft_engine::map::Viewport;
-use lightcraft_geom::{LatLon, Point};
+use snipelight_catalog::rules::{EARTH_RADIUS_M, distance_m};
+use snipelight_engine::locations::SavedLocation;
+use snipelight_engine::map::Viewport;
+use snipelight_geom::{LatLon, Point};
 use serde_json::{Value, json};
 
-use crate::LightcraftApp;
+use crate::SnipeLightApp;
 use crate::state::MapUi;
 use crate::theme::Tokens;
 
@@ -46,7 +46,7 @@ pub struct DrawnLocation {
 
 /// Screen points per metre at latitude `lat` for view `vp` (0 when it can't be told).
 fn px_per_metre(vp: &Viewport, lat: f64) -> f64 {
-    let world = lightcraft_engine::map::mercator::world_size(vp.zoom);
+    let world = snipelight_engine::map::mercator::world_size(vp.zoom);
     let metres_round = 2.0 * std::f64::consts::PI * EARTH_RADIUS_M * lat.to_radians().cos().abs();
     if metres_round > 1.0 { world / metres_round } else { 0.0 }
 }
@@ -73,7 +73,7 @@ fn dragged(l: &SavedLocation, d: &LocationDrag, vp: &Viewport, origin: Pos2) -> 
         Handle::Radius => {
             let r = distance_m(l.lat, l.lon, p.lat, p.lon);
             if r.is_finite() {
-                l.radius = r.clamp(lightcraft_catalog::rules::MIN_RADIUS_M, lightcraft_catalog::rules::MAX_RADIUS_M);
+                l.radius = r.clamp(snipelight_catalog::rules::MIN_RADIUS_M, snipelight_catalog::rules::MAX_RADIUS_M);
             }
         }
     }
@@ -81,7 +81,7 @@ fn dragged(l: &SavedLocation, d: &LocationDrag, vp: &Viewport, origin: Pos2) -> 
 }
 
 /// A press at `at` on the active location's handle (unless markers are locked): the drag it starts.
-pub fn grab(app: &LightcraftApp, m: &MapUi, vp: &Viewport, origin: Pos2, at: Pos2) -> Option<LocationDrag> {
+pub fn grab(app: &SnipeLightApp, m: &MapUi, vp: &Viewport, origin: Pos2, at: Pos2) -> Option<LocationDrag> {
     if m.locked {
         return None;
     }
@@ -99,7 +99,7 @@ pub fn grab(app: &LightcraftApp, m: &MapUi, vp: &Viewport, origin: Pos2, at: Pos
 }
 
 /// Save a handle drag that ended over the map (`map.location.update`).
-pub fn drop_drag(app: &mut LightcraftApp, ctx: &egui::Context, d: &LocationDrag, vp: &Viewport, origin: Pos2) {
+pub fn drop_drag(app: &mut SnipeLightApp, ctx: &egui::Context, d: &LocationDrag, vp: &Viewport, origin: Pos2) {
     let Some(l) = app.session.map.locations.get(d.id).cloned() else { return };
     let moved = dragged(&l, d, vp, origin);
     let p = match d.handle {
@@ -112,7 +112,7 @@ pub fn drop_drag(app: &mut LightcraftApp, ctx: &egui::Context, d: &LocationDrag,
 }
 
 /// Draw every saved location in view (the active one with its handles), and record them.
-pub fn draw(app: &mut LightcraftApp, painter: &Painter, canvas: Rect, vp: &Viewport, m: &MapUi) {
+pub fn draw(app: &mut SnipeLightApp, painter: &Painter, canvas: Rect, vp: &Viewport, m: &MapUi) {
     let origin = canvas.min;
     let t = Tokens::get(painter.ctx());
     let list: Vec<SavedLocation> = app.session.map.locations.list().to_vec();
@@ -147,7 +147,7 @@ pub fn zoom_for(radius: f64) -> f64 {
 
 /// The navigator panel's list: each location with the photos in view inside it, a checkbox
 /// selecting them, a private mark, a right-click menu; `+` makes a new one.
-pub fn list(app: &mut LightcraftApp, ui: &mut egui::Ui, m: &mut MapUi, center: &mut LatLon, zoom: &mut f64) {
+pub fn list(app: &mut SnipeLightApp, ui: &mut egui::Ui, m: &mut MapUi, center: &mut LatLon, zoom: &mut f64) {
     let t = Tokens::get(ui.ctx());
     ui.horizontal(|ui| {
         ui.add_space(8.0);
@@ -167,7 +167,7 @@ pub fn list(app: &mut LightcraftApp, ui: &mut egui::Ui, m: &mut MapUi, center: &
     let revision = app.session.map.locations.revision();
     if app.map_points.inside.as_ref().is_none_or(|(r, _)| *r != revision) {
         // one index of the points by latitude: each circle looks only at those in its band
-        let index = lightcraft_engine::locations::PositionIndex::new(app.map_points.points.iter().map(|p| (p.id, Some((p.pos.lat, p.pos.lon)))));
+        let index = snipelight_engine::locations::PositionIndex::new(app.map_points.points.iter().map(|p| (p.id, Some((p.pos.lat, p.pos.lon)))));
         let inside = app.session.map.locations.list().iter().map(|l| (l.id, index.inside(&l.circle()))).collect();
         app.map_points.inside = Some((revision, inside));
     }
@@ -263,7 +263,7 @@ pub fn list(app: &mut LightcraftApp, ui: &mut egui::Ui, m: &mut MapUi, center: &
 }
 
 /// `+`: a location around the selected photos that have a position, else at the map's centre.
-fn new_location(app: &mut LightcraftApp, ctx: &egui::Context, m: &mut MapUi, center: LatLon) {
+fn new_location(app: &mut SnipeLightApp, ctx: &egui::Context, m: &mut MapUi, center: LatLon) {
     let n = app.session.map.locations.len() + 1;
     let name = crate::i18n::tr_format!("Location {n}", n = n);
     let any_placed = app
@@ -271,7 +271,7 @@ fn new_location(app: &mut LightcraftApp, ctx: &egui::Context, m: &mut MapUi, cen
         .selection
         .ids
         .iter()
-        .any(|id| app.session.catalog.photo(*id).is_some_and(|p| lightcraft_engine::map::from_gps(p.meta.gps).is_some()));
+        .any(|id| app.session.catalog.photo(*id).is_some_and(|p| snipelight_engine::map::from_gps(p.meta.gps).is_some()));
     let p = if any_placed {
         json!({"name": name, "fromSelection": true})
     } else {
@@ -288,7 +288,7 @@ fn new_location(app: &mut LightcraftApp, ctx: &egui::Context, m: &mut MapUi, cen
 
 /// What a list row, its menu or the confirmation asked for.
 /// (`view`: the map's centre and zoom, which Go To moves)
-fn act(app: &mut LightcraftApp, ctx: &egui::Context, m: &mut MapUi, view: (&mut LatLon, &mut f64), id: u64, what: &str, v: Value) {
+fn act(app: &mut SnipeLightApp, ctx: &egui::Context, m: &mut MapUi, view: (&mut LatLon, &mut f64), id: u64, what: &str, v: Value) {
     let (center, zoom) = view;
     let r = match what {
         "goto" => {
@@ -353,7 +353,7 @@ fn act(app: &mut LightcraftApp, ctx: &egui::Context, m: &mut MapUi, view: (&mut 
 }
 
 /// `map.state` → `locations`: each location drawn last frame `{id, x, y, radiusPx, active}`.
-pub fn state(app: &LightcraftApp) -> Value {
+pub fn state(app: &SnipeLightApp) -> Value {
     json!(
         app.map_drawn
             .locations

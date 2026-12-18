@@ -15,15 +15,15 @@ use craft::ui::display::{Badge, Divider, Elide, Shade, Text};
 use craft::ui::menu::{Menu, MenuItem};
 use craft::ui::primitives::{HAlign, IconSpec};
 use craft::ui::style::TypeRole;
-use lightcraft_catalog::{Catalog, PhotoId};
+use snipelight_catalog::{Catalog, PhotoId};
 use serde_json::json;
 
-use crate::LightcraftApp;
+use crate::SnipeLightApp;
 use crate::theme::Tokens;
 
 /// The Keywording box's view: the keywords as text (Enter Keywords), the keywords (chips), them
 /// with the keywords containing them, or what exported files will carry.
-pub fn view_switch(app: &mut LightcraftApp, ui: &mut egui::Ui) {
+pub fn view_switch(app: &mut SnipeLightApp, ui: &mut egui::Ui) {
     use crate::state::KeywordingView as V;
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = egui::vec2(4.0, 4.0);
@@ -66,7 +66,7 @@ fn note(ui: &mut egui::Ui, text: String, role: TypeRole, shade: Shade) -> egui::
 
 /// A read-only view of the selection's keywords: with the keywords containing them, or what
 /// exported files will carry. One only some of the photos have is marked with an asterisk.
-pub fn names_row(app: &mut LightcraftApp, ui: &mut egui::Ui) {
+pub fn names_row(app: &mut SnipeLightApp, ui: &mut egui::Ui) {
     let selection = app.session.selected();
     let export = app.ui.keywording_view == crate::state::KeywordingView::WillExport;
     let names = app.caches.keyword_names(&app.session.catalog, &selection, export);
@@ -169,7 +169,7 @@ fn chip(ui: &mut egui::Ui, path: &str, name: &str, partial: bool, cross: bool, r
 
 /// Take the chip's keyword off the selected photos. Several photos losing it at once is said, with
 /// the way back (one photo's chip going is enough); a refusal is said too.
-fn remove(app: &mut LightcraftApp, ctx: &egui::Context, chip: &Chip) {
+fn remove(app: &mut SnipeLightApp, ctx: &egui::Context, chip: &Chip) {
     match app.run("photo.setMeta", json!({"removeKeywords": [chip.path]})) {
         Ok(_) if chip.have > 1 => {
             let name = chip.path.replace('|', " › ");
@@ -186,7 +186,7 @@ fn remove(app: &mut LightcraftApp, ctx: &egui::Context, chip: &Chip) {
 
 /// A chip's menu: it acts on the selected photos (deleting a keyword from the whole library is the
 /// Keyword List's).
-fn menu(app: &mut LightcraftApp, ui: &mut egui::Ui, chip: &Chip) {
+fn menu(app: &mut SnipeLightApp, ui: &mut egui::Ui, chip: &Chip) {
     let item = |ui: &mut egui::Ui, id: &str, label: &str| {
         let row = MenuItem::new(label.replace('&', "&&")).id_salt(id).show(ui);
         if measuring(ui) {
@@ -213,7 +213,7 @@ fn menu(app: &mut LightcraftApp, ui: &mut egui::Ui, chip: &Chip) {
 
 /// With several photos selected, how many the box's keywords are of (`keywordScope`): what a ×
 /// or a keyword typed here acts on.
-pub fn scope(app: &mut LightcraftApp, ui: &mut egui::Ui, selection: &[PhotoId]) {
+pub fn scope(app: &mut SnipeLightApp, ui: &mut egui::Ui, selection: &[PhotoId]) {
     let photos = app.caches.selected_photos(&app.session.catalog, selection);
     if photos < 2 {
         return;
@@ -230,7 +230,7 @@ pub fn scope(app: &mut LightcraftApp, ui: &mut egui::Ui, selection: &[PhotoId]) 
 /// every selected photo. One only some of them have is marked with an asterisk. Whole names, or
 /// grouped by the keyword they are inside (Settings ▸ Interface). Either way a long list stops
 /// after [`LINES`] lines with "+N more".
-pub fn chip_row(app: &mut LightcraftApp, ui: &mut egui::Ui, selection: &[PhotoId]) {
+pub fn chip_row(app: &mut SnipeLightApp, ui: &mut egui::Ui, selection: &[PhotoId]) {
     let chips = app.caches.keyword_chips(&app.session.catalog, selection);
     if chips.is_empty() {
         let r = note(ui, crate::i18n::tr("No keywords yet").to_owned(), TypeRole::Body, Shade::Muted);
@@ -249,7 +249,7 @@ pub fn chip_row(app: &mut LightcraftApp, ui: &mut egui::Ui, selection: &[PhotoId
 
 /// The whole-name box: a chip per keyword, side by side, and "+N more" where a long list stops.
 /// A shortened list measures and plans only the chips that can reach its lines.
-fn chip_paths(app: &mut LightcraftApp, ui: &mut egui::Ui, chips: &[Chip], selection: u64) {
+fn chip_paths(app: &mut SnipeLightApp, ui: &mut egui::Ui, chips: &[Chip], selection: u64) {
     let avail = ui.available_width();
     let all = app.ui.keyword_chips_all == Some(selection);
     let planned = if all { chips.len() } else { chips.len().min(measured(avail)) };
@@ -289,7 +289,7 @@ pub(crate) fn path_lines(widths: Vec<f32>, total: usize, avail: f32, gap: f32, a
 
 /// "+N more" under a shortened list (it shows the whole list, for this selection), or "Show fewer"
 /// under a list shown whole.
-fn more_or_fewer(app: &mut LightcraftApp, ui: &mut egui::Ui, line: &Line, selection: u64) {
+fn more_or_fewer(app: &mut SnipeLightApp, ui: &mut egui::Ui, line: &Line, selection: u64) {
     match line {
         Line::More(n) => {
             ui.add_space(6.0);
@@ -336,7 +336,7 @@ fn chip_tip(c: &Chip) -> String {
 
 /// A drawn chip does its work: its × takes the keyword off the selected photos, its name has the
 /// menu.
-fn chip_acts(app: &mut LightcraftApp, ui: &mut egui::Ui, c: &Chip, drawn: Drawn) {
+fn chip_acts(app: &mut SnipeLightApp, ui: &mut egui::Ui, c: &Chip, drawn: Drawn) {
     if !measuring(ui) {
         crate::widgets::register_response(format!("keywordChip:{}", c.path), drawn.body.rect, &drawn.body);
         if !c.on_all() {
@@ -369,7 +369,7 @@ pub(crate) fn measured(avail: f32) -> usize {
 
 /// The grouped box: each group's parent on a line of its own, its chips under it side by side,
 /// and "+N more" where a long list stops.
-fn chip_groups(app: &mut LightcraftApp, ui: &mut egui::Ui, groups: &[Group], selection: u64) {
+fn chip_groups(app: &mut SnipeLightApp, ui: &mut egui::Ui, groups: &[Group], selection: u64) {
     use egui::{Sense, vec2};
     let avail = ui.available_width();
     // the whole list only for the selection it was asked of
@@ -423,7 +423,7 @@ fn chip_groups(app: &mut LightcraftApp, ui: &mut egui::Ui, groups: &[Group], sel
 /// What the grouped box's suggestions say of the keywords `paths`: each one's own name, or its
 /// whole path (" › " between its levels) when another of them has the same name.
 pub(crate) fn suggestion_names(paths: &[String]) -> Vec<String> {
-    use lightcraft_catalog::keywords::SEP;
+    use snipelight_catalog::keywords::SEP;
     let leaf = |p: &str| p.rsplit(SEP).next().unwrap_or(p).to_lowercase();
     let mut named: std::collections::HashMap<String, usize> = Default::default();
     for p in paths {
@@ -499,7 +499,7 @@ fn typed_levels(catalog: &Catalog, typed: &str) -> Option<String> {
 
 /// [`typed_levels`], with `on_photos` giving the in-library photos' keywords when they are needed.
 fn typed_levels_among<'a, I: Iterator<Item = &'a str>>(catalog: &'a Catalog, typed: &str, on_photos: impl FnOnce() -> I) -> Option<String> {
-    use lightcraft_catalog::keywords::{SEP, clean, same};
+    use snipelight_catalog::keywords::{SEP, clean, same};
     let written = clean(typed);
     let leveled = clean(&levels(typed));
     if leveled == written {
@@ -515,7 +515,7 @@ fn typed_levels_among<'a, I: Iterator<Item = &'a str>>(catalog: &'a Catalog, typ
 
 /// What the box offers for `typed`, for photos that all have the `current` keywords.
 pub(crate) fn offers(catalog: &Catalog, current: &[String], typed: &str) -> Offers {
-    use lightcraft_catalog::keywords::{SEP, clean};
+    use snipelight_catalog::keywords::{SEP, clean};
     // the photos' keywords, gathered from the library once for the hierarchy check and the offers
     let on_photos = std::cell::OnceCell::new();
     // `>` and `<` read as hierarchy marks, as Return reads them (see `typed_names`)
@@ -559,7 +559,7 @@ pub(crate) enum Picked {
 /// clicked and where the offers were drawn.
 pub(crate) fn offers_below(ui: &egui::Ui, below: egui::Rect, offers: &Offers, at: Option<&str>) -> (Option<Picked>, egui::Rect) {
     use egui::{Align2, Sense, vec2};
-    use lightcraft_catalog::keywords::SEP;
+    use snipelight_catalog::keywords::SEP;
     let t = Tokens::get(ui.ctx());
     let mut picked = None;
     let width = (below.width() - 10.0).max(60.0);
@@ -667,7 +667,7 @@ pub(crate) struct Group {
 /// "Transport|Rail|Night Train" next to "Transport|Ferry"). Those that share none come first, in a group
 /// without a parent; then the groups by name, each in the chips' order.
 pub(crate) fn grouped(chips: &[Chip]) -> Vec<Group> {
-    use lightcraft_catalog::keywords::SEP;
+    use snipelight_catalog::keywords::SEP;
     let sep = SEP.to_string();
     // a path's first `depth` levels, and the rest
     let head = |levels: &[&str], depth: usize| levels.get(..depth).unwrap_or_default().join(&sep);
@@ -799,7 +799,7 @@ pub(crate) fn will_export(catalog: &Catalog, photos: &[PhotoId]) -> Vec<Chip> {
 /// containing them, each with how many of the selected photos have it (itself or below it); by
 /// name.
 pub(crate) fn with_containing(catalog: &Catalog, photos: &[PhotoId]) -> Vec<Chip> {
-    use lightcraft_catalog::keywords::{SEP, clean};
+    use snipelight_catalog::keywords::{SEP, clean};
     let photos = distinct(catalog, photos);
     let mut have: std::collections::BTreeMap<String, (String, usize)> = Default::default();
     let mut seen = std::collections::HashSet::new();
@@ -817,7 +817,7 @@ pub(crate) fn with_containing(catalog: &Catalog, photos: &[PhotoId]) -> Vec<Chip
 }
 
 /// The selected photos, each once, those the library has: what "N of M" counts.
-pub(crate) fn distinct<'a>(catalog: &'a Catalog, photos: &[PhotoId]) -> Vec<&'a lightcraft_catalog::Photo> {
+pub(crate) fn distinct<'a>(catalog: &'a Catalog, photos: &[PhotoId]) -> Vec<&'a snipelight_catalog::Photo> {
     let mut seen = std::collections::HashSet::new();
     photos.iter().filter(|id| seen.insert(**id)).filter_map(|id| catalog.photo(*id).map(|p| &**p)).collect()
 }
@@ -825,7 +825,7 @@ pub(crate) fn distinct<'a>(catalog: &'a Catalog, photos: &[PhotoId]) -> Vec<&'a 
 /// The keywords of the selected `photos`, each once whatever its case, with how many of them have
 /// it; by name.
 pub(crate) fn chips(catalog: &Catalog, photos: &[PhotoId]) -> Vec<Chip> {
-    use lightcraft_catalog::keywords::clean;
+    use snipelight_catalog::keywords::clean;
     let photos = distinct(catalog, photos);
     // by lower-case keyword: as first seen, and the photos with it (each once)
     let mut have: std::collections::BTreeMap<String, (String, usize)> = Default::default();
@@ -910,7 +910,7 @@ impl Entered {
 /// holds a comma or a new line (with or without its asterisk or its quotes) that the text has not
 /// named yet, unless each of those pieces is a keyword of `start` by itself. Either stays one name.
 fn entered_names<'a>(start: &[Chip], text: &'a str) -> Vec<&'a str> {
-    use lightcraft_catalog::keywords::{clean, same};
+    use snipelight_catalog::keywords::{clean, same};
     let is_separator = |ch: char| ch == ',' || ch == '\n';
     let spells = |s: &str, c: &Chip| {
         let marked = s.strip_suffix('*');
@@ -1007,7 +1007,7 @@ fn levels(name: &str) -> String {
 /// Outside double quotes, `>` and `<` mark a hierarchy as `|` does (see `levels`), unless the name
 /// as written is a keyword of `start`.
 pub(crate) fn entered(catalog: &Catalog, start: &[Chip], text: &str) -> Result<Entered, String> {
-    use lightcraft_catalog::keywords::{clean, same};
+    use snipelight_catalog::keywords::{clean, same};
     let mut kept: Vec<String> = Vec::new();
     let mut add: Vec<String> = Vec::new();
     for token in entered_names(start, text) {
@@ -1059,7 +1059,7 @@ pub(crate) fn entered(catalog: &Catalog, start: &[Chip], text: &str) -> Result<E
 
 #[cfg(test)]
 mod tests {
-    use lightcraft_catalog::{Op, Photo, Source};
+    use snipelight_catalog::{Op, Photo, Source};
 
     use super::*;
 
@@ -1103,7 +1103,7 @@ mod tests {
     /// selected photos carry it.
     #[test]
     fn will_export_shows_what_exported_files_carry() {
-        use lightcraft_catalog::keywords::KeywordInfo;
+        use snipelight_catalog::keywords::KeywordInfo;
         let (mut c, ids) = library(&[&["Places|Lisbon", "draft"], &["Places|Lisbon"]]);
         let out = KeywordInfo { include_on_export: false, ..KeywordInfo::default() };
         c.apply(Op::SetKeyword { path: "Places".into(), info: Some(out.clone()) }).unwrap();
@@ -1146,7 +1146,7 @@ mod tests {
     /// A keyword the Keyword List has is spelled as it spells it.
     #[test]
     fn a_listed_keyword_is_spelled_as_listed() {
-        use lightcraft_catalog::keywords::KeywordInfo;
+        use snipelight_catalog::keywords::KeywordInfo;
         let (mut c, ids) = library(&[&["beach"]]);
         c.apply(Op::SetKeyword { path: "Beach".into(), info: Some(KeywordInfo::default()) }).unwrap();
         assert_eq!(shown(&chips(&c, &ids)), [("Beach", 1, 1)]);
@@ -1292,7 +1292,7 @@ mod tests {
     /// there is one), and offers nothing for nothing.
     #[test]
     fn the_box_offers_what_matches_and_says_what_is_new() {
-        use lightcraft_catalog::keywords::KeywordInfo;
+        use snipelight_catalog::keywords::KeywordInfo;
         let (mut c, _) = library(&[&["Places|Lisbon", "sea"], &["Places|Porto"]]);
         let got = offers(&c, &[], "lis");
         assert_eq!(got.keywords, ["Places|Lisbon"]);
@@ -1436,7 +1436,7 @@ mod tests {
     /// never assigns them.
     #[test]
     fn containing_keywords_and_synonyms_stay_out_of_the_text() {
-        use lightcraft_catalog::keywords::KeywordInfo;
+        use snipelight_catalog::keywords::KeywordInfo;
         let (mut c, ids) = library(&[&["Places|Lisbon"]]);
         c.apply(Op::SetKeyword {
             path: "Places|Lisbon".into(),
@@ -1579,7 +1579,7 @@ mod tests {
     /// A new name goes inside the default parent, as one typed in the Add keyword box does.
     #[test]
     fn a_new_name_goes_inside_the_default_parent() {
-        use lightcraft_catalog::keywords::KeywordInfo;
+        use snipelight_catalog::keywords::KeywordInfo;
         let (mut c, ids) = library(&[&["beach"]]);
         c.apply(Op::SetKeyword { path: "Inbox".into(), info: Some(KeywordInfo { new_keywords_inside: true, ..KeywordInfo::default() }) }).unwrap();
         let start = chips(&c, &ids);

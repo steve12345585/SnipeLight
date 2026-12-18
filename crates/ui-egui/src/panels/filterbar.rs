@@ -18,10 +18,10 @@ use craft::ui::menu::{Menu, MenuItem};
 use craft::ui::primitives::IconSpec;
 use craft::ui::style::TypeRole;
 use egui::{Color32, Rect, Sense, Stroke, vec2};
-use lightcraft_catalog::{ColorLabel, Flag, MediaKind, RatingOp};
+use snipelight_catalog::{ColorLabel, Flag, MediaKind, RatingOp};
 use serde_json::{Value, json};
 
-use crate::LightcraftApp;
+use crate::SnipeLightApp;
 use crate::icons::{Icon, paint};
 use crate::theme::Tokens;
 use crate::widgets::register;
@@ -33,7 +33,7 @@ const WIDE: f32 = 1240.0;
 /// Colour-label swatches (UI colours, our own choice).
 pub use crate::theme::label_color;
 
-fn filter(app: &mut LightcraftApp, patch: Value) {
+fn filter(app: &mut SnipeLightApp, patch: Value) {
     let _ = app.run("library.filter", patch);
 }
 
@@ -143,7 +143,7 @@ fn value_row(ui: &mut egui::Ui, salt: impl egui::AsIdSalt, caption: &str, checke
 }
 
 /// A dropdown showing `current`; `items` are (label, filter patch, selected).
-fn picker(app: &mut LightcraftApp, ui: &mut egui::Ui, id: &str, current: &str, active: bool, items: Vec<(String, Value, bool)>) {
+fn picker(app: &mut SnipeLightApp, ui: &mut egui::Ui, id: &str, current: &str, active: bool, items: Vec<(String, Value, bool)>) {
     let user_names = matches!(id, "camera" | "lens" | "keyword");
     let shown = if active && user_names { current.to_owned() } else { crate::i18n::tr(current).to_owned() };
     let face = dropdown_face(ui, &format!("filter-{id}"), &shown, active);
@@ -170,7 +170,7 @@ fn picker(app: &mut LightcraftApp, ui: &mut egui::Ui, id: &str, current: &str, a
 }
 
 /// The media-kind dropdown: a framework menu of radio rows from the framework button that opens it.
-fn kind_picker(app: &mut LightcraftApp, ui: &mut egui::Ui) {
+fn kind_picker(app: &mut SnipeLightApp, ui: &mut egui::Ui) {
     let choices = [
         ("all", "All types"),
         ("image", "Photos"),
@@ -246,7 +246,7 @@ enum PresetAction {
 }
 
 /// The saved filters: apply one (right-click deletes it) or save the current filter.
-fn presets_menu(app: &mut LightcraftApp, ui: &mut egui::Ui, filtering: bool) {
+fn presets_menu(app: &mut SnipeLightApp, ui: &mut egui::Ui, filtering: bool) {
     let face = dropdown_face(ui, "filterPresets", crate::i18n::tr("Presets"), false);
     if !measuring(ui) {
         register(ui, "button:filterPresets", face.rect);
@@ -295,7 +295,7 @@ fn presets_menu(app: &mut LightcraftApp, ui: &mut egui::Ui, filtering: bool) {
     }
 }
 
-pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui) {
+pub fn show(app: &mut SnipeLightApp, ui: &mut egui::Ui) {
     let t = Tokens::get(ui.ctx());
     // one row when there is room, else the metadata pickers and actions go to a second row
     let two_rows = ui.available_width() < WIDE;

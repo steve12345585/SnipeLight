@@ -1,8 +1,8 @@
 //! Native baseline only: real owned PNG folders, Browse workers and catalog transactions.
 //! No mock command dispatch, forced focus, altered production behavior or SDK candidate.
-use crate::{LightcraftApp, Services, headless::Headless};
+use crate::{SnipeLightApp, Services, headless::Headless};
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect};
-use lightcraft_catalog::{Op, PhotoId, Source};
+use snipelight_catalog::{Op, PhotoId, Source};
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
@@ -28,9 +28,9 @@ impl OwnedFolders {
         for (n, rel) in ["first/a.png", "first/b.png", "first/hidden.png", "first/inner/c.png", "second/d.png"].iter().enumerate() {
             let path = owned.root.join(rel);
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-            let image = lightcraft_raster::Rgba8::from_fn(24, 16, |x, y| [(x * 9) as u8, (y * 12) as u8, 20 + 31 * n as u8, 255]);
-            let options = lightcraft_engine::export::ExportOptions { format: lightcraft_engine::export::ExportFormat::Png, ..Default::default() };
-            let bytes = lightcraft_engine::export::encode_image(&image, &options).unwrap();
+            let image = snipelight_raster::Rgba8::from_fn(24, 16, |x, y| [(x * 9) as u8, (y * 12) as u8, 20 + 31 * n as u8, 255]);
+            let options = snipelight_engine::export::ExportOptions { format: snipelight_engine::export::ExportFormat::Png, ..Default::default() };
+            let bytes = snipelight_engine::export::encode_image(&image, &options).unwrap();
             std::fs::write(&path, &bytes).unwrap();
             owned.files.insert(path, bytes);
         }
@@ -74,7 +74,7 @@ impl Review {
     fn new() -> Self {
         crate::i18n::set_language(crate::i18n::Locale::En);
         let owned = OwnedFolders::new();
-        let mut session = lightcraft_engine::Session::new();
+        let mut session = snipelight_engine::Session::new();
         session.xmp.auto_write = false;
         // Genuine synchronous engine Browse seeds both owned trees, including the later-hidden row.
         for dir in ["first", "second"] {
@@ -90,7 +90,7 @@ impl Review {
             })
             .collect::<BTreeMap<_, _>>();
         assert_eq!(ids.len(), 5);
-        let mut app = LightcraftApp::new(session, Services { local_places: Some(vec![]), png: None, ..Default::default() });
+        let mut app = SnipeLightApp::new(session, Services { local_places: Some(vec![]), png: None, ..Default::default() });
         app.ui.view = crate::state::ViewMode::PhotoGrid;
         app.run("library.browse", json!({"path":owned.root.join("first"),"subfolders":false})).unwrap();
         let mut h = Headless::new(app, [1400.0, 900.0], 1.0);
@@ -198,7 +198,7 @@ impl Review {
         }
         panic!("natural traversal did not reach {alias}: {stops:?}");
     }
-    fn history(entries: &[lightcraft_engine::UndoEntry]) -> Value {
+    fn history(entries: &[snipelight_engine::UndoEntry]) -> Value {
         json!(entries.iter().map(|e| json!({"label":e.label,"op":e.op,"folder":format!("{:?}",e.folder)})).collect::<Vec<_>>())
     }
     fn stable(&self) -> Value {

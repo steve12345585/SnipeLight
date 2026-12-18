@@ -126,7 +126,7 @@ pub trait Transport: Send + Sync {
     fn get(&self, url: &str, headers: &[(&'static str, String)], max_body: usize, cancel: &AtomicBool) -> Result<HttpResponse, TransportError>;
 }
 
-/// HTTPS through `lightcraft-fetch` (pure Rust, rustls), with connect and stall timeouts, and a
+/// HTTPS through `snipelight-fetch` (pure Rust, rustls), with connect and stall timeouts, and a
 /// limit on the whole body: the stall timeout restarts with each read, so a server sending a few
 /// bytes now and then would otherwise hold one of the two network slots until the size cap.
 #[cfg(not(target_arch = "wasm32"))]
@@ -148,7 +148,7 @@ impl Default for HttpTransport {
 #[cfg(not(target_arch = "wasm32"))]
 impl Transport for HttpTransport {
     fn get(&self, url: &str, headers: &[(&'static str, String)], max_body: usize, cancel: &AtomicBool) -> Result<HttpResponse, TransportError> {
-        use lightcraft_fetch::http;
+        use snipelight_fetch::http;
         let url = http::Url::parse(url).map_err(|e| e.to_string())?;
         // the whole request (headers, chunk framing, trailers, body) within connect + body time: a
         // server trickling bytes can't hold one of the two network slots past it
@@ -210,12 +210,12 @@ pub struct TileImage {
 
 /// Decode a tile image (PNG, JPEG or WebP, at most [`MAX_TILE_EDGE`] px a side).
 pub fn decode_tile(bytes: &[u8]) -> Result<TileImage, crate::map::MapError> {
-    use lightcraft_codecs::{DecodeOptions, Format};
+    use snipelight_codecs::{DecodeOptions, Format};
     let bad = |m: String| crate::map::MapError::BadTile(m);
     if bytes.len() > MAX_TILE_BYTES {
         return Err(bad("too large".into()));
     }
-    let h = lightcraft_codecs::read_header(bytes).map_err(|e| bad(e.to_string()))?;
+    let h = snipelight_codecs::read_header(bytes).map_err(|e| bad(e.to_string()))?;
     if !matches!(h.format, Format::Png | Format::Jpeg | Format::WebP) {
         return Err(bad(format!("{:?} is not a tile format", h.format)));
     }
@@ -223,7 +223,7 @@ pub fn decode_tile(bytes: &[u8]) -> Result<TileImage, crate::map::MapError> {
         return Err(bad(format!("{}×{} is not a tile size", h.width, h.height)));
     }
     let max_pixels = u64::from(MAX_TILE_EDGE) * u64::from(MAX_TILE_EDGE);
-    let d = lightcraft_codecs::decode(bytes, DecodeOptions { max_size: None, max_pixels }).map_err(|e| bad(e.to_string()))?;
+    let d = snipelight_codecs::decode(bytes, DecodeOptions { max_size: None, max_pixels }).map_err(|e| bad(e.to_string()))?;
     let img = d.to_srgb8();
     let (width, height) = (u32::try_from(img.width).unwrap_or(0), u32::try_from(img.height).unwrap_or(0));
     Ok(TileImage { width, height, rgba: img.data.as_flattened().to_vec() })

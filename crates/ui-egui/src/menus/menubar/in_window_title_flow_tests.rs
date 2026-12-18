@@ -1,5 +1,5 @@
 //! Production show_in_window and installed topbar over the framework menu bar; no substitute menu, logic loop, OS host or file services.
-use super::{LightcraftApp, MENUS, MenuNode, menu_bar, show_in_window};
+use super::{SnipeLightApp, MENUS, MenuNode, menu_bar, show_in_window};
 use crate::headless::HeadlessView;
 use egui::{Event, Key, Modifiers, PointerButton, Rect};
 use serde_json::{Value, json};
@@ -16,7 +16,7 @@ impl Drop for Output {
 
 // 0 = actual full presenter; 2 = installed production topbar. Native Settings scope remains private and untouched.
 struct Fixture {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     route: u8,
     enabled: bool,
@@ -29,8 +29,8 @@ struct Fixture {
 }
 impl Fixture {
     fn new(route: u8) -> Self {
-        let mut app = LightcraftApp::new(
-            lightcraft_engine::Session::with_demo(),
+        let mut app = SnipeLightApp::new(
+            snipelight_engine::Session::with_demo(),
             crate::Services { local_places: Some(vec![]), png: None, ..Default::default() },
         );
         app.native_menu = false; // Fixture host has an in-window bar, never an OS menu service.

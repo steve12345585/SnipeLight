@@ -8,11 +8,11 @@ use craft::ui::contract::{Props as _, Show as _, ShowContainer as _};
 use craft::ui::display::Divider;
 use craft::ui::menu::{Menu, MenuItem};
 use egui::{Sense, vec2};
-use lightcraft_develop::Mask;
-use lightcraft_engine::cmd::mask_effects::{self as fx, FIELDS, MaskEffect};
+use snipelight_develop::Mask;
+use snipelight_engine::cmd::mask_effects::{self as fx, FIELDS, MaskEffect};
 use serde_json::{Value, json};
 
-use crate::LightcraftApp;
+use crate::SnipeLightApp;
 use crate::state::Dialog;
 use crate::theme::Tokens;
 use crate::widgets::register_response;
@@ -63,14 +63,14 @@ pub fn display_name(name: &str) -> String {
 }
 
 /// The effect the selected mask's tool last applied (what Update / Rename in the menu act on).
-fn last_applied(app: &LightcraftApp, mask: &Mask) -> Option<String> {
+fn last_applied(app: &SnipeLightApp, mask: &Mask) -> Option<String> {
     let tool = fx::mask_tool(mask)?;
     let name = app.session.mask_tool_effects.get(&tool)?;
     app.session.mask_effects.iter().find(|e| e.name.eq_ignore_ascii_case(name)).map(|e| e.name.clone())
 }
 
 /// Apply an effect to `mask` (and take the brush settings it carries).
-pub fn apply(app: &mut LightcraftApp, ctx: &egui::Context, name: &str, params: Value) {
+pub fn apply(app: &mut SnipeLightApp, ctx: &egui::Context, name: &str, params: Value) {
     let mut p = params;
     p["name"] = json!(name);
     match app.run("mask.applyEffect", p) {
@@ -81,7 +81,7 @@ pub fn apply(app: &mut LightcraftApp, ctx: &egui::Context, name: &str, params: V
 
 /// Take the brush settings an applied effect carries (size, feather, flow, density, Auto Mask),
 /// each clamped to its slider's range; settings it doesn't carry stay as they are.
-fn take_brush(app: &mut LightcraftApp, b: &Value) {
+fn take_brush(app: &mut SnipeLightApp, b: &Value) {
     let Some(b) = b.as_object() else { return };
     let f = |k: &str| b.get(k).and_then(Value::as_f64).filter(|v| v.is_finite());
     if let Some(v) = f("size") {
@@ -102,12 +102,12 @@ fn take_brush(app: &mut LightcraftApp, b: &Value) {
 }
 
 /// The brush settings in use, as an effect carries them.
-fn brush_now(app: &LightcraftApp) -> Value {
+fn brush_now(app: &SnipeLightApp) -> Value {
     json!({"size": app.ui.brush_size, "feather": app.ui.brush_feather, "flow": app.ui.brush_flow, "density": app.ui.brush_density, "auto_mask": app.ui.brush_auto_mask})
 }
 
 /// Open the New Effect Preset dialog for the selected mask.
-pub fn open_save(app: &mut LightcraftApp) {
+pub fn open_save(app: &mut SnipeLightApp) {
     let brush = app.ui.tool == "brush";
     app.ui.dialog = Some(Dialog::SaveEffect {
         name: String::new(),
@@ -119,7 +119,7 @@ pub fn open_save(app: &mut LightcraftApp) {
 }
 
 /// Open the Manage Effect Presets window.
-pub fn open_manage(app: &mut LightcraftApp) {
+pub fn open_manage(app: &mut SnipeLightApp) {
     app.ui.dialog =
         Some(Dialog::ManageEffects { search: String::new(), selected: Vec::new(), rename: None, confirm_delete: false, new_group: String::new() });
 }
@@ -220,7 +220,7 @@ fn menu_rows(effects: &[MaskEffect], query: &str) -> Vec<(String, String, String
 }
 
 /// The Effect menu above the mask's sliders.
-pub fn effect_row(app: &mut LightcraftApp, ui: &mut egui::Ui, mask: &Mask) {
+pub fn effect_row(app: &mut SnipeLightApp, ui: &mut egui::Ui, mask: &Mask) {
     let t = Tokens::get(ui.ctx());
     egui::Frame::NONE.inner_margin(egui::Margin { left: 24, right: 22, top: 2, bottom: 4 }).show(ui, |ui| {
         ui.horizontal(|ui| {
@@ -259,7 +259,7 @@ fn menu_keys(field: &crate::text_field::TextFieldResponse, ui: &egui::Ui, rows: 
 }
 
 /// The menu's body; whether a choice was made and the menu is to close.
-fn menu(app: &mut LightcraftApp, ui: &mut egui::Ui, mask: &Mask, current: Option<&str>) -> bool {
+fn menu(app: &mut SnipeLightApp, ui: &mut egui::Ui, mask: &Mask, current: Option<&str>) -> bool {
     let t = Tokens::get(ui.ctx());
     ui.set_min_width(260.0);
     ui.set_max_width(320.0);
@@ -396,7 +396,7 @@ fn menu(app: &mut LightcraftApp, ui: &mut egui::Ui, mask: &Mask, current: Option
 }
 
 /// The photo with `name` applied to `mask`, shown while the pointer rests on it.
-fn preview(app: &mut LightcraftApp, mask: &Mask, name: &str) {
+fn preview(app: &mut SnipeLightApp, mask: &Mask, name: &str) {
     let Some(id) = app.session.active() else { return };
     let Some(e) = app.session.mask_effects.iter().find(|e| e.name == name) else { return };
     let Some(d) = app.session.develop_of(id) else { return };
@@ -423,7 +423,7 @@ fn menu_run(ui: &mut egui::Ui, scope: &str, key: &str, text: &str, enabled: bool
 }
 
 /// The right-click menu of an effect in the Effect menu.
-fn row_menu(app: &mut LightcraftApp, ui: &mut egui::Ui, mask: &Mask, name: &str, fav: bool) {
+fn row_menu(app: &mut SnipeLightApp, ui: &mut egui::Ui, mask: &Mask, name: &str, fav: bool) {
     let masks = app.session.active().and_then(|id| app.session.develop_of(id)).map_or(0, |d| d.masks.len());
     if menu_run(ui, name, "Apply to All Masks", crate::i18n::tr("Apply to All Masks"), masks > 1, None) {
         apply(app, ui.ctx(), name, json!({"all": true}));
@@ -436,7 +436,7 @@ fn row_menu(app: &mut LightcraftApp, ui: &mut egui::Ui, mask: &Mask, name: &str,
         }
     }
     Divider::horizontal().show(ui);
-    let run = |app: &mut LightcraftApp, ui: &mut egui::Ui, text: &str, cmd: &str, p: Value| {
+    let run = |app: &mut SnipeLightApp, ui: &mut egui::Ui, text: &str, cmd: &str, p: Value| {
         if menu_run(ui, name, text, crate::i18n::tr(text), true, None)
             && let Err(e) = app.run(cmd, p)
         {
@@ -457,7 +457,7 @@ fn row_menu(app: &mut LightcraftApp, ui: &mut egui::Ui, mask: &Mask, name: &str,
 }
 
 /// The groups to move effects `names` to, None, and New Group….
-fn group_menu(app: &mut LightcraftApp, ui: &mut egui::Ui, names: &[String]) {
+fn group_menu(app: &mut SnipeLightApp, ui: &mut egui::Ui, names: &[String]) {
     let groups: Vec<String> = fx::menu_order(&app.session.mask_effects).into_iter().map(|(g, _)| g).filter(|g| !g.is_empty()).collect();
     for g in groups.iter().map(String::as_str).chain(std::iter::once("")) {
         let label = if g.is_empty() { crate::i18n::tr("None").to_string() } else { g.to_string() };
@@ -522,7 +522,7 @@ const PICKER_WIDTH: f32 = 28.0;
 
 /// The New Effect Preset dialog's body.
 pub fn save_body(
-    app: &LightcraftApp,
+    app: &SnipeLightApp,
     ui: &mut egui::Ui,
     name: &mut String,
     group: &mut String,
@@ -537,7 +537,7 @@ pub fn save_body(
     use craft::ui::popover::Popover;
     use craft::ui::runtime::focus::Initial;
 
-    let key = egui::Id::unique("lightcraft.save-effect.group-popup");
+    let key = egui::Id::unique("snipelight.save-effect.group-popup");
     let stamp = key.with("shown-pass");
     let pass = ui.ctx().cumulative_pass_nr();
     let real = !ui.is_sizing_pass() && !craft::ui::runtime::measure::active(ui.ctx());
@@ -552,7 +552,7 @@ pub fn save_body(
         // Group Return ends its field but must never use Name's Save path.
         save_naming_field(ui, "field:effectGroup", group, "Group (optional)", ui.available_width() - PICKER_WIDTH - ui.spacing().item_spacing.x, false);
         let (rect, _) = ui.allocate_exact_size(vec2(PICKER_WIDTH, ui.spacing().interact_size.y.max(24.0)), Sense::hover());
-        // (LightCraft's own dots: a text "…" sits at the foot of a button this small)
+        // (SnipeLight's own dots: a text "…" sits at the foot of a button this small)
         let dots = crate::panels::detail::host::IconGlyph(crate::icons::Icon::Dots);
         let picker = craft::ui::buttons::IconButton::new(craft::ui::primitives::IconSpec::glyph(&dots))
             .id_salt("button:effectGroupPick")
@@ -595,7 +595,7 @@ pub fn save_body(
             });
         #[cfg(test)]
         if real {
-            let family: Vec<_> = craft::ui::runtime::overlay::family(ui.ctx(), egui::Id::unique("lightcraft.save-effect"))
+            let family: Vec<_> = craft::ui::runtime::overlay::family(ui.ctx(), egui::Id::unique("snipelight.save-effect"))
                 .into_iter().filter_map(|id|craft::ui::runtime::overlay::entry(ui.ctx(), id))
                 .map(|entry|serde_json::json!({"id":format!("{:?}",entry.id),"rank":format!("{:?}",entry.rank),"exiting":entry.exiting})).collect();
             let buttons: Vec<_> = popup_probe_buttons.iter().map(|(label,response)| {
@@ -722,7 +722,7 @@ pub fn save_body(
 }
 
 /// Save from the New Effect Preset dialog.
-pub fn save_confirm(app: &mut LightcraftApp, name: &str, group: &str, fields: &[String], amount: bool, brush: bool) -> Result<Value, String> {
+pub fn save_confirm(app: &mut SnipeLightApp, name: &str, group: &str, fields: &[String], amount: bool, brush: bool) -> Result<Value, String> {
     if name.trim().is_empty() {
         return Err(crate::i18n::tr("Name the preset").to_string());
     }
@@ -744,7 +744,7 @@ pub fn save_confirm(app: &mut LightcraftApp, name: &str, group: &str, fields: &[
 
 /// The Manage Effect Presets window's body.
 pub fn manage_body(
-    app: &mut LightcraftApp,
+    app: &mut SnipeLightApp,
     ui: &mut egui::Ui,
     search: &mut String,
     selected: &mut Vec<String>,
@@ -956,7 +956,7 @@ fn distinct<'a>(values: impl Iterator<Item = &'a str>) -> Vec<&'a str> {
 }
 
 /// The toast after an import (`preset.import` / `mask.importEffects` result): how many effects,
-/// in how many groups, and the settings they carry that LightCraft can't apply.
+/// in how many groups, and the settings they carry that SnipeLight can't apply.
 pub fn import_toast(v: &Value) -> String {
     let rows: Vec<&Value> = v["effects"].as_array().or_else(|| v["imported"].as_array()).into_iter().flatten().collect();
     let mut msg = imported_effects_message(rows.len());
@@ -992,7 +992,7 @@ mod tests {
     #[test]
     fn an_effect_carries_the_brush_density() {
         let services = crate::Services { png: None, ..Default::default() };
-        let mut app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), services);
+        let mut app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), services);
         app.run("library.select", json!({"ids": [1]})).expect("a demo photo");
         app.run("mask.brushStroke", json!({"points": [[0.5, 0.5]]})).expect("a brush mask to save from");
         app.ui.brush_density = 35.0;

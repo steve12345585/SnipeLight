@@ -1,10 +1,10 @@
 [package]
-name = "lightcraft-ui-egui"
+name = "snipelight-ui-egui"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "LightCraft egui frontend (Lightroom-style UI); swappable — nothing below depends on it (L5)"
+description = "SnipeLight egui frontend (Lightroom-style UI); swappable — nothing below depends on it (L5)"
 
 [lints]
 workspace = true
@@ -12,17 +12,17 @@ workspace = true
 [dependencies]
 craft = { workspace = true }
 craft-window = { workspace = true }
-lightcraft-geom = { workspace = true }
-lightcraft-meta = { workspace = true }
-lightcraft-color = { workspace = true }
-lightcraft-raster = { workspace = true }
-lightcraft-develop = { workspace = true }
-lightcraft-pipeline = { workspace = true }
-lightcraft-catalog = { workspace = true }
+snipelight-geom = { workspace = true }
+snipelight-meta = { workspace = true }
+snipelight-color = { workspace = true }
+snipelight-raster = { workspace = true }
+snipelight-develop = { workspace = true }
+snipelight-pipeline = { workspace = true }
+snipelight-catalog = { workspace = true }
 web-time = { workspace = true }
-lightcraft-engine = { workspace = true }
-lightcraft-slideshow = { workspace = true }
-lightcraft-preview = { workspace = true }
+snipelight-engine = { workspace = true }
+snipelight-slideshow = { workspace = true }
+snipelight-preview = { workspace = true }
 egui = { workspace = true }
 egui_extras = { workspace = true }
 serde = { workspace = true }
@@ -33,19 +33,19 @@ log = { workspace = true }
 # `ScreenshotSlot::detached` stands in for the renderer in the screenshot lifecycle tests
 craft = { workspace = true, features = ["screen-testing"] }
 # tests record why they skip (`cargo xtask ci` lists the skips)
-lightcraft-testkit = { workspace = true }
+snipelight-testkit = { workspace = true }
 # The model-setup tests install and resume a real denoise model. Without this the engine's
 # `default_loader` is the "this build cannot run denoise models" stub when the package is tested
-# on its own (`cargo test -p lightcraft-ui-egui`); a workspace test only passed by feature
+# on its own (`cargo test -p snipelight-ui-egui`); a workspace test only passed by feature
 # unification with the desktop app's default `denoise` feature.
-lightcraft-engine = { workspace = true, features = ["denoise"] }
+snipelight-engine = { workspace = true, features = ["denoise"] }
 egui_kittest = { workspace = true, features = ["wgpu", "snapshot"] }
-lightcraft-denoise = { workspace = true, features = ["runtime"] }
-lightcraft-codecs = { workspace = true }
-lightcraft-faces = { workspace = true }
-lightcraft-merge = { workspace = true }
+snipelight-denoise = { workspace = true, features = ["runtime"] }
+snipelight-codecs = { workspace = true }
+snipelight-faces = { workspace = true }
+snipelight-merge = { workspace = true }
 # a device for the GPU-resident view test (`render.rs`): the render device (`shared_device`)
-lightcraft-gpu = { workspace = true, features = ["test-support"] }
+snipelight-gpu = { workspace = true, features = ["test-support"] }
 pollster = { workspace = true }
 
 [build-dependencies]
@@ -56,3 +56,7 @@ toml = "1"
 craft-update = { workspace = true }
 # Agents in the open window: the agent link host and the Settings › AI Agents page.
 craft = { workspace = true, features = ["automation-agents"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = { version = "0.6.4", default-features = false, features = ["std"] }
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSApplication", "NSButton", "NSWindow"] }

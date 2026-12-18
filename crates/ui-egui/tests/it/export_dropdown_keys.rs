@@ -3,21 +3,21 @@
 use egui::accesskit::Role;
 use egui::vec2;
 use egui_kittest::{Harness, kittest::NodeT};
-use lightcraft_engine::export::{ExportFormat, SharpenFor};
-use lightcraft_ui_egui::{LightcraftApp, Services, state::Dialog};
+use snipelight_engine::export::{ExportFormat, SharpenFor};
+use snipelight_ui_egui::{SnipeLightApp, Services, state::Dialog};
 
-fn export_dialog() -> Harness<'static, LightcraftApp> {
-    let mut app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() });
+fn export_dialog() -> Harness<'static, SnipeLightApp> {
+    let mut app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services { png: None, ..Default::default() });
     // a headless host never gains the first-run tour: its modal would take the focus under test
     app.headless_host = true;
     let mut builder = Harness::builder()
         .with_size(vec2(1500.0, 1100.0))
-        .with_context_setup(|ctx| LightcraftApp::new(lightcraft_engine::Session::new(), Services::default()).install_framework(ctx));
-    if lightcraft_engine::CRAFT_FONTS.is_empty() {
+        .with_context_setup(|ctx| SnipeLightApp::new(snipelight_engine::Session::new(), Services::default()).install_framework(ctx));
+    if snipelight_engine::CRAFT_FONTS.is_empty() {
         builder = builder.allow_missing_glyphs();
     }
     let mut h = builder.build_ui_state(
-        |ui, app: &mut LightcraftApp| {
+        |ui, app: &mut SnipeLightApp| {
             app.logic(&ui.ctx().clone());
             app.ui(ui);
         },
@@ -30,7 +30,7 @@ fn export_dialog() -> Harness<'static, LightcraftApp> {
 }
 
 /// The dropdown named `name`: whether its menu is open, whether it has the focus, and its shown value.
-fn dropdown(h: &Harness<'_, LightcraftApp>, name: &str) -> (bool, bool, String) {
+fn dropdown(h: &Harness<'_, SnipeLightApp>, name: &str) -> (bool, bool, String) {
     let n = h
         .root()
         .children_recursive()
@@ -44,12 +44,12 @@ fn dropdown(h: &Harness<'_, LightcraftApp>, name: &str) -> (bool, bool, String) 
 }
 
 /// Whether a node other than a dropdown is named `name` (an item of an open menu).
-fn item_shows(h: &Harness<'_, LightcraftApp>, name: &str) -> bool {
+fn item_shows(h: &Harness<'_, SnipeLightApp>, name: &str) -> bool {
     h.root().children_recursive().any(|n| n.accesskit_node().role() == Role::MenuItemRadio && n.accesskit_node().label().as_deref() == Some(name))
 }
 
 /// Focus the dropdown `name`, open it with Enter, focus its item `item` and choose it with Enter.
-fn choose_by_keyboard(h: &mut Harness<'_, LightcraftApp>, name: &str, item: &str) {
+fn choose_by_keyboard(h: &mut Harness<'_, SnipeLightApp>, name: &str, item: &str) {
     h.root()
         .children_recursive()
         .find(|n| n.accesskit_node().role() == Role::ComboBox && n.accesskit_node().label().as_deref() == Some(name))
@@ -73,7 +73,7 @@ fn choose_by_keyboard(h: &mut Harness<'_, LightcraftApp>, name: &str, item: &str
     assert!(!item_shows(h, item), "{name}: the menu is gone");
 }
 
-fn options(h: &Harness<'_, LightcraftApp>) -> lightcraft_engine::export::ExportOptions {
+fn options(h: &Harness<'_, SnipeLightApp>) -> snipelight_engine::export::ExportOptions {
     match &h.state().ui.dialog {
         Some(Dialog::Export { opts, .. }) => opts.clone(),
         _ => panic!("the Export dialog is open"),

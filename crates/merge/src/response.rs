@@ -33,10 +33,10 @@
 //!   ([`MIN_GAIN`]), so brackets that are already linear (a linear 16-bit TIFF, an sRGB PNG rendered from linear light)
 //!   are left as they were.
 
-use lightcraft_color::transfer::{linear_to_srgb, srgb_to_linear};
+use snipelight_color::transfer::{linear_to_srgb, srgb_to_linear};
 use rayon::prelude::*;
 
-use lightcraft_raster::resample::{Filter, fit as downscale};
+use snipelight_raster::resample::{Filter, fit as downscale};
 
 use crate::frame::Frame;
 use crate::linalg;
@@ -211,10 +211,10 @@ pub fn samples(frames: &[Frame], valid: &[Option<Vec<bool>>], ln_dt: &[f64]) -> 
         return Samples::default();
     }
     let rows = if w.max(h) > FIT_EDGE {
-        let images: Vec<lightcraft_raster::Rgb32f> = frames.par_iter().map(|f| downscale(&f.image, FIT_EDGE, FIT_EDGE, Filter::Box)).collect();
+        let images: Vec<snipelight_raster::Rgb32f> = frames.par_iter().map(|f| downscale(&f.image, FIT_EDGE, FIT_EDGE, Filter::Box)).collect();
         let (sw, sh) = images.first().map_or((0, 0), |i| (i.width, i.height));
         let valid: Vec<Option<Vec<bool>>> = valid.iter().map(|v| v.as_ref().map(|v| shrink_mask(v, w, h, sw, sh))).collect();
-        let images: Vec<&lightcraft_raster::Rgb32f> = images.iter().collect();
+        let images: Vec<&snipelight_raster::Rgb32f> = images.iter().collect();
         sample(&images, &valid)
     } else {
         sample(&frames.iter().map(|f| &f.image).collect::<Vec<_>>(), valid)
@@ -279,7 +279,7 @@ fn distinct_levels(samples: &[&[([u8; 3], f64)]], c: usize) -> usize {
 }
 
 /// The levels of each frame at flat, valid pixels of a grid: `samples[s][j][c]`.
-fn sample(frames: &[&lightcraft_raster::Rgb32f], valid: &[Option<Vec<bool>>]) -> Vec<Vec<[u8; 3]>> {
+fn sample(frames: &[&snipelight_raster::Rgb32f], valid: &[Option<Vec<bool>>]) -> Vec<Vec<[u8; 3]>> {
     let Some(first) = frames.first() else { return Vec::new() };
     let (w, h) = (first.width, first.height);
     if w < 3 || h < 3 || frames.iter().any(|f| f.width != w || f.height != h || f.data.len() != w * h) {

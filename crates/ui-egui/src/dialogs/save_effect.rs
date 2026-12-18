@@ -7,24 +7,24 @@ use craft::ui::contract::overlay::Outside;
 use craft::ui::contract::{Bind, Props as _, ShowContainer as _};
 use craft::ui::dialog::Dialog as FrameworkDialog;
 
-use crate::LightcraftApp;
+use crate::SnipeLightApp;
 use crate::state::Dialog;
 
-pub(super) fn active(app: &LightcraftApp, _ctx: &egui::Context) -> bool {
+pub(super) fn active(app: &SnipeLightApp, _ctx: &egui::Context) -> bool {
     matches!(app.ui.dialog, Some(Dialog::SaveEffect { .. }))
 }
 
 pub(super) fn owner() -> egui::Id {
-    egui::Id::unique("lightcraft.save-effect")
+    egui::Id::unique("snipelight.save-effect")
 }
 
 /// Context-only legacy callers still mount the same real SDK shell, never an egui Window.
 /// The production root path below does not introduce this extra Area.
-pub(super) fn show(app: &mut LightcraftApp, ctx: &egui::Context, blocked: bool) {
+pub(super) fn show(app: &mut SnipeLightApp, ctx: &egui::Context, blocked: bool) {
     egui::Area::new(egui::Id::unique("save-effect-host")).fixed_pos(ctx.content_rect().min).show(ctx, |ui| show_root(app, ui, blocked));
 }
 
-pub(super) fn show_root(app: &mut LightcraftApp, root: &mut egui::Ui, blocked: bool) {
+pub(super) fn show_root(app: &mut SnipeLightApp, root: &mut egui::Ui, blocked: bool) {
     let Some(mut dialog @ Dialog::SaveEffect { .. }) = app.ui.dialog.clone() else { return };
     let at_start = dialog.clone();
     let ctx = root.ctx().clone();
@@ -119,7 +119,7 @@ pub(super) fn show_root(app: &mut LightcraftApp, root: &mut egui::Ui, blocked: b
         ctx.data_mut(|data| data.insert_temp(egui::Id::unique(super::BACKDROP_SHOWN), frame));
     }
     if close.get() {
-        let popup = egui::Id::unique("lightcraft.save-effect.group-popup");
+        let popup = egui::Id::unique("snipelight.save-effect.group-popup");
         ctx.data_mut(|data| {
             data.remove_temp::<bool>(popup);
             data.remove_temp::<u64>(popup.with("shown-pass"));

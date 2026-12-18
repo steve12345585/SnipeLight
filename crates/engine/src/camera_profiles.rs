@@ -2,18 +2,18 @@
 //!
 //! A raw file without colour matrices (Sony ARW, Nikon NEF, Fujifilm RAF, Canon CRW) gets its look fitted to its own embedded camera
 //! JPEG (`camera_preview`), but one photo shows too little of some colours: a lime shirt covering a
-//! few dozen proxy pixels next to a hillside of foliage at the same hue. `lightcraft-cli calibrate`
+//! few dozen proxy pixels next to a hillside of foliage at the same hue. `snipelight-cli calibrate`
 //! pools the colour pairs of many photos per model and fits one matrix and hue/saturation/value
 //! table; photos of that model then only fit their tone and chroma curves.
 //!
-//! Profiles are JSON files (`<model>.json`) in [`dir`]: `LIGHTCRAFT_CAMERA_PROFILES`, else
+//! Profiles are JSON files (`<model>.json`) in [`dir`]: `SNIPELIGHT_CAMERA_PROFILES`, else
 //! `<config>/camera-profiles`; a local profile replaces the one built in ([`BUNDLED`], from
 //! `assets/camera-profiles/`). They are read once per process for the folder they are looked up
 //! in; a damaged or hostile file is ignored with a warning. They hold aggregate colour statistics
 //! only, never image content.
-use lightcraft_color::Mat3;
-use lightcraft_pipeline::tone::CameraTone;
-use lightcraft_raw::profile::HsvTable;
+use snipelight_color::Mat3;
+use snipelight_pipeline::tone::CameraTone;
+use snipelight_raw::profile::HsvTable;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -26,7 +26,7 @@ const VERSION: u32 = 1;
 /// Largest profile file read (a 5 × 72 × 5 table is ~60 KB of JSON).
 const MAX_FILE: u64 = 4 << 20;
 
-/// Profiles built into LightCraft (`assets/camera-profiles/`, see `assets/ATTRIBUTION.md`):
+/// Profiles built into SnipeLight (`assets/camera-profiles/`, see `assets/ATTRIBUTION.md`):
 /// `(model, JSON)`.
 pub const BUNDLED: &[(&str, &str)] = &[
     ("Canon EOS D60", include_str!("../../../assets/camera-profiles/Canon_EOS_D60.json")),
@@ -92,12 +92,12 @@ impl CameraProfile {
     }
 }
 
-/// LightCraft's configuration folder (settings, GPU marker, camera profiles); one helper for the app.
+/// SnipeLight's configuration folder (settings, GPU marker, camera profiles); one helper for the app.
 pub use crate::config::config_dir;
 
 /// Where camera profiles are read from and written to.
 pub fn dir() -> Option<PathBuf> {
-    std::env::var_os("LIGHTCRAFT_CAMERA_PROFILES").map(PathBuf::from).or_else(|| config_dir().map(|d| d.join("camera-profiles")))
+    std::env::var_os("SNIPELIGHT_CAMERA_PROFILES").map(PathBuf::from).or_else(|| config_dir().map(|d| d.join("camera-profiles")))
 }
 
 /// File name of `model`'s profile: letters, digits, `-` and `_` kept, anything else `_`.
@@ -167,7 +167,7 @@ fn bundled(model: &str) -> Option<CameraProfile> {
     let needle =
         ALIASES.iter().find(|(spelling, _)| normalized_model(spelling) == needle).map_or(needle, |(_, canonical)| normalized_model(canonical));
     let (_, json) = BUNDLED.iter().find(|(m, _)| normalized_model(m) == needle)?;
-    parse(json.as_bytes(), &format!("built-in profile {model}")).inspect_err(|e| eprintln!("lightcraft: ignoring camera profile {e}")).ok()
+    parse(json.as_bytes(), &format!("built-in profile {model}")).inspect_err(|e| eprintln!("snipelight: ignoring camera profile {e}")).ok()
 }
 
 /// Write `profile` to `dir` (created if needed) as `<model>.json`; returns the path.
@@ -177,7 +177,7 @@ pub fn save(profile: &CameraProfile, dir: &Path) -> Result<PathBuf, String> {
     let json = serde_json::to_vec_pretty(profile).map_err(|e| e.to_string())?;
     // a fresh temp file renamed over the profile: never a fixed `.tmp` name, which a planted link
     // would have written through
-    lightcraft_catalog::safe_file::write_atomic(&path, &json).map_err(|e| format!("{}: {e}", path.display()))?;
+    snipelight_catalog::safe_file::write_atomic(&path, &json).map_err(|e| format!("{}: {e}", path.display()))?;
     // Drop any cached lookup for this model: an earlier miss must not hide the profile just saved.
     // Other spellings of the model map to the same file (`Foo Bar` and `Foo_Bar`), so drop those too.
     // Lock order is cache, then CACHE_KEY, as in cache_key(). Both are held while the key is refreshed,
@@ -215,7 +215,7 @@ pub fn get(model: &str) -> Option<Arc<CameraProfile>> {
 /// that folder.
 ///
 /// `directory` is the profile folder to search for a local profile; [`dir`] resolves it from
-/// [`LIGHTCRAFT_CAMERA_PROFILES`] or the config folder. Separating it lets tests point the lookup
+/// [`SNIPELIGHT_CAMERA_PROFILES`] or the config folder. Separating it lets tests point the lookup
 /// at a temporary directory without changing process environment variables.
 fn get_from(model: &str, directory: Option<&Path>) -> Option<Arc<CameraProfile>> {
     let model = model.trim();
@@ -328,7 +328,7 @@ fn cache_key_at(directory: Option<&Path>, now: Instant) -> u64 {
 fn bundled_key() -> u64 {
     static KEY: OnceLock<u64> = OnceLock::new();
     *KEY.get_or_init(|| {
-        let mut h = lightcraft_preview::Hasher128::new();
+        let mut h = snipelight_preview::Hasher128::new();
         for (model, json) in BUNDLED {
             h.str(model).str(json);
         }
@@ -337,7 +337,7 @@ fn bundled_key() -> u64 {
 }
 
 fn cache_key_with_lens(profile_key: u64, lens_key: u64) -> u64 {
-    lightcraft_preview::Hasher128::new().str("camera-profiles-with-lens-v2").u64(profile_key).u64(lens_key).finish().0 as u64
+    snipelight_preview::Hasher128::new().str("camera-profiles-with-lens-v2").u64(profile_key).u64(lens_key).finish().0 as u64
 }
 
 fn cache_key_for(directory: Option<&Path>) -> u64 {
@@ -354,7 +354,7 @@ fn cache_key_for(directory: Option<&Path>) -> u64 {
         })
         .collect();
     files.sort();
-    let mut h = lightcraft_preview::Hasher128::new();
+    let mut h = snipelight_preview::Hasher128::new();
     for (name, len, modified) in &files {
         h.str(name).u64(*len).u64(modified.as_secs()).u64(u64::from(modified.subsec_nanos()));
     }
@@ -401,7 +401,7 @@ impl Pool {
     /// when the file can't contribute (not a supported RAW without colour matrices, no usable or a black-and-white
     /// camera JPEG).
     pub fn add(&mut self, bytes: &[u8]) -> Result<Option<Added>, String> {
-        let mut raw = lightcraft_raw::decode(bytes).map_err(|e| e.to_string())?;
+        let mut raw = snipelight_raw::decode(bytes).map_err(|e| e.to_string())?;
         // colour only: geometric lens corrections would stop the sensor proxy from binning (the pairs still follow
         // the warp the camera applied to its JPEG)
         let correction = crate::camera_preview::correspondence_correction(&raw, bytes);
@@ -466,7 +466,7 @@ mod tests {
 
     #[test]
     fn public_cache_key_includes_the_configured_lens_database() {
-        const CHILD: &str = "LIGHTCRAFT_TEST_CAMERA_CACHE_KEY_CHILD";
+        const CHILD: &str = "SNIPELIGHT_TEST_CAMERA_CACHE_KEY_CHILD";
         if std::env::var_os(CHILD).is_none() {
             let dir = std::env::temp_dir().join(format!("lc-camera-key-wiring-{}", std::process::id()));
             std::fs::create_dir_all(&dir).unwrap();
@@ -481,8 +481,8 @@ mod tests {
                 .args(["--exact", "camera_profiles::tests::public_cache_key_includes_the_configured_lens_database", "--nocapture"])
                 .env(CHILD, "1")
                 .env(crate::lens_profiles::ENV, &dir)
-                .env("LIGHTCRAFT_CONFIG_DIR", &dir)
-                .env("LIGHTCRAFT_CAMERA_PROFILES", &dir)
+                .env("SNIPELIGHT_CONFIG_DIR", &dir)
+                .env("SNIPELIGHT_CAMERA_PROFILES", &dir)
                 .output()
                 .unwrap();
             std::fs::remove_dir_all(&dir).unwrap();
@@ -506,7 +506,7 @@ mod tests {
         let id = session.active().unwrap();
         let view = session.loupe_job(id, 64, 64, true).unwrap();
         let (views, view_key) = view.view_cache.as_ref().unwrap();
-        views.put_memory(*view_key, std::sync::Arc::new(lightcraft_raster::Rgba8::from_fn(64, 64, |_, _| [7, 19, 31, 255])));
+        views.put_memory(*view_key, std::sync::Arc::new(snipelight_raster::Rgba8::from_fn(64, 64, |_, _| [7, 19, 31, 255])));
         assert!(session.loupe_job(id, 64, 64, true).unwrap().cached_view().is_some());
 
         let file = directory.join("lens.xml");
@@ -562,7 +562,7 @@ mod tests {
         p.matrix[2] = [2.97, -4.50, 2.57];
         assert!(bad(p), "a matrix the fit would refuse");
         // a pooled tone curve round-trips; a broken one (knots going backwards) is a damaged file
-        let toned = profile().with_tone(lightcraft_pipeline::tone::default_raw_camera_tone());
+        let toned = profile().with_tone(snipelight_pipeline::tone::default_raw_camera_tone());
         let path = save(&toned, &dir).unwrap();
         assert_eq!(load(&path).unwrap(), toned);
         let mut json: serde_json::Value = serde_json::to_value(&toned).unwrap();

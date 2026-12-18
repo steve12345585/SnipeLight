@@ -2,10 +2,10 @@
 //! Keywords, Versions, Activity, Bursts.
 
 use egui::{Align2, Rect, Sense, pos2, vec2};
-use lightcraft_catalog::PhotoId;
+use snipelight_catalog::PhotoId;
 use serde_json::json;
 
-use crate::LightcraftApp;
+use crate::SnipeLightApp;
 use crate::icons::{Icon, paint};
 use crate::state::RightPanel;
 use crate::theme::Tokens;
@@ -35,7 +35,7 @@ fn scroll_salt(panel: RightPanel) -> (&'static str, RightPanel) {
     ("right-scroll", panel)
 }
 
-pub fn show(app: &mut LightcraftApp, ui: &mut egui::Ui) {
+pub fn show(app: &mut SnipeLightApp, ui: &mut egui::Ui) {
     let t = Tokens::get(ui.ctx());
     let frame = egui::Frame::NONE.fill(t.chrome).stroke(egui::Stroke::new(1.0, t.divider));
     frame.show(ui, |ui| {
@@ -164,7 +164,7 @@ pub fn header(ui: &mut egui::Ui, title: &str) {
 
 /// A panel title that folds its section shut and open again (`section:{id}`; kept in
 /// [`crate::state::UiState::folded_sections`]). Says whether the section is open.
-pub fn fold_header(app: &mut LightcraftApp, ui: &mut egui::Ui, id: &str, title: &str) -> bool {
+pub fn fold_header(app: &mut SnipeLightApp, ui: &mut egui::Ui, id: &str, title: &str) -> bool {
     let (_, r) = ui.allocate_space(vec2(ui.available_width(), 46.0));
     let title = crate::i18n::tr(title);
     let resp = crate::panels::detail::host::target(ui, ("fold-header", id), r, crate::panels::detail::host::Target::new(title));
@@ -172,7 +172,7 @@ pub fn fold_header(app: &mut LightcraftApp, ui: &mut egui::Ui, id: &str, title: 
 }
 
 /// [`fold_header`] for a title whose room is already taken (`r`, answering as `resp`).
-pub fn fold_title(app: &mut LightcraftApp, ui: &egui::Ui, id: &str, r: Rect, resp: &egui::Response, title: &str) -> bool {
+pub fn fold_title(app: &mut SnipeLightApp, ui: &egui::Ui, id: &str, r: Rect, resp: &egui::Response, title: &str) -> bool {
     let t = Tokens::get(ui.ctx());
     let open = !app.ui.section_folded(id);
     crate::widgets::announce_disclosure(resp, true, open, title);

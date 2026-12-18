@@ -1,5 +1,5 @@
 //! Map tiles on screen: the textures of the tiles the engine's tile service has loaded
-//! (`lightcraft_engine::map::TileService`), drawn for a map view of any size.
+//! (`snipelight_engine::map::TileService`), drawn for a map view of any size.
 //!
 //! - One texture cache for every map on screen, keyed by (tile source, z, x, y), least recently
 //!   used evicted past [`TEXTURE_CAP`]; a tile drawn in the current frame is never evicted. It lives
@@ -17,9 +17,9 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use egui::{Align2, Color32, ColorImage, FontId, Painter, Rect, Stroke, StrokeKind, TextureHandle, TextureOptions, pos2, vec2};
-use lightcraft_engine::Session;
-use lightcraft_engine::map::{TileEvent, TileImage, TileKey, TileService, Viewport};
-use lightcraft_geom::LatLon;
+use snipelight_engine::Session;
+use snipelight_engine::map::{TileEvent, TileImage, TileKey, TileService, Viewport};
+use snipelight_geom::LatLon;
 
 /// Tile textures kept on the GPU (256 × 256 × 4 bytes each: 64 MB at most).
 pub const TEXTURE_CAP: usize = 256;
@@ -101,7 +101,7 @@ impl Store {
 
 /// The context's store (created on first use).
 fn store(ctx: &egui::Context) -> Arc<Mutex<Store>> {
-    let id = egui::Id::unique("lightcraft-map-tiles");
+    let id = egui::Id::unique("snipelight-map-tiles");
     ctx.data_mut(|d| d.get_temp_mut_or_default::<Arc<Mutex<Store>>>(id).clone())
 }
 

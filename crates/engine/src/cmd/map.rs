@@ -3,9 +3,9 @@
 //! pin and Photo ▸ Remove GPS Coordinates run). The tile-source commands are ported from PR #797,
 //! the geotag commands from PR #810 (Jason Baldwin).
 
-use lightcraft_catalog::Op;
-use lightcraft_catalog::rules::GpsArea;
-use lightcraft_geom::LatLon;
+use snipelight_catalog::Op;
+use snipelight_catalog::rules::GpsArea;
+use snipelight_geom::LatLon;
 use serde_json::{Value, json};
 
 use super::{CommandSpec, always, bad, cmd, f64_req, has_selection};
@@ -36,7 +36,7 @@ fn set_gps(s: &mut Session, p: &Value) -> Result<Value> {
 /// The photos a geotag command acts on: those named (`ids` / `id`), else the selection, each once.
 /// A named photo the library doesn't have is an error and nothing changes (a drag of photos deleted
 /// meanwhile, an agent): the caller learns of it instead of a silent no-op.
-fn gps_targets(s: &mut Session, p: &Value, c: &str) -> Result<Vec<lightcraft_catalog::PhotoId>> {
+fn gps_targets(s: &mut Session, p: &Value, c: &str) -> Result<Vec<snipelight_catalog::PhotoId>> {
     let mut seen = std::collections::HashSet::new();
     let targets: Vec<_> = s
         .targets(p)
@@ -57,9 +57,9 @@ fn gps_targets(s: &mut Session, p: &Value, c: &str) -> Result<Vec<lightcraft_cat
 }
 
 /// Set (`Some`) or clear (`None`) the GPS position of `targets` as one undo step `label`; photos
-/// already so are left alone (no empty undo step). The photos become LightCraft's for their
+/// already so are left alone (no empty undo step). The photos become SnipeLight's for their
 /// sidecar GPS ([`Session::gps_edited`]), so clearing (or undoing) removes it from the sidecar.
-fn commit_gps(s: &mut Session, targets: &[lightcraft_catalog::PhotoId], gps: Option<(f64, f64)>, label: &str) -> Result<usize> {
+fn commit_gps(s: &mut Session, targets: &[snipelight_catalog::PhotoId], gps: Option<(f64, f64)>, label: &str) -> Result<usize> {
     let ops: Vec<Op> = targets
         .iter()
         .filter_map(|id| s.catalog.photo(*id))
@@ -71,13 +71,13 @@ fn commit_gps(s: &mut Session, targets: &[lightcraft_catalog::PhotoId], gps: Opt
         })
         .collect();
     let count = ops.len();
-    // only the photos the batch changes become LightCraft's (a clear that skips a photo with no
+    // only the photos the batch changes become SnipeLight's (a clear that skips a photo with no
     // catalog position must not later strip its sidecar's GPS)
     let changed: Vec<_> = ops.iter().filter_map(|op| if let Op::SetMeta { id, .. } = op { Some(*id) } else { None }).collect();
     if count > 0 {
         s.commit(label, Op::Batch { ops })?;
         // once it landed (a refused commit marks nothing): the sidecars, written after the
-        // command, follow LightCraft's position
+        // command, follow SnipeLight's position
         s.own_gps(changed);
     }
     Ok(count)
@@ -294,14 +294,14 @@ fn locations(s: &mut Session, _: &Value) -> Result<Value> {
 /// Where a new location goes when made from photos: the middle of their positions, and a radius
 /// that holds them all (10 % to spare, at least 100 m, at most 1000 km). Photos too far apart for
 /// the largest radius are refused rather than left outside it.
-fn around_photos(c: &str, s: &Session, ids: &[lightcraft_catalog::PhotoId]) -> Result<(f64, f64, f64)> {
-    use lightcraft_catalog::rules::MAX_RADIUS_M;
+fn around_photos(c: &str, s: &Session, ids: &[snipelight_catalog::PhotoId]) -> Result<(f64, f64, f64)> {
+    use snipelight_catalog::rules::MAX_RADIUS_M;
     let pos: Vec<(f64, f64)> =
-        ids.iter().filter_map(|id| s.catalog.photo(*id)).filter_map(|p| lightcraft_catalog::rules::valid_gps(p.meta.gps)).collect();
+        ids.iter().filter_map(|id| s.catalog.photo(*id)).filter_map(|p| snipelight_catalog::rules::valid_gps(p.meta.gps)).collect();
     let b = crate::map::Bounds::of(pos.iter().copied()).ok_or_else(|| bad(c, "none of the selected photos has a GPS position"))?;
     let mid = b.center();
     let lon = crate::map::mercator::wrap_lon(mid.lon);
-    let far = pos.iter().map(|(la, lo)| lightcraft_catalog::rules::distance_m(mid.lat, lon, *la, *lo)).filter(|d| d.is_finite()).fold(0.0, f64::max);
+    let far = pos.iter().map(|(la, lo)| snipelight_catalog::rules::distance_m(mid.lat, lon, *la, *lo)).filter(|d| d.is_finite()).fold(0.0, f64::max);
     if far > MAX_RADIUS_M {
         return Err(bad(
             c,
@@ -400,7 +400,7 @@ fn location_photos(s: &mut Session, p: &Value) -> Result<Value> {
         let (_, view) = s.visible_base_shared();
         view.iter()
             .filter(|i| {
-                s.catalog.photo(**i).is_some_and(|ph| lightcraft_catalog::rules::valid_gps(ph.meta.gps).is_some_and(|(a, b)| circle.contains(a, b)))
+                s.catalog.photo(**i).is_some_and(|ph| snipelight_catalog::rules::valid_gps(ph.meta.gps).is_some_and(|(a, b)| circle.contains(a, b)))
             })
             .map(|i| i.0)
             .collect()
@@ -518,7 +518,7 @@ pub fn specs() -> Vec<CommandSpec> {
                 let is_selected = s.selection.contains(id);
 
                 // a position that isn't one (latitude 95, say) is untagged, as the Map view and Has GPS read it
-                match (mode, lightcraft_catalog::rules::valid_gps(ph.meta.gps)) {
+                match (mode, snipelight_catalog::rules::valid_gps(ph.meta.gps)) {
                     (LocationFilter::Untagged, None) => {
                         out.push(json!({ "id": id.0, "selected": is_selected }));
                     }
@@ -564,7 +564,7 @@ pub fn specs() -> Vec<CommandSpec> {
                 "Remove GPS Coordinates",
                 ["Photo"],
                 None,
-                "{ids?: [PhotoId]} → {changed, cleared} — clears the GPS position of the photos (default: the selection), one undo step \"Remove GPS Coordinates\"; Photo ▸ Remove GPS Coordinates and a map pin's right-click menu. Unknown ids are refused. Positions LightCraft set or cleared are removed from the photos' XMP sidecars too",
+                "{ids?: [PhotoId]} → {changed, cleared} — clears the GPS position of the photos (default: the selection), one undo step \"Remove GPS Coordinates\"; Photo ▸ Remove GPS Coordinates and a map pin's right-click menu. Unknown ids are refused. Positions SnipeLight set or cleared are removed from the photos' XMP sidecars too",
                 has_selection,
                 remove_gps
             )

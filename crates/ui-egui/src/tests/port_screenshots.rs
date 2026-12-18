@@ -1,7 +1,7 @@
-//! Side-by-side screenshots of every window and dialog (ignored: run on LightCraft main and on the port with the
+//! Side-by-side screenshots of every window and dialog (ignored: run on SnipeLight main and on the port with the
 //! same file).
 //!
-//! `LC_SHOTS_DIR=<dir> cargo test -p lightcraft-ui-egui --lib -- port_screenshots --ignored --test-threads=1`
+//! `LC_SHOTS_DIR=<dir> cargo test -p snipelight-ui-egui --lib -- port_screenshots --ignored --test-threads=1`
 //! saves `NN-name.png` per scene at 1600x1000, each scene on a fresh app with the demo library. A scene that can't
 //! be reached (a command refused, a dialog that did not open, a panic) is named in `missing.txt` instead of failing
 //! the run. Only control commands and app state that exist on both sides are used, so the scene list, the numbers
@@ -13,7 +13,7 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 use crate::headless::Headless;
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 const T: Duration = Duration::from_secs(30);
 const SETTLE: Duration = Duration::from_secs(120);
@@ -22,7 +22,7 @@ const SIZE: [f32; 2] = [1600.0, 1000.0];
 type Scene = Box<dyn Fn(&mut Headless) -> Result<(), String>>;
 
 fn fresh() -> Headless {
-    let app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() });
+    let app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services { png: None, ..Default::default() });
     let mut h = Headless::new(app, SIZE, 1.0);
     h.settle(SETTLE);
     h
@@ -334,10 +334,10 @@ fn scenes() -> Vec<(&'static str, Scene)> {
             std::fs::create_dir_all(folder.join("day 2")).map_err(|e| e.to_string())?;
             for i in 0..8usize {
                 let img =
-                    lightcraft_raster::Rgba8::from_fn(96, 64, |x, y| [((x * 2 + i * 30) % 256) as u8, (y * 4 % 256) as u8, (60 + i * 25) as u8, 255]);
-                let png = lightcraft_engine::export::encode_image(
+                    snipelight_raster::Rgba8::from_fn(96, 64, |x, y| [((x * 2 + i * 30) % 256) as u8, (y * 4 % 256) as u8, (60 + i * 25) as u8, 255]);
+                let png = snipelight_engine::export::encode_image(
                     &img,
-                    &lightcraft_engine::export::ExportOptions { format: lightcraft_engine::export::ExportFormat::Png, ..Default::default() },
+                    &snipelight_engine::export::ExportOptions { format: snipelight_engine::export::ExportFormat::Png, ..Default::default() },
                 )
                 .map_err(|e| e.to_string())?;
                 let at = if i < 5 { folder.clone() } else { folder.join("day 2") };
@@ -357,8 +357,8 @@ fn save(h: &mut Headless, dir: &std::path::Path, file: &str) {
     steps(h, 8);
     let pixels = h.paint();
     let image =
-        lightcraft_raster::Rgba8 { width: pixels.size[0], height: pixels.size[1], data: pixels.pixels.iter().map(|c| c.to_array()).collect() };
-    let png = lightcraft_codecs::encode_png(&lightcraft_codecs::EncodeImage::rgba8(&image), &lightcraft_codecs::EncodeMeta::default()).unwrap();
+        snipelight_raster::Rgba8 { width: pixels.size[0], height: pixels.size[1], data: pixels.pixels.iter().map(|c| c.to_array()).collect() };
+    let png = snipelight_codecs::encode_png(&snipelight_codecs::EncodeImage::rgba8(&image), &snipelight_codecs::EncodeMeta::default()).unwrap();
     std::fs::write(dir.join(format!("{file}.png")), png).unwrap();
     eprintln!("SHOT {file} {}x{}", pixels.size[0], pixels.size[1]);
 }

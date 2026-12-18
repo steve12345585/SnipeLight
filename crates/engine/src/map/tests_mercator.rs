@@ -1,6 +1,6 @@
 //! Web Mercator maths: known values, round trips, viewport tile sets, bounds and fitting.
 
-use lightcraft_geom::Point;
+use snipelight_geom::Point;
 
 use super::mercator::*;
 

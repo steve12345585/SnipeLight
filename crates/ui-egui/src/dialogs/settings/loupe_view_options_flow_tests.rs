@@ -1,6 +1,6 @@
 //! Exercises the production view_options body, not a substitute picker or direct setter.
 //! No app logic loop, disk library, renderer, OS services, photos loaded from disk, or settings writes.
-use super::{LightcraftApp, Tokens, Value, json, view_options};
+use super::{SnipeLightApp, Tokens, Value, json, view_options};
 use crate::headless::HeadlessView;
 use crate::state::{InfoOverlay as I, LoupeInfo, LoupeInfoField as F};
 use egui::{Event, Key, Modifiers, PointerButton, Rect};
@@ -16,7 +16,7 @@ impl Drop for Output {
 }
 
 struct Fixture {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     native: bool,
     parent: bool,
@@ -31,8 +31,8 @@ impl Fixture {
         Self::with_parent(native, false)
     }
     fn with_parent(native: bool, parent: bool) -> Self {
-        let app = LightcraftApp::new(
-            lightcraft_engine::Session::with_demo(),
+        let app = SnipeLightApp::new(
+            snipelight_engine::Session::with_demo(),
             crate::Services { local_places: Some(vec![]), png: None, ..Default::default() },
         );
         let ctx = egui::Context::default();

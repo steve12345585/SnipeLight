@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 use serde_json::{Value, json};
 
 use crate::headless::Headless;
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 /// Serves one flat 256 px PNG for every tile and records the URLs asked for.
 struct FakeTiles {
@@ -17,21 +17,21 @@ struct FakeTiles {
     png: Vec<u8>,
 }
 
-impl lightcraft_engine::map::Transport for FakeTiles {
+impl snipelight_engine::map::Transport for FakeTiles {
     fn get(
         &self,
         url: &str,
         _headers: &[(&'static str, String)],
         _max: usize,
         _cancel: &std::sync::atomic::AtomicBool,
-    ) -> Result<lightcraft_engine::map::HttpResponse, lightcraft_engine::map::TransportError> {
+    ) -> Result<snipelight_engine::map::HttpResponse, snipelight_engine::map::TransportError> {
         self.urls.lock().unwrap().push(url.to_string());
-        Ok(lightcraft_engine::map::HttpResponse { status: 200, headers: vec![], body: self.png.clone() })
+        Ok(snipelight_engine::map::HttpResponse { status: 200, headers: vec![], body: self.png.clone() })
     }
 }
 
 fn fake() -> Arc<FakeTiles> {
-    use lightcraft_codecs::{EncodeImage, EncodeMeta, Samples, encode_png};
+    use snipelight_codecs::{EncodeImage, EncodeMeta, Samples, encode_png};
     let data: Vec<u8> = (0..256 * 256).flat_map(|_| [40u8, 160, 90, 255]).collect();
     let png = encode_png(&EncodeImage::new(256, 256, 4, Samples::U8(&data)), &EncodeMeta::default()).unwrap();
     Arc::new(FakeTiles { urls: Mutex::new(Vec::new()), png })
@@ -41,13 +41,13 @@ fn fake() -> Arc<FakeTiles> {
 /// without a position, the Info panel open on the first, tiles from `tiles` (a source of its own,
 /// so tests don't share textures).
 fn demo(id: &str, tiles: Arc<FakeTiles>) -> (Headless, Vec<u64>) {
-    use lightcraft_engine::map::{TileService, TileSource};
-    let mut session = lightcraft_engine::Session::with_demo();
+    use snipelight_engine::map::{TileService, TileSource};
+    let mut session = snipelight_engine::Session::with_demo();
     let template = format!("https://{id}.tiles.test/{{z}}/{{x}}/{{y}}.png");
     session.execute("map.tileSource", &json!({"id": id, "urlTemplate": template, "attribution": "© Test tiles", "maxZoom": 19})).unwrap();
     let source = TileSource::custom(Some(id), &template, Some("© Test tiles"), Some(19)).unwrap();
     session.map.set_service(TileService::with_transport(source, None, Some(tiles)).with_activity(Some(session.activity.clone())));
-    let mut h = Headless::new(LightcraftApp::new(session, Services { png: None, ..Default::default() }), [1400.0, 1800.0], 1.0);
+    let mut h = Headless::new(SnipeLightApp::new(session, Services { png: None, ..Default::default() }), [1400.0, 1800.0], 1.0);
     let ids: Vec<u64> = h.app.session.visible_cloned().iter().take(4).map(|p| p.0).collect();
     for (id, (lat, lon)) in [(ids[0], (48.8584, 2.2945)), (ids[1], (51.5007, -0.1246)), (ids[3], (89.5, 10.0))] {
         h.app.run("photo.setGps", json!({"ids": [id], "lat": lat, "lon": lon})).unwrap();

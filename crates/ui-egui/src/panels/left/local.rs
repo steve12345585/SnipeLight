@@ -5,7 +5,7 @@ use super::rows::{
     MAX_DEPTH, MenuAt, Said, SideEvent, SideOut, SideRow, SideSpec, entry, host_menu, rule, set_tree_open, set_tree_open_with, side_list,
     tree_inside, tree_open,
 };
-use super::{LibrarySource, LightcraftApp, SidebarSection, json};
+use super::{LibrarySource, SnipeLightApp, SidebarSection, json};
 
 /// Local's folders as they stand this frame, and the folder being browsed among them.
 pub(super) struct LocalNow {
@@ -19,7 +19,7 @@ pub(super) struct LocalNow {
 /// Downloads, the home folder, the folder being browsed, and the folders kept with Browse
 /// Folder…. Worked out every frame the sidebar shows, drawn or not: the row listed for this
 /// session only (`local_browse_root`) follows the browsing. `None` where there is no Local (web).
-pub(super) fn local_now(app: &mut LightcraftApp, ui: &egui::Ui) -> Option<LocalNow> {
+pub(super) fn local_now(app: &mut SnipeLightApp, ui: &egui::Ui) -> Option<LocalNow> {
     if !SidebarSection::Local.available() {
         return None;
     }
@@ -59,7 +59,7 @@ pub(super) fn local_now(app: &mut LightcraftApp, ui: &egui::Ui) -> Option<LocalN
 /// The user's home folder, the engine's own reading of it (so the menu and the rename/move guard
 /// agree); empty when the host has none.
 fn home_folder() -> String {
-    lightcraft_engine::library::home_folder().map(|h| h.to_string_lossy().into_owned()).unwrap_or_default()
+    snipelight_engine::library::home_folder().map(|h| h.to_string_lossy().into_owned()).unwrap_or_default()
 }
 
 /// Local's built-in places under `home` as (English name, path), in order. The names are keys for
@@ -78,7 +78,7 @@ fn default_places(home: &str) -> Vec<(&'static str, String)> {
 /// Whether `path` is one of Local's built-in places (the home folder, Pictures, Desktop,
 /// Downloads, or a place the host listed itself). They are the computer's own folders, shown under
 /// a translated label, so Local offers no Rename or Move for them.
-pub(super) fn is_builtin_place(app: &LightcraftApp, path: &str) -> bool {
+pub(super) fn is_builtin_place(app: &SnipeLightApp, path: &str) -> bool {
     builtin_place_in(app.services.local_places.as_deref(), &home_folder(), path)
 }
 
@@ -132,7 +132,7 @@ fn flatten(
 ) {
     let open_id = open_key(place, path);
     let sel = current.is_some_and(|c| same_folder(c, path));
-    let on_the_way = !sel && current.is_some_and(|c| lightcraft_catalog::query::folder_within(c, path));
+    let on_the_way = !sel && current.is_some_and(|c| snipelight_catalog::query::folder_within(c, path));
     let mut open = tree_open(ui, open_id, false, above);
     // what an Alt-click on this folder's triangle said of the folders inside it
     let inside = tree_inside(ui, open_id, above);
@@ -158,7 +158,7 @@ fn flatten(
 }
 
 /// Local's rows: each place as a folder tree, Browse Folder…, and the way back for hidden places.
-pub(super) fn local_rows(app: &mut LightcraftApp, ui: &mut egui::Ui, now: &LocalNow) {
+pub(super) fn local_rows(app: &mut SnipeLightApp, ui: &mut egui::Ui, now: &LocalNow) {
     let (local, current) = (&now.places, now.current.as_deref());
     let mut rows = Vec::new();
     let mut meta = HashMap::new();
@@ -198,7 +198,7 @@ pub(super) fn local_rows(app: &mut LightcraftApp, ui: &mut egui::Ui, now: &Local
 /// Apply the list's row events: open or close a folder's tree, Browse Folder…, bring the hidden
 /// places back, or ask for a folder's menu. Returns the menu a row asked for, if one did.
 fn apply_row_events(
-    app: &mut LightcraftApp,
+    app: &mut SnipeLightApp,
     ui: &mut egui::Ui,
     out: &SideOut,
     meta: &HashMap<String, Meta>,
@@ -255,7 +255,7 @@ fn apply_row_events(
 }
 
 /// The context menu of a Local folder row.
-fn folder_menu(app: &mut LightcraftApp, ui: &mut egui::Ui, m: &Meta) {
+fn folder_menu(app: &mut SnipeLightApp, ui: &mut egui::Ui, m: &Meta) {
     let (path, name, top) = (m.path.as_str(), m.name.as_str(), m.depth == 0);
     // the library actions of the Folders tree, when this folder (or one inside it) holds library photos
     let library = app.caches.folder_tree(&app.session.catalog);
@@ -297,7 +297,7 @@ fn folder_menu(app: &mut LightcraftApp, ui: &mut egui::Ui, m: &Meta) {
 
 /// The list behind "Show N hidden locations": each place by name (its path on hover), then
 /// Restore All.
-fn hidden_menu(app: &mut LightcraftApp, ui: &mut egui::Ui, hidden: &[(String, String)]) {
+fn hidden_menu(app: &mut SnipeLightApp, ui: &mut egui::Ui, hidden: &[(String, String)]) {
     for (name, path) in hidden {
         if entry(path, name).tip(path).widget(format!("local:restoreHidden:{path}")).show(ui) {
             let _ = app.run("local.restoreHidden", json!({"path": path}));
@@ -310,9 +310,9 @@ fn hidden_menu(app: &mut LightcraftApp, ui: &mut egui::Ui, hidden: &[(String, St
 }
 
 /// Whether two paths name the same folder, however they are spelled (separators, trailing
-/// slash, `.`/`..`, drive-letter case; see `lightcraft_catalog::query::folder_key`).
+/// slash, `.`/`..`, drive-letter case; see `snipelight_catalog::query::folder_key`).
 pub(crate) fn same_folder(a: &str, b: &str) -> bool {
-    a == b || lightcraft_catalog::query::folder_key(a) == lightcraft_catalog::query::folder_key(b)
+    a == b || snipelight_catalog::query::folder_key(a) == snipelight_catalog::query::folder_key(b)
 }
 
 /// Local's top-level folders and how the folder being browsed sits among them.
@@ -358,7 +358,7 @@ fn local_places_with_unlisted(
     hidden: &[String],
     unlisted: &[String],
 ) -> LocalPlaces {
-    use lightcraft_catalog::query::{folder_key, folder_within};
+    use snipelight_catalog::query::{folder_key, folder_within};
     let is_hidden = |p: &str| hidden.iter().any(|h| same_folder(h, p));
     let listed_below = |current: &str, root: &str| {
         folder_within(current, root) && !unlisted.iter().any(|h| !same_folder(h, root) && folder_within(current, h) && folder_within(h, root))
@@ -396,7 +396,7 @@ fn local_places_with_unlisted(
 }
 
 fn unlisted_ancestors(path: &str) -> Vec<String> {
-    std::path::Path::new(path).ancestors().filter(|p| lightcraft_engine::walk::is_hidden_path(p)).map(|p| p.to_string_lossy().to_string()).collect()
+    std::path::Path::new(path).ancestors().filter(|p| snipelight_engine::walk::is_hidden_path(p)).map(|p| p.to_string_lossy().to_string()).collect()
 }
 
 /// The subfolders of `path` (not hidden ones), sorted; listed on a worker thread at most every
@@ -409,7 +409,7 @@ fn list_subfolders(path: &str) -> std::sync::Arc<Vec<(String, String)>> {
     let mut v: Vec<(String, String)> = std::fs::read_dir(path)
         .map(|rd| {
             rd.flatten()
-                .filter(|e| e.file_type().is_ok_and(|t| t.is_dir()) && !lightcraft_engine::walk::is_hidden_entry(e))
+                .filter(|e| e.file_type().is_ok_and(|t| t.is_dir()) && !snipelight_engine::walk::is_hidden_entry(e))
                 .map(|e| {
                     let name = e.file_name().to_string_lossy().to_string();
                     (name, e.path().to_string_lossy().to_string())
@@ -517,16 +517,16 @@ mod tests {
         // no home: no standard places, and no relative ones
         assert!(!super::builtin_place_in(None, "", "Pictures") && !super::builtin_place_in(None, "", ""));
         // places the host listed replace the standard ones
-        let injected = vec![("Sandbox".to_string(), "/lightcraft-test/home".to_string())];
-        assert!(super::builtin_place_in(Some(&injected), home, "/lightcraft-test/home"));
+        let injected = vec![("Sandbox".to_string(), "/snipelight-test/home".to_string())];
+        assert!(super::builtin_place_in(Some(&injected), home, "/snipelight-test/home"));
         assert!(!super::builtin_place_in(Some(&injected), home, "/home/example/Pictures"));
     }
 
     #[test]
     fn injected_places_replace_the_machine_home() {
-        let places = vec![("Sandbox".to_string(), "/lightcraft-test/home".to_string())];
+        let places = vec![("Sandbox".to_string(), "/snipelight-test/home".to_string())];
         let services = crate::Services { local_places: Some(places.clone()), ..Default::default() };
-        let mut app = crate::LightcraftApp::new(lightcraft_engine::Session::new(), services);
+        let mut app = crate::SnipeLightApp::new(snipelight_engine::Session::new(), services);
         let mut view = crate::headless::HeadlessView::new();
         let raw = crate::headless::HeadlessView::raw_input(egui::vec2(300.0, 200.0), 1.0, 0.0, vec![]);
         view.run(raw, |ui| {
@@ -536,9 +536,9 @@ mod tests {
 
     #[test]
     fn local_folder_rows_outside_the_viewport_skip_interactive_widgets() {
-        let mut app = crate::LightcraftApp::new(lightcraft_engine::Session::new(), crate::Services::default());
+        let mut app = crate::SnipeLightApp::new(snipelight_engine::Session::new(), crate::Services::default());
         let mut view = crate::headless::HeadlessView::new();
-        let places = (0..500).map(|index| (format!("Folder {index}"), format!("/lightcraft-test/folder-{index:04}"))).collect();
+        let places = (0..500).map(|index| (format!("Folder {index}"), format!("/snipelight-test/folder-{index:04}"))).collect();
         let now = super::LocalNow { places: super::LocalPlaces { places, owner: None, browse_root: None }, current: None, hidden: Vec::new() };
         for frame in 0..3 {
             let raw = crate::headless::HeadlessView::raw_input(egui::vec2(300.0, 160.0), 1.0, frame as f64 / 60.0, vec![]);
@@ -722,9 +722,9 @@ mod tests {
         use crate::Services;
         use crate::headless::HeadlessView;
         use crate::panels::left::rows::{SideRow, SideSpec, side_list};
-        let mut app = crate::LightcraftApp::new(lightcraft_engine::Session::new(), Services::default());
+        let mut app = crate::SnipeLightApp::new(snipelight_engine::Session::new(), Services::default());
         let mut view = HeadlessView::new();
-        let path = "/lightcraft-test/Pictures";
+        let path = "/snipelight-test/Pictures";
         let now = super::LocalNow {
             places: super::LocalPlaces { places: vec![("Pictures".into(), path.into())], owner: None, browse_root: None },
             current: None,

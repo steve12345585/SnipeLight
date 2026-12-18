@@ -6,11 +6,11 @@ use std::sync::Arc;
 use super::*;
 use crate::widgets::{WidgetHit, take_registries};
 use egui::{Event, Key, Modifiers, PointerButton, Vec2};
-use lightcraft_develop::ToneCurve;
+use snipelight_develop::ToneCurve;
 
 struct CurveResetFrames {
     ctx: egui::Context,
-    app: LightcraftApp,
+    app: SnipeLightApp,
     time: f64,
     rects: Vec<(String, Rect)>,
     hits: Vec<(String, WidgetHit)>,
@@ -25,7 +25,7 @@ impl CurveResetFrames {
         ctx.enable_accesskit();
         let spec = craft::ui::InstallSpec::new(craft::host::target::ShellInfo::default(), Arc::new(craft::window::system::NoWindows));
         craft::ui::install(&ctx, spec).unwrap();
-        let mut app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), crate::Services { png: None, ..Default::default() });
+        let mut app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), crate::Services { png: None, ..Default::default() });
         app.ui.curve_channel = channel.into();
         for channel in ["master", "red", "green", "blue"] {
             app.run("develop.curve", json!({"channel": channel, "points": [[0.0, 0.05], [0.4, 0.6], [1.0, 0.95]]})).unwrap();

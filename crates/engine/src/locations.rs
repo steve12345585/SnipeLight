@@ -17,7 +17,7 @@
 //! binary search for the circle's latitude band, then the exact distance for those, so thousands
 //! of locations over tens of thousands of photos stay cheap.
 
-use lightcraft_catalog::rules::{GpsCircle, MAX_RADIUS_M, MIN_RADIUS_M, valid_gps};
+use snipelight_catalog::rules::{GpsCircle, MAX_RADIUS_M, MIN_RADIUS_M, valid_gps};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 

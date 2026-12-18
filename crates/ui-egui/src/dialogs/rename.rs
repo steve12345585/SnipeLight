@@ -1,4 +1,4 @@
-use super::LightcraftApp;
+use super::SnipeLightApp;
 use super::frame::{field, just_opened};
 use crate::state::Dialog;
 use crate::theme::Tokens;
@@ -104,15 +104,15 @@ pub(super) const RENAME_PREVIEW_ROWS: usize = 6;
 /// rows are planned on a worker thread, and only when the template, start number, photos or
 /// catalog change — never once per frame.
 pub(crate) fn rename_preview(
-    app: &mut LightcraftApp,
+    app: &mut SnipeLightApp,
     ctx: &egui::Context,
     template: &str,
     start: usize,
-) -> (Option<Vec<lightcraft_engine::rename::RenamePlan>>, usize) {
+) -> (Option<Vec<snipelight_engine::rename::RenamePlan>>, usize) {
     use std::hash::{Hash, Hasher};
-    type Rows = std::sync::Arc<std::sync::Mutex<Option<Vec<lightcraft_engine::rename::RenamePlan>>>>;
+    type Rows = std::sync::Arc<std::sync::Mutex<Option<Vec<snipelight_engine::rename::RenamePlan>>>>;
     let ids = app.session.selected();
-    let photos = lightcraft_engine::rename::rename_photos(&app.session.catalog, &ids);
+    let photos = snipelight_engine::rename::rename_photos(&app.session.catalog, &ids);
     let total = photos.len();
     let mut h = std::collections::hash_map::DefaultHasher::new();
     (template, start, app.session.catalog.revision, &ids).hash(&mut h);
@@ -129,7 +129,7 @@ pub(crate) fn rename_preview(
     let (out, template, repaint) = (rows.clone(), template.to_string(), ctx.clone());
     let exists = app.session.media.availability.probe();
     let work = move || {
-        let plans = lightcraft_engine::rename::plan_rename_photos(&first, &template, start, &|f| exists(f));
+        let plans = snipelight_engine::rename::plan_rename_photos(&first, &template, start, &|f| exists(f));
         *out.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(plans);
         repaint.request_repaint();
     };
@@ -151,7 +151,7 @@ pub(super) struct PersonRenamePlan {
 }
 
 /// What renaming `from` to `to` would do, using the same rules as `faces.renamePerson`.
-pub(super) fn person_rename_plan(cat: &lightcraft_catalog::Catalog, from: &str, to: &str) -> PersonRenamePlan {
+pub(super) fn person_rename_plan(cat: &snipelight_catalog::Catalog, from: &str, to: &str) -> PersonRenamePlan {
     let to_trim = to.trim();
     if to_trim.is_empty() {
         return PersonRenamePlan { faces: 0, needs_merge: false, block: Some("Type a name") };
@@ -166,7 +166,7 @@ pub(super) fn person_rename_plan(cat: &lightcraft_catalog::Catalog, from: &str, 
     let mut needs_merge = false;
     if !from_key.is_empty() {
         for photo in cat.photos().filter(|p| p.in_library()) {
-            for region in photo.meta.regions.iter().filter(|r| r.kind == lightcraft_meta::RegionKind::Face) {
+            for region in photo.meta.regions.iter().filter(|r| r.kind == snipelight_meta::RegionKind::Face) {
                 let Some(name) = region.name.as_deref().map(str::trim).filter(|n| !n.is_empty()) else { continue };
                 let key = name.to_lowercase();
                 if key == from_key {
@@ -192,7 +192,7 @@ pub(super) fn person_rename_plan(cat: &lightcraft_catalog::Catalog, from: &str, 
 }
 
 /// The body of the Rename dialog.
-pub(super) fn rename_body(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, dlg: &mut Dialog) {
+pub(super) fn rename_body(app: &mut SnipeLightApp, ui: &mut egui::Ui, t: &Tokens, dlg: &mut Dialog) {
     let Dialog::Rename { template, start } = dlg else { return };
     let n = app.session.selected().len();
     ui.label(egui::RichText::new(crate::i18n::tr_format!("{n} photo{}", if n == 1 { "" } else { "s" }, n = n)).color(t.text_dim));
@@ -239,7 +239,7 @@ pub(super) fn rename_body(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens
 
 /// Keep the centered dialog the same size when the worker publishes. Give each sampled file one
 /// line in both states. Elision and full-name tooltips never change the dialog's size.
-fn preview_slot(ui: &mut egui::Ui, t: &Tokens, rows: Option<&[lightcraft_engine::rename::RenamePlan]>, total: usize) {
+fn preview_slot(ui: &mut egui::Ui, t: &Tokens, rows: Option<&[snipelight_engine::rename::RenamePlan]>, total: usize) {
     let count = total.min(RENAME_PREVIEW_ROWS);
     if count == 0 {
         return;
@@ -336,7 +336,7 @@ fn preview_name(ui: &egui::Ui, rect: egui::Rect, key: (usize, bool), name: &str,
 }
 
 /// The body of the RenamePerson dialog.
-pub(super) fn rename_person_body(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, confirm: &mut bool, dlg: &mut Dialog) {
+pub(super) fn rename_person_body(app: &mut SnipeLightApp, ui: &mut egui::Ui, t: &Tokens, confirm: &mut bool, dlg: &mut Dialog) {
     let Dialog::RenamePerson { from, to, merge } = dlg else { return };
     let submitted = name_field(ui, "field:personName", to, "Name");
     let plan = person_rename_plan(&app.session.catalog, from, to);
@@ -373,10 +373,10 @@ pub(super) fn rename_person_body(app: &mut LightcraftApp, ui: &mut egui::Ui, t: 
 }
 
 /// The body of the RenameKeyword dialog.
-pub(super) fn rename_keyword_body(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, confirm: &mut bool, dlg: &mut Dialog) {
+pub(super) fn rename_keyword_body(app: &mut SnipeLightApp, ui: &mut egui::Ui, t: &Tokens, confirm: &mut bool, dlg: &mut Dialog) {
     let Dialog::RenameKeyword { from, to } = dlg else { return };
     let n = app.caches.dialog_count(&app.session.catalog, ("renameKeyword", from.as_str()), || {
-        app.session.catalog.photos().filter(|p| p.meta.keywords.iter().any(|k| lightcraft_catalog::keywords::is_under(k, from))).count()
+        app.session.catalog.photos().filter(|p| p.meta.keywords.iter().any(|k| snipelight_catalog::keywords::is_under(k, from))).count()
     });
     if name_field(ui, "field:keywordName", to, "New name") {
         *confirm = true;

@@ -1,4 +1,4 @@
-//! Edit Keyword Set: framework chrome and controls over LightCraft's existing dialog draft.
+//! Edit Keyword Set: framework chrome and controls over SnipeLight's existing dialog draft.
 //!
 //! The draft remains `UiState::dialog`, so automation and Save use the same command boundary.
 //! Cancel never writes a set; an engine refusal keeps the draft open for correction.
@@ -13,7 +13,7 @@ use craft::ui::patterns::form_dialogs::FormDialog;
 use craft::ui::runtime::env::ThemeScope;
 use craft::ui::text::TextField;
 
-use crate::LightcraftApp;
+use crate::SnipeLightApp;
 use crate::state::Dialog;
 fn register(id: impl Into<String>, response: &egui::Response) {
     if !craft::ui::runtime::measure::active(&response.ctx) {
@@ -64,7 +64,7 @@ fn body(ui: &mut egui::Ui, draft: &mut Draft, replacing: bool) -> bool {
     escaped
 }
 
-pub(super) fn show(app: &mut LightcraftApp, ctx: &egui::Context, blocked: bool) {
+pub(super) fn show(app: &mut SnipeLightApp, ctx: &egui::Context, blocked: bool) {
     let Some(mut dialog @ Dialog::KeywordSet { .. }) = app.ui.dialog.clone() else { return };
     let Dialog::KeywordSet { replaces, name, slots, as_new } = &dialog else { return };
     let replacing = replaces.is_some();
@@ -74,7 +74,7 @@ pub(super) fn show(app: &mut LightcraftApp, ctx: &egui::Context, blocked: bool) 
     let outside = app.ui.settings.close_dialogs_outside;
     let title_bar = super::title_bar_band(app);
     let popup_was_open =
-        egui::Popup::is_any_open(ctx) || craft::ui::runtime::overlay::family(ctx, egui::Id::unique("lightcraft.keyword-set")).len() > 1;
+        egui::Popup::is_any_open(ctx) || craft::ui::runtime::overlay::family(ctx, egui::Id::unique("snipelight.keyword-set")).len() > 1;
     let mut output = None;
     egui::Area::new(egui::Id::unique("keyword-set-host")).fixed_pos(ctx.content_rect().min).show(ctx, |ui| {
         let key = egui::Id::unique("keyword-set-inspect");
@@ -88,8 +88,8 @@ pub(super) fn show(app: &mut LightcraftApp, ctx: &egui::Context, blocked: bool) 
                         .closable(false)
                         .opened(Bind::given(true))
                         .shaped(|dialog| {
-                            dialog.id(egui::Id::unique("lightcraft.keyword-set")).enabled(!blocked).overlay(|mut overlay| {
-                                // LightCraft dismisses only a primary press-and-release outside,
+                            dialog.id(egui::Id::unique("snipelight.keyword-set")).enabled(!blocked).overlay(|mut overlay| {
+                                // SnipeLight dismisses only a primary press-and-release outside,
                                 // excluding the integrated titlebar; the shared helper below owns it.
                                 overlay.dismiss = overlay.dismiss.outside(Outside::Keep);
                                 overlay

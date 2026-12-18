@@ -35,7 +35,7 @@ enum Probe {
 
 struct Frames {
     ctx: egui::Context,
-    app: LightcraftApp,
+    app: SnipeLightApp,
     time: f64,
     rect: Option<Rect>,
     probe: Probe,
@@ -50,14 +50,14 @@ impl Frames {
     }
     fn with_scope(native_settings: bool) -> Self {
         // with_demo is Session::new + pure Source::Demo catalog construction, no with_fs.
-        let mut session = lightcraft_engine::Session::with_demo();
+        let mut session = snipelight_engine::Session::with_demo();
         assert!(session.library.is_none());
         assert!(session.library_folder.is_none());
         assert!(session.smart_previews_dir.is_none());
         assert!(session.media.rendered.disk().is_none());
         // A fresh explicitly memory-only object bounds fake preview ownership to this fixture.
-        session.media.rendered = Arc::new(lightcraft_preview::PreviewCache::memory(64 * 1024));
-        let app = LightcraftApp::new(session, crate::Services { png: None, ..Default::default() });
+        session.media.rendered = Arc::new(snipelight_preview::PreviewCache::memory(64 * 1024));
+        let app = SnipeLightApp::new(session, crate::Services { png: None, ..Default::default() });
         let ctx = egui::Context::default();
         crate::theme::install_fonts(&ctx);
         crate::theme::apply(&ctx);
@@ -89,20 +89,20 @@ impl Frames {
         assert!(self.app.services.pick_lightroom_catalog.is_none());
     }
 
-    fn seed(&mut self) -> (lightcraft_preview::Hash128, Weak<lightcraft_raster::Rgba8>) {
+    fn seed(&mut self) -> (snipelight_preview::Hash128, Weak<snipelight_raster::Rgba8>) {
         self.memory_only();
-        let key = lightcraft_preview::hash_bytes(b"clear-cache-memory-fixture");
-        let image = Arc::new(lightcraft_raster::Rgba8 { width: 4, height: 4, data: vec![[21, 43, 65, 255]; 16] });
+        let key = snipelight_preview::hash_bytes(b"clear-cache-memory-fixture");
+        let image = Arc::new(snipelight_raster::Rgba8 { width: 4, height: 4, data: vec![[21, 43, 65, 255]; 16] });
         let weak = Arc::downgrade(&image);
         self.app.session.media.rendered.put(key, image);
         let id = self.app.session.active().unwrap();
         self.app.session.media.insert(
             id,
-            lightcraft_engine::media::SourceLevel::Thumb,
-            Arc::new(lightcraft_raster::Rgb32f::filled(4, 4, [0.1, 0.2, 0.3])),
+            snipelight_engine::media::SourceLevel::Thumb,
+            Arc::new(snipelight_raster::Rgb32f::filled(4, 4, [0.1, 0.2, 0.3])),
         );
         assert!(self.app.session.media.rendered.get(key).is_some());
-        assert!(self.app.session.media.has_source(id, lightcraft_engine::media::SourceLevel::Thumb));
+        assert!(self.app.session.media.has_source(id, snipelight_engine::media::SourceLevel::Thumb));
         (key, weak)
     }
 
@@ -122,7 +122,7 @@ impl Frames {
     // The native-settings scope and the ported one draw the same production section, so the two
     // arms below are the same call on purpose: the flag selects which journey a test names.
     #[allow(clippy::if_same_then_else, reason = "both scopes draw the same production section on purpose")]
-    fn frame_checked(&mut self, events: Vec<Event>, mut after: impl FnMut(&egui::Ui, &LightcraftApp)) {
+    fn frame_checked(&mut self, events: Vec<Event>, mut after: impl FnMut(&egui::Ui, &SnipeLightApp)) {
         self.memory_only();
         self.time += 0.02;
         crate::widgets::take_registries(&self.ctx);
@@ -140,7 +140,7 @@ impl Frames {
         let probe = self.probe;
         let native_settings = self.native_settings;
         let output = self.ctx.run_ui(raw, |ui| {
-            let mut draw = |ui: &mut egui::Ui, app: &mut LightcraftApp| {
+            let mut draw = |ui: &mut egui::Ui, app: &mut SnipeLightApp| {
                 let ctx = ui.ctx().clone();
                 let mut section = || {
                     let t = Tokens::get(&ctx);
@@ -423,7 +423,7 @@ fn measured_cache_neighbors(probe: Probe, native: bool) {
         assert_eq!(f.snapshot(), doc);
         f.probe = probe;
         let mut seen = 0;
-        let state = |a: &LightcraftApp| json!({"photos":a.session.catalog.photos().collect::<Vec<_>>(),"revision":a.session.catalog.revision,"history":(a.session.undo.len(),a.session.redo.len()),"selection":a.session.selection,"settings":a.ui.settings,"size":a.session.cache_mb,"journal":a.session.journal,"commits":a.session.commits(),"usage":a.session.media.source_usage()});
+        let state = |a: &SnipeLightApp| json!({"photos":a.session.catalog.photos().collect::<Vec<_>>(),"revision":a.session.catalog.revision,"history":(a.session.undo.len(),a.session.redo.len()),"selection":a.session.selection,"settings":a.ui.settings,"size":a.session.cache_mb,"journal":a.session.journal,"commits":a.session.commits(),"usage":a.session.media.source_usage()});
         let before = state(&f.app);
         f.frame_checked(vec![ptr(false)], |ui, app| {
             seen += 1;

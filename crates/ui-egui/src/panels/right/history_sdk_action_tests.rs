@@ -183,40 +183,40 @@ impl Frames {
     }
 }
 
-fn fixture() -> (LightcraftApp, PhotoId) {
-    let mut session = lightcraft_engine::Session::with_demo();
+fn fixture() -> (SnipeLightApp, PhotoId) {
+    let mut session = snipelight_engine::Session::with_demo();
     let id = session.active().unwrap();
     session.clock = Box::new(|| "2026-11-21T00:00:00".to_owned());
     let other = session.catalog.photos().find(|p| p.id != id).unwrap().id;
     session.execute("library.select", &json!({"ids": [id.0, other.0], "active": id.0})).unwrap();
-    session.catalog.apply(lightcraft_catalog::Op::SetVersions { id, versions: vec![] }).unwrap();
+    session.catalog.apply(snipelight_catalog::Op::SetVersions { id, versions: vec![] }).unwrap();
     for value in [1.0, 2.0, 3.0] {
         session.execute("develop.set", &json!({"control": "light.exposure", "value": value})).unwrap();
         session.execute("version.create", &json!({"name": format!("Look {value}")})).unwrap();
     }
     let mut versions = session.catalog.photo(id).unwrap().versions.clone();
     versions[1].auto = true;
-    session.catalog.apply(lightcraft_catalog::Op::SetVersions { id, versions }).unwrap();
+    session.catalog.apply(snipelight_catalog::Op::SetVersions { id, versions }).unwrap();
     session.execute("develop.set", &json!({"control": "light.exposure", "value": 4.0})).unwrap();
-    (LightcraftApp::new(session, crate::Services::default()), id)
+    (SnipeLightApp::new(session, crate::Services::default()), id)
 }
 
-fn photo(app: &LightcraftApp, id: PhotoId) -> lightcraft_catalog::Photo {
+fn photo(app: &SnipeLightApp, id: PhotoId) -> snipelight_catalog::Photo {
     (**app.session.catalog.photo(id).unwrap()).clone()
 }
 
-fn state(app: &LightcraftApp, id: PhotoId) -> (lightcraft_catalog::Photo, Option<Arc<lightcraft_develop::DevelopSettings>>, usize) {
+fn state(app: &SnipeLightApp, id: PhotoId) -> (snipelight_catalog::Photo, Option<Arc<snipelight_develop::DevelopSettings>>, usize) {
     (photo(app, id), app.session.before.get(&id).cloned(), app.session.undo.len())
 }
 
-fn version_menu(f: &mut Frames, app: &mut LightcraftApp, id: PhotoId, index: usize) {
+fn version_menu(f: &mut Frames, app: &mut SnipeLightApp, id: PhotoId, index: usize) {
     f.settle(|ui| versions(app, ui, id));
     let at = f.rect(&format!("version:{index}")).center();
     f.click(at, PointerButton::Secondary, |ui| versions(app, ui, id));
     assert!(f.rects.iter().any(|(name, _)| name == &format!("versionMenu:{index}:restore")));
 }
 
-fn history_menu(f: &mut Frames, app: &mut LightcraftApp, id: PhotoId, index: usize) {
+fn history_menu(f: &mut Frames, app: &mut SnipeLightApp, id: PhotoId, index: usize) {
     f.settle(|ui| activity(app, ui, id));
     let at = f.rect(&format!("history:{index}")).center();
     f.click(at, PointerButton::Secondary, |ui| activity(app, ui, id));
@@ -380,32 +380,32 @@ enum Panel {
     History,
 }
 
-fn draw_panel(panel: Panel, app: &mut LightcraftApp, ui: &mut Ui, id: PhotoId) {
+fn draw_panel(panel: Panel, app: &mut SnipeLightApp, ui: &mut Ui, id: PhotoId) {
     match panel {
         Panel::Snapshots => versions(app, ui, id),
         Panel::History => activity(app, ui, id),
     }
 }
 
-fn open_panel_menu(panel: Panel, f: &mut Frames, app: &mut LightcraftApp, id: PhotoId, index: usize) {
+fn open_panel_menu(panel: Panel, f: &mut Frames, app: &mut SnipeLightApp, id: PhotoId, index: usize) {
     match panel {
         Panel::Snapshots => version_menu(f, app, id, index),
         Panel::History => history_menu(f, app, id, index),
     }
 }
 
-fn document(app: &LightcraftApp) -> serde_json::Value {
+fn document(app: &SnipeLightApp) -> serde_json::Value {
     let mut before: Vec<_> = app.session.before.iter().map(|(id, settings)| (id.0, settings.clone())).collect();
     before.sort_by_key(|(id, _)| *id);
     json!({"catalog": app.session.catalog, "selection": app.session.selection, "before": before,
         "undo": app.session.undo.len(), "redo": app.session.redo.len(), "journal": app.session.journal})
 }
 
-fn other_photos(app: &LightcraftApp, id: PhotoId) -> Vec<lightcraft_catalog::Photo> {
+fn other_photos(app: &SnipeLightApp, id: PhotoId) -> Vec<snipelight_catalog::Photo> {
     app.session.catalog.photos().filter(|p| p.id != id).map(|p| (**p).clone()).collect()
 }
 
-fn assert_one_command(app: &LightcraftApp, before: usize, command: &str, params: serde_json::Value) {
+fn assert_one_command(app: &SnipeLightApp, before: usize, command: &str, params: serde_json::Value) {
     assert_eq!(app.session.journal.len(), before + 1, "exactly one command, never one per layout");
     assert_eq!(app.session.journal.last(), Some(&(command.to_owned(), params)));
 }
@@ -688,8 +688,8 @@ fn history_stale_photo_and_other_panel_cannot_retarget_an_existing_popup() {
     let (mut app, id) = fixture();
     let other = app.session.catalog.photos().find(|p| p.id != id).unwrap().id;
     let template = photo(&app, id);
-    app.session.catalog.apply(lightcraft_catalog::Op::SetVersions { id: other, versions: template.versions.clone() }).unwrap();
-    app.session.catalog.apply(lightcraft_catalog::Op::SetHistory { id: other, history: template.history.clone() }).unwrap();
+    app.session.catalog.apply(snipelight_catalog::Op::SetVersions { id: other, versions: template.versions.clone() }).unwrap();
+    app.session.catalog.apply(snipelight_catalog::Op::SetHistory { id: other, history: template.history.clone() }).unwrap();
     let mut f = Frames::new();
     version_menu(&mut f, &mut app, id, 0);
     let owner = f.hit("version:0").id;

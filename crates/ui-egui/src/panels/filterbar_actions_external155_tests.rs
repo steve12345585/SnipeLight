@@ -2,8 +2,8 @@
 use super::tests::{ask, fixture, visible};
 use crate::headless::{Headless, HeadlessView};
 use crate::state::{Dialog, ViewMode};
-use crate::{LightcraftApp, Services};
-use lightcraft_catalog::PhotoId;
+use crate::{SnipeLightApp, Services};
+use snipelight_catalog::PhotoId;
 use serde_json::json;
 
 const SAVE: &str = "button:filterSave";
@@ -232,7 +232,7 @@ fn filterbar_actions_external155_targets_are_unique_real_buttons_with_nonoverlap
 #[test]
 fn filterbar_actions_external155_inherited_disabled_button_keeps_target_but_cannot_activate() {
     let mut view = HeadlessView::new();
-    let app = LightcraftApp::new(lightcraft_engine::Session::new(), Services::default());
+    let app = SnipeLightApp::new(snipelight_engine::Session::new(), Services::default());
     app.install_framework(&view.ctx);
     let mut at = egui::Pos2::ZERO;
     for frame in 0..5 {
@@ -263,7 +263,7 @@ fn filterbar_actions_external155_inherited_disabled_button_keeps_target_but_cann
 #[test]
 fn filterbar_actions_external155_sizing_and_sdk_measurement_publish_no_action_targets() {
     let mut view = HeadlessView::new();
-    let app = LightcraftApp::new(lightcraft_engine::Session::new(), Services::default());
+    let app = SnipeLightApp::new(snipelight_engine::Session::new(), Services::default());
     app.install_framework(&view.ctx);
     let raw = HeadlessView::raw_input(egui::vec2(500.0, 200.0), 1.0, 0.0, vec![]);
     view.run(raw, |ui| {

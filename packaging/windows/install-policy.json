@@ -1,11 +1,11 @@
 {
-  "id": "lightcraft",
-  "name": "LightCraft",
+  "id": "snipelight",
+  "name": "SnipeLight",
   "upgradeCode": "229BB552-5EFD-479A-BA86-8CB6D926390C",
   "sources": [
-    "lightcraft.wxs"
+    "snipelight.wxs"
   ],
-  "icon": "assets/app-icon/lightcraft.ico",
+  "icon": "assets/app-icon/snipelight.ico",
   "localization": [],
   "extensions": [
     "UI",
@@ -14,19 +14,19 @@
   "payloads": [
     "FONT-LICENCES.txt",
     "NOTICE",
-    "lightcraft-cli.exe",
-    "lightcraft.exe"
+    "snipelight-cli.exe",
+    "snipelight.exe"
   ],
   "registry": [
     [
       "-1",
-      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\lightcraft.exe",
+      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\snipelight.exe",
       "",
-      "[#LightcraftExe]"
+      "[#SnipeLightExe]"
     ],
     [
       "-1",
-      "Software\\LightCraft",
+      "Software\\SnipeLight",
       "InstallFolder",
       "[INSTALLFOLDER]"
     ]

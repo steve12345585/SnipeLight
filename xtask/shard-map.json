@@ -1,7 +1,7 @@
 {
   "about": "cargo xtask shard-map writes this: which module paths gate shards 1..N-1 run (xtask/src/shard.rs); shard N runs the rest",
   "binaries": {
-    "lightcraft-catalog/lib/lightcraft_catalog": {
+    "snipelight-catalog/lib/snipelight_catalog": {
       "bursts": 3,
       "dates": 3,
       "journal::tests_resync": 2,
@@ -34,17 +34,17 @@
       "tests_tally": 2,
       "tests_torn_append": 3
     },
-    "lightcraft-cli/bin/lightcraft-cli": {
+    "snipelight-cli/bin/snipelight-cli": {
       "bench_cull": 3,
       "import_target_tests": 3,
       "launch_profile_tests": 3,
       "raw_files_tests": 3
     },
-    "lightcraft-cli/test/it": {
+    "snipelight-cli/test/it": {
       "cli": 2,
       "mcp_shutdown": 3
     },
-    "lightcraft-codecs/lib/lightcraft_codecs": {
+    "snipelight-codecs/lib/snipelight_codecs": {
       "avif_decode": 1,
       "checked_arithmetic_tests": 3,
       "display": 3,
@@ -61,7 +61,7 @@
       "space": 3,
       "webp": 3
     },
-    "lightcraft-codecs/test/it": {
+    "snipelight-codecs/test/it": {
       "bench": 3,
       "corpus": 3,
       "float_tiff": 3,
@@ -70,13 +70,13 @@
       "jxl_streaming": 3,
       "roundtrip": 2
     },
-    "lightcraft-color/lib/lightcraft_color": {
+    "snipelight-color/lib/snipelight_color": {
       "cct": 3,
       "perceptual": 3,
       "spline": 3,
       "transfer": 3
     },
-    "lightcraft-denoise-core/lib/lightcraft_denoise_core": {
+    "snipelight-denoise-core/lib/snipelight_denoise_core": {
       "archive": 3,
       "bayer": 3,
       "bm3d": 3,
@@ -88,7 +88,7 @@
       "product": 3,
       "tiles": 3
     },
-    "lightcraft-denoise/lib/lightcraft_denoise": {
+    "snipelight-denoise/lib/snipelight_denoise": {
       "cpu": 2,
       "defringe": 2,
       "net": 3,
@@ -97,16 +97,16 @@
       "remote": 3,
       "runtime": 3
     },
-    "lightcraft-denoise/test/it": {
+    "snipelight-denoise/test/it": {
       "real_model": 3
     },
-    "lightcraft-develop/lib/lightcraft_develop": {
+    "snipelight-develop/lib/snipelight_develop": {
       "controls": 3,
       "presets": 1,
       "segmask": 3,
       "tests_process": 3
     },
-    "lightcraft-engine/lib/lightcraft_engine": {
+    "snipelight-engine/lib/snipelight_engine": {
       "aidefringe::tests": 2,
       "availability": 1,
       "camera_profiles": 3,
@@ -223,13 +223,13 @@
       "view::selection_state_tests": 3,
       "walk": 3
     },
-    "lightcraft-engine/test/it": {
+    "snipelight-engine/test/it": {
       "denoise_cpu": 3,
       "denoise_real": 3,
       "orf_withdrawal": 3,
       "preview_read": 3
     },
-    "lightcraft-faces/lib/lightcraft_faces": {
+    "snipelight-faces/lib/snipelight_faces": {
       "align": 3,
       "catalog": 3,
       "graph": 3,
@@ -243,10 +243,10 @@
       "suggest": 3,
       "yunet": 3
     },
-    "lightcraft-fetch/lib/lightcraft_fetch": {
+    "snipelight-fetch/lib/snipelight_fetch": {
       "http": 1
     },
-    "lightcraft-film/lib/lightcraft_film": {
+    "snipelight-film/lib/snipelight_film": {
       "analysis": 3,
       "color": 3,
       "film": 3,
@@ -255,17 +255,17 @@
       "preset": 3,
       "tone": 3
     },
-    "lightcraft-geocode/lib/lightcraft_geocode": {
+    "snipelight-geocode/lib/snipelight_geocode": {
       "unzip": 3
     },
-    "lightcraft-geom/lib/lightcraft_geom": {
+    "snipelight-geom/lib/snipelight_geom": {
       "crop": 3,
       "crop_drag": 3,
       "geo": 3,
       "homography": 3,
       "real": 3
     },
-    "lightcraft-gpu/lib/lightcraft_gpu": {
+    "snipelight-gpu/lib/snipelight_gpu": {
       "backend": 3,
       "bm3d": 2,
       "exit": 1,
@@ -273,7 +273,7 @@
       "sam3": 3,
       "vram": 3
     },
-    "lightcraft-gpu/test/it": {
+    "snipelight-gpu/test/it": {
       "equivalence": 1,
       "gpu_probe": 3,
       "sam3_backbone": 3,
@@ -282,19 +282,19 @@
       "sam3_necks": 3,
       "thumbs_bench": 3
     },
-    "lightcraft-lensdb/lib/lightcraft_lensdb": {
+    "snipelight-lensdb/lib/snipelight_lensdb": {
       "model": 3
     },
-    "lightcraft-mcp/lib/lightcraft_mcp": {
+    "snipelight-mcp/lib/snipelight_mcp": {
       "backend": 2,
       "base64": 3,
       "headless": 1,
       "server": 3
     },
-    "lightcraft-mcp/test/it": {
+    "snipelight-mcp/test/it": {
       "e2e": 2
     },
-    "lightcraft-merge/lib/lightcraft_merge": {
+    "snipelight-merge/lib/snipelight_merge": {
       "align": 3,
       "features": 3,
       "flow": 3,
@@ -305,17 +305,17 @@
       "ransac": 3,
       "refine": 3
     },
-    "lightcraft-merge/test/it": {
+    "snipelight-merge/test/it": {
       "hdr": 2,
       "pano": 1
     },
-    "lightcraft-meta/lib/lightcraft_meta": {
+    "snipelight-meta/lib/snipelight_meta": {
       "exif": 3,
       "heif": 3,
       "mrw": 3,
       "psd": 3
     },
-    "lightcraft-pipeline/lib/lightcraft_pipeline": {
+    "snipelight-pipeline/lib/snipelight_pipeline": {
       "blemish": 3,
       "colorops": 3,
       "cull": 2,
@@ -345,16 +345,16 @@
       "upright": 3,
       "visualize": 3
     },
-    "lightcraft-preview/lib/lightcraft_preview": {
+    "snipelight-preview/lib/snipelight_preview": {
       "hash": 3
     },
-    "lightcraft-raster/lib/lightcraft_raster": {
+    "snipelight-raster/lib/snipelight_raster": {
       "blur": 3,
       "histogram": 3,
       "morph": 2,
       "resample": 3
     },
-    "lightcraft-raw/lib/lightcraft_raw": {
+    "snipelight-raw/lib/snipelight_raw": {
       "binned": 3,
       "checked_arithmetic_tests": 3,
       "convert": 3,
@@ -367,7 +367,7 @@
       "spectral": 3,
       "wb_estimate": 3
     },
-    "lightcraft-raw/test/it": {
+    "snipelight-raw/test/it": {
       "body_corpus": 3,
       "canon_pentax_corpus": 3,
       "coverage_sweep_corpus": 3,
@@ -383,10 +383,10 @@
       "sony_lens_inventory": 3,
       "sparse_corpus": 3
     },
-    "lightcraft-scenes/lib/lightcraft_scenes": {
+    "snipelight-scenes/lib/snipelight_scenes": {
       "tests": 3
     },
-    "lightcraft-segment/lib/lightcraft_segment": {
+    "snipelight-segment/lib/snipelight_segment": {
       "cpu": 1,
       "detector": 3,
       "fetch": 3,
@@ -396,24 +396,24 @@
       "tokenizer": 3,
       "weights": 3
     },
-    "lightcraft-segment/test/it": {
+    "snipelight-segment/test/it": {
       "accel": 3,
       "prompts": 3,
       "reference": 3,
       "remote": 3
     },
-    "lightcraft-slideshow/lib/lightcraft_slideshow": {
+    "snipelight-slideshow/lib/snipelight_slideshow": {
       "compose": 3,
       "motion": 3,
       "settings": 3
     },
-    "lightcraft-sysmem/lib/lightcraft_sysmem": {
+    "snipelight-sysmem/lib/snipelight_sysmem": {
       "tests": 3
     },
-    "lightcraft-testkit/lib/lightcraft_testkit": {
+    "snipelight-testkit/lib/snipelight_testkit": {
       "tests": 3
     },
-    "lightcraft-ui-egui/lib/lightcraft_ui_egui": {
+    "snipelight-ui-egui/lib/snipelight_ui_egui": {
       "app": 2,
       "auto_settings": 1,
       "brush_live": 3,
@@ -606,14 +606,14 @@
       "widgets::text_field": 3,
       "window_place": 3
     },
-    "lightcraft-ui-egui/test/it": {
+    "snipelight-ui-egui/test/it": {
       "docking_workflows": 3,
       "export_dropdown_keys": 1,
       "photo_name": 3,
       "sidebar_branch": 1,
       "thumb_size_slider": 3
     },
-    "lightcraft-web/cdylib/lightcraft_web": {
+    "snipelight-web/cdylib/snipelight_web": {
       "automation": 3,
       "backup": 3,
       "drop_gate": 3,
@@ -621,10 +621,10 @@
       "host": 3,
       "wire": 2
     },
-    "lightcraft-wincolor/lib/lightcraft_wincolor": {
+    "snipelight-wincolor/lib/snipelight_wincolor": {
       "tests": 3
     },
-    "lightcraft/bin/lightcraft": {
+    "snipelight/bin/snipelight": {
       "appearance": 3,
       "build_channel": 3,
       "build_flavor": 3,

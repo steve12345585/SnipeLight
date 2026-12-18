@@ -1,10 +1,10 @@
 //! Actual Print parent template input, without app logic, previews of photos, services or file I/O.
-use crate::LightcraftApp;
+use crate::SnipeLightApp;
 use crate::headless::HeadlessView;
 use crate::state::Dialog;
 use egui::{Event, Key, Modifiers, PointerButton, Rect};
-use lightcraft_engine::print::layout::{Orientation, Unit};
-use lightcraft_engine::print::template::{PrintSettings, PrintTemplate};
+use snipelight_engine::print::layout::{Orientation, Unit};
+use snipelight_engine::print::template::{PrintSettings, PrintTemplate};
 use serde_json::{Value, json};
 
 const NAME: &str = "field:printTemplateName";
@@ -20,7 +20,7 @@ impl Drop for Output {
 }
 
 struct Review {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     tick: u32,
     rects: Vec<(String, Rect)>,
@@ -35,7 +35,7 @@ impl Review {
         // Empty memory session: the actual preview can paint paper but has no photo for
         // draw_image/request_thumb. No full app.ui/logic/renderer tick is ever mounted.
         let mut app =
-            LightcraftApp::new(lightcraft_engine::Session::new(), crate::Services { local_places: Some(vec![]), png: None, ..Default::default() });
+            SnipeLightApp::new(snipelight_engine::Session::new(), crate::Services { local_places: Some(vec![]), png: None, ..Default::default() });
         app.run(
             "print.set",
             json!({

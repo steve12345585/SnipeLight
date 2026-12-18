@@ -1,9 +1,9 @@
-//! Adapters between `lightcraft_*` types and `craft_*` types for delegating to `craft_develop::sensor`.
+//! Adapters between `snipelight_*` types and `craft_*` types for delegating to `craft_develop::sensor`.
 
 use craft_color_transform::{Mat3 as CraftMat3, Xy as CraftXy};
 use craft_develop::raster::Rgb32f as CraftRgb32f;
-use lightcraft_color::{Mat3, Xy};
-use lightcraft_raster::Rgb32f;
+use snipelight_color::{Mat3, Xy};
+use snipelight_raster::Rgb32f;
 
 use crate::{ColorData, RawData, RawImage};
 
@@ -48,6 +48,7 @@ pub fn to_craft_color_data(c: &ColorData) -> craft_raw::ColorData {
         as_shot_white_xy: c.as_shot_white_xy.map(|xy| [xy.x, xy.y]),
         baseline_exposure: c.baseline_exposure,
         baseline_sharpness: c.baseline_sharpness,
+        balanced_with: None,
         profile: Default::default(),
         kelvin_presets: None,
     }

@@ -3,7 +3,7 @@ use super::*;
 use crate::headless::HeadlessView;
 use crate::widgets::{WidgetHit, register, take_registries};
 use egui::{Event, Key, Modifiers, PointerButton, Ui};
-use lightcraft_catalog::{Op, Photo, PhotoId, Source};
+use snipelight_catalog::{Op, Photo, PhotoId, Source};
 
 const APPLY: &str = "check:lensBlur.enabled";
 const FOCUS: &str = "dropdown:lensBlurFocus";
@@ -24,21 +24,21 @@ enum Pass {
     Sizing,
 }
 
-fn fixture(enabled: bool, amount: f64) -> (LightcraftApp, PhotoId) {
-    let mut s = lightcraft_engine::Session::new();
+fn fixture(enabled: bool, amount: f64) -> (SnipeLightApp, PhotoId) {
+    let mut s = snipelight_engine::Session::new();
     s.clock = Box::new(|| NOW.to_owned());
     let id = PhotoId(1);
     let photo = Photo::new(id, Source::Demo { scene: 0 }, "lens-controls.jpg", "JPEG", 2, 2, NOW);
     s.catalog.apply(Op::AddPhoto { photo: Box::new(photo) }).unwrap();
     s.execute("library.select", &json!({"ids": [id.0], "active": id.0})).unwrap();
-    let masks = [17, 93].map(|id| lightcraft_develop::Mask { id, name: "Duplicate name".into(), ..Default::default() });
+    let masks = [17, 93].map(|id| snipelight_develop::Mask { id, name: "Duplicate name".into(), ..Default::default() });
     s.execute("develop.merge", &json!({"settings": {"masks": masks, "lens_blur": {"enabled": enabled, "amount": amount}}})).unwrap();
     s.journal.clear();
-    (LightcraftApp::new(s, Default::default()), id)
+    (SnipeLightApp::new(s, Default::default()), id)
 }
 
 /// Calls only the migrated production helpers, in the panel's original margins and enabled scope.
-fn controls(app: &mut LightcraftApp, ui: &mut Ui, adapter: Adapter) {
+fn controls(app: &mut SnipeLightApp, ui: &mut Ui, adapter: Adapter) {
     let d = app.session.develop_of(app.session.active().unwrap()).unwrap();
     egui::Frame::NONE.inner_margin(egui::Margin { left: 24, right: 22, top: 4, bottom: 4 }).show(ui, |ui| match adapter {
         Adapter::Candidate => super::lens_blur_apply(app, ui, &d.lens_blur),
@@ -59,7 +59,7 @@ fn popup_open(ctx: &egui::Context) -> bool {
 }
 
 struct Frames {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     photo: PhotoId,
     view: HeadlessView,
     adapter: Adapter,
@@ -84,7 +84,7 @@ impl Frames {
     fn frame(&mut self, events: Vec<Event>, pass: Pass) {
         self.frame_checked(events, pass, |_, _| {});
     }
-    fn frame_checked(&mut self, events: Vec<Event>, pass: Pass, mut after: impl FnMut(&Ui, &LightcraftApp)) {
+    fn frame_checked(&mut self, events: Vec<Event>, pass: Pass, mut after: impl FnMut(&Ui, &SnipeLightApp)) {
         let _ = take_registries(&self.view.ctx);
         self.time += 0.04;
         let height = if self.whole_panel { 1250.0 } else { 360.0 };
@@ -262,7 +262,7 @@ fn lens_blur_controls_external155_duplicate_names_use_exact_mask_ids_and_subject
     f.click(SUBJECT);
     let mut expected = before.clone();
     expected.lens_blur.focus_mask = None;
-    expected.lens_blur.shape = lightcraft_develop::FocusShape::Auto;
+    expected.lens_blur.shape = snipelight_develop::FocusShape::Auto;
     assert_eq!(f.settings(), expected);
     assert_eq!(f.app.session.undo.len(), undo + 1);
     assert_eq!(f.app.session.undo.last().unwrap().label, "Lens Blur Focus");
@@ -405,7 +405,7 @@ fn lens_blur_controls_external155_already_open_popup_rows_obey_disabled_parent()
 }
 
 // Original control bodies from preimage 862aa7df…: a matched oracle, not a second product implementation.
-fn previous_apply(app: &mut LightcraftApp, ui: &mut Ui, d: &DevelopSettings) {
+fn previous_apply(app: &mut SnipeLightApp, ui: &mut Ui, d: &DevelopSettings) {
     let b = &d.lens_blur;
     let mut on = b.enabled;
     let r = ui.checkbox(&mut on, crate::i18n::tr("Apply"));
@@ -420,14 +420,14 @@ fn previous_apply(app: &mut LightcraftApp, ui: &mut Ui, d: &DevelopSettings) {
     }
 }
 
-fn previous_focus(app: &mut LightcraftApp, ui: &mut Ui, d: &DevelopSettings) {
+fn previous_focus(app: &mut SnipeLightApp, ui: &mut Ui, d: &DevelopSettings) {
     let t = Tokens::get(ui.ctx());
     let b = &d.lens_blur;
     ui.horizontal(|ui| {
         ui.label(RichText::new(crate::i18n::tr("In Focus")).font(t.font(13.0)).color(t.text_dim));
         let chosen = b.focus_mask.and_then(|id| d.masks.iter().find(|m| m.id == id));
         // without a mask: the subject estimate, or the fixed shape chosen below
-        let auto = b.shape == lightcraft_develop::FocusShape::Auto;
+        let auto = b.shape == snipelight_develop::FocusShape::Auto;
         let none = if auto { crate::i18n::tr("Subject") } else { crate::i18n::tr(b.shape.label()) };
         let shown = chosen.map_or_else(|| none.to_string(), |m| m.name.clone());
         let r = crate::widgets::dropdown(ui, "lensBlurFocus", &shown, t.font(14.0), t.text_label);
@@ -478,7 +478,7 @@ fn capture_lens_blur_controls_external155_matched_previous_candidate() {
                 }
                 let mut ready = false;
                 let mut harness = egui_kittest::Harness::builder().with_size(vec2(600.0, 360.0)).with_pixels_per_point(scale).wgpu().build_ui_state(
-                    move |ui, app: &mut LightcraftApp| {
+                    move |ui, app: &mut SnipeLightApp| {
                         if !ready {
                             crate::theme::install_fonts(ui.ctx());
                             crate::theme::apply(ui.ctx());
@@ -552,11 +552,11 @@ fn lens_blur_panel_apply_shape_duplicate_mask_subject_and_undo_preserve_exact_ta
                 expected.lens_blur.enabled = true;
                 expected.lens_blur.amount = 50.0;
             }
-            1 => expected.lens_blur.shape = lightcraft_develop::FocusShape::Round,
+            1 => expected.lens_blur.shape = snipelight_develop::FocusShape::Round,
             2 => expected.lens_blur.focus_mask = Some(93),
             _ => {
                 expected.lens_blur.focus_mask = None;
-                expected.lens_blur.shape = lightcraft_develop::FocusShape::Auto;
+                expected.lens_blur.shape = snipelight_develop::FocusShape::Auto;
             }
         }
         assert_eq!(f.settings(), expected);
@@ -582,7 +582,7 @@ fn lens_blur_panel_apply_shape_duplicate_mask_subject_and_undo_preserve_exact_ta
     assert_eq!(f.app.renderer.live_workers(), 0);
 }
 
-fn guarded_state(app: &LightcraftApp) -> serde_json::Value {
+fn guarded_state(app: &SnipeLightApp) -> serde_json::Value {
     let photo = app.session.active().unwrap();
     json!({"photo":app.session.catalog.photo(photo).unwrap(),"selection":app.session.selection,"revision":app.session.catalog.revision,"journal":app.session.journal,"undo":app.session.undo.len(),"redo":app.session.redo.len(),"commits":app.session.commits(),"tool":app.ui.tool,"workers":app.renderer.live_workers(),"segmenting":app.session.segmenter.busy()})
 }

@@ -4,8 +4,8 @@ use super::*;
 use crate::headless::HeadlessView;
 use crate::state::{RightPanel, ToolOverlay};
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect};
-use lightcraft_catalog::{Op, Photo, Source};
-use lightcraft_engine::{Selection, Session};
+use snipelight_catalog::{Op, Photo, Source};
+use snipelight_engine::{Selection, Session};
 use serde_json::{Value, json};
 use std::collections::VecDeque;
 
@@ -32,7 +32,7 @@ fn drain(mut output: egui::FullOutput) {
 }
 
 struct Fixture {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     photos: [PhotoId; 2],
     probe: Probe,
@@ -68,7 +68,7 @@ impl Fixture {
             d.light.exposure = if n == 0 { 0.25 } else { -0.5 };
             s.set_develop(id, d, "Fixture develop").unwrap();
         }
-        let mut app = LightcraftApp::new(s, crate::Services { png: None, local_places: Some(vec![]), ..Default::default() });
+        let mut app = SnipeLightApp::new(s, crate::Services { png: None, local_places: Some(vec![]), ..Default::default() });
         for id in photos {
             app.run("library.select", json!({"ids":[id.0], "active":id.0})).unwrap();
             if masks {

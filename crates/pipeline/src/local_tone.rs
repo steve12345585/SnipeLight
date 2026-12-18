@@ -1,9 +1,9 @@
 //! The camera's local tone mapping: a raw's DNG `ProfileGainTableMap`, backed by `craft_develop::local_tone`.
 
-use lightcraft_develop::DevelopSettings;
-use lightcraft_geom::Point;
-use lightcraft_raster::Rgb32f;
-use lightcraft_raw::gaintable::{GainTableMap, SourcePlacement};
+use snipelight_develop::DevelopSettings;
+use snipelight_geom::Point;
+use snipelight_raster::Rgb32f;
+use snipelight_raw::gaintable::{GainTableMap, SourcePlacement};
 
 use crate::{Plan, SourceInfo};
 
@@ -37,14 +37,14 @@ pub(crate) fn apply_in(img: &mut Rgb32f, info: &SourceInfo, s: &DevelopSettings,
         placement: craft_develop::sensor::gaintable::SourcePlacement {
             rect: lt.placement.rect,
             orientation: match lt.placement.orientation {
-                lightcraft_geom::Orientation::Normal => craft_geom::Orientation::Normal,
-                lightcraft_geom::Orientation::FlipH => craft_geom::Orientation::FlipH,
-                lightcraft_geom::Orientation::Rotate180 => craft_geom::Orientation::Rotate180,
-                lightcraft_geom::Orientation::FlipV => craft_geom::Orientation::FlipV,
-                lightcraft_geom::Orientation::Transpose => craft_geom::Orientation::Transpose,
-                lightcraft_geom::Orientation::Rotate90 => craft_geom::Orientation::Rotate90,
-                lightcraft_geom::Orientation::Transverse => craft_geom::Orientation::Transverse,
-                lightcraft_geom::Orientation::Rotate270 => craft_geom::Orientation::Rotate270,
+                snipelight_geom::Orientation::Normal => craft_crop_geom::Orientation::Normal,
+                snipelight_geom::Orientation::FlipH => craft_crop_geom::Orientation::FlipH,
+                snipelight_geom::Orientation::Rotate180 => craft_crop_geom::Orientation::Rotate180,
+                snipelight_geom::Orientation::FlipV => craft_crop_geom::Orientation::FlipV,
+                snipelight_geom::Orientation::Transpose => craft_crop_geom::Orientation::Transpose,
+                snipelight_geom::Orientation::Rotate90 => craft_crop_geom::Orientation::Rotate90,
+                snipelight_geom::Orientation::Transverse => craft_crop_geom::Orientation::Transverse,
+                snipelight_geom::Orientation::Rotate270 => craft_crop_geom::Orientation::Rotate270,
             },
         },
     };

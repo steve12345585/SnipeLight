@@ -5,12 +5,12 @@ use std::time::Duration;
 
 use serde_json::json;
 
-use lightcraft_engine::import::ImportCandidate;
+use snipelight_engine::import::ImportCandidate;
 
 use crate::dialogs::import::ImportDialog;
 use crate::headless::Headless;
 use crate::state::Dialog;
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 const T: Duration = Duration::from_secs(20);
 const REASON: &str = "Access is denied. (os error 5)";
@@ -34,7 +34,7 @@ fn a_deep_paths_scan_error_keeps_its_reason_inside_the_window() {
         error: Some(format!("{path}: {REASON}")),
         ..Default::default()
     };
-    let app = LightcraftApp::new(lightcraft_engine::Session::new().with_fs(), Services { png: None, ..Default::default() });
+    let app = SnipeLightApp::new(snipelight_engine::Session::new().with_fs(), Services { png: None, ..Default::default() });
     let mut h = Headless::new(app, [1000.0, 700.0], 1.0);
     h.app.ui.dialog = Some(Dialog::Import { opts: Box::new(ImportDialog::new(vec![candidate; 4])) });
     h.step();

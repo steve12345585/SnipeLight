@@ -8,13 +8,13 @@ use std::time::Duration;
 use serde_json::json;
 
 use crate::headless::Headless;
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 const T: Duration = Duration::from_secs(20);
 const SETTLE: Duration = Duration::from_secs(120);
 
 fn crop_tool() -> Headless {
-    let app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() });
+    let app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services { png: None, ..Default::default() });
     let mut h = Headless::new(app, [1200.0, 800.0], 1.0);
     for (method, params) in [("ui.set", json!({"view": "detail"})), ("engine.execute", json!({"command": "panel.crop"}))] {
         let r = h.request(method, params, T);
@@ -38,7 +38,7 @@ fn has(h: &Headless, id: &str) -> bool {
     h.app.widgets.iter().any(|(w, _)| w == id)
 }
 
-fn rect(h: &Headless) -> lightcraft_geom::Rect {
+fn rect(h: &Headless) -> snipelight_geom::Rect {
     let id = h.app.session.active().expect("a photo");
     h.app.session.catalog.photo(id).expect("the photo").develop.crop.geometry.rect
 }
@@ -455,7 +455,7 @@ fn a_pan_left_open_by_switching_photos_does_not_touch_the_next_photo() {
     );
     assert_eq!(r["ok"], true, "{r}");
     h.settle(SETTLE);
-    assert_ne!(rect(&h), lightcraft_geom::Rect::new(0.25, 0.25, 0.75, 0.75), "the pan moved the first photo's crop");
+    assert_ne!(rect(&h), snipelight_geom::Rect::new(0.25, 0.25, 0.75, 0.75), "the pan moved the first photo's crop");
     let r = h.request("engine.execute", json!({"command": "library.next"}), T);
     assert_eq!(r["ok"], true, "{r}");
     h.settle(SETTLE);
@@ -474,7 +474,7 @@ fn a_pan_left_open_by_switching_photos_does_not_touch_the_next_photo() {
 #[test]
 fn a_crop_drag_cut_short_by_guided_upright_is_one_undo_step() {
     let mut h = crop_tool_lr();
-    let start = lightcraft_geom::Rect::new(0.25, 0.25, 0.75, 0.75);
+    let start = snipelight_geom::Rect::new(0.25, 0.25, 0.75, 0.75);
     let r = h.request("engine.execute", json!({"command": "crop.set", "params": {"rect": [0.25, 0.25, 0.75, 0.75]}}), T);
     assert_eq!(r["ok"], true, "{r}");
     h.settle(SETTLE);
@@ -593,7 +593,7 @@ fn a_rejected_new_box_shows_no_size_readout() {
     h.settle(SETTLE);
     assert!(has(&h, "cropSizeReadout"), "a box that fits shows its size");
     // the same drag, now from an anchor off the photo, where no box fits
-    h.app.gesture = Some(Gesture::CropNewBox { a0: lightcraft_geom::Point::new(1.5, 0.5), applied: false });
+    h.app.gesture = Some(Gesture::CropNewBox { a0: snipelight_geom::Point::new(1.5, 0.5), applied: false });
     let drawn = rect(&h);
     let r = h.request("ui.pointer", json!({"events": [{"kind": "drag", "x": 0.85, "y": 0.8}]}), T);
     assert_eq!(r["ok"], true, "{r}");
@@ -619,7 +619,7 @@ fn a_new_box_that_never_lands_does_not_commit_the_remembered_ratio() {
     assert!(h.app.gesture.is_some(), "a gesture is held");
     assert_ne!(h.app.session.develop_of(id).expect("develop").crop, before, "the press applied the remembered ratio inside the interaction");
     // the gesture is a new box from an anchor off the photo, where no box fits
-    h.app.gesture = Some(Gesture::CropNewBox { a0: lightcraft_geom::Point::new(1.5, 0.5), applied: false });
+    h.app.gesture = Some(Gesture::CropNewBox { a0: snipelight_geom::Point::new(1.5, 0.5), applied: false });
     let r = h.request("ui.pointer", json!({"events": [{"kind": "drag", "x": 0.6, "y": 0.5}, {"kind": "up", "x": 0.6, "y": 0.5}]}), T);
     assert_eq!(r["ok"], true, "{r}");
     h.settle(SETTLE);
@@ -645,7 +645,7 @@ fn a_pan_keeps_its_offset_when_the_interaction_is_replaced_right_after_a_drag() 
     let r = h.request("engine.execute", json!({"command": "develop.beginInteraction", "params": {"label": "Other"}}), T);
     assert_eq!(r["ok"], true, "{r}");
     h.settle(SETTLE);
-    assert_ne!(rect(&h), lightcraft_geom::Rect::new(0.25, 0.25, 0.75, 0.75), "the pan moved the crop");
+    assert_ne!(rect(&h), snipelight_geom::Rect::new(0.25, 0.25, 0.75, 0.75), "the pan moved the crop");
     assert_ne!(h.app.ui.crop_pan_norm, [0.0; 2], "the committed rect keeps the offset that goes with it");
 }
 
@@ -654,7 +654,7 @@ fn a_pan_keeps_its_offset_when_the_interaction_is_replaced_right_after_a_drag() 
 #[test]
 fn a_pan_held_over_the_switch_to_the_grid_ends_there() {
     let mut h = crop_tool_lr();
-    let start = lightcraft_geom::Rect::new(0.25, 0.25, 0.75, 0.75);
+    let start = snipelight_geom::Rect::new(0.25, 0.25, 0.75, 0.75);
     let r = h.request("engine.execute", json!({"command": "crop.set", "params": {"rect": [0.25, 0.25, 0.75, 0.75]}}), T);
     assert_eq!(r["ok"], true, "{r}");
     h.settle(SETTLE);

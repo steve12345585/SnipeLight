@@ -387,8 +387,8 @@ fn sizing_and_framework_measurement_publish_no_calendar_option_or_focus_stop() {
     assert!(frames.rects.is_empty() && frames.hits.is_empty());
 }
 
-fn rules_app(value: serde_json::Value) -> crate::LightcraftApp {
-    let mut app = crate::LightcraftApp::new(lightcraft_engine::Session::with_demo(), crate::Services::default());
+fn rules_app(value: serde_json::Value) -> crate::SnipeLightApp {
+    let mut app = crate::SnipeLightApp::new(snipelight_engine::Session::with_demo(), crate::Services::default());
     app.session.clock = Box::new(|| "2026-10-09T12:00:00".to_owned());
     app.ui.dialog = Some(crate::state::Dialog::smart_rules(
         None,
@@ -399,10 +399,10 @@ fn rules_app(value: serde_json::Value) -> crate::LightcraftApp {
     app
 }
 
-fn rule_value(app: &crate::LightcraftApp) -> serde_json::Value {
+fn rule_value(app: &crate::SnipeLightApp) -> serde_json::Value {
     let Some(crate::state::Dialog::SmartRules { rules, name, .. }) = &app.ui.dialog else { panic!("editor closed") };
     assert_eq!(name, "Unsaved dates");
-    let lightcraft_catalog::Rule::Field { value, .. } = &rules.rules[0] else { panic!("no date rule") };
+    let snipelight_catalog::Rule::Field { value, .. } = &rules.rules[0] else { panic!("no date rule") };
     value.clone()
 }
 

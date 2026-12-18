@@ -2,10 +2,10 @@
 use super::*;
 use craft::ui::runtime::{inspect, overlay};
 use egui::{Event, Key, Pos2, Rect};
-use lightcraft_catalog::{CopyrightStatus as Status, Op, Photo, Source};
+use snipelight_catalog::{CopyrightStatus as Status, Op, Photo, Source};
 
 struct Fixture {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     ids: Vec<PhotoId>,
     targets: Vec<PhotoId>,
@@ -20,7 +20,7 @@ struct Fixture {
 
 impl Fixture {
     fn new(statuses: [Status; 3], targets: &[usize]) -> Self {
-        let mut session = lightcraft_engine::Session::new();
+        let mut session = snipelight_engine::Session::new();
         let mut ids = Vec::new();
         for (index, status) in statuses.into_iter().enumerate() {
             let id = session.catalog.alloc_photo_id();
@@ -30,13 +30,13 @@ impl Fixture {
             session.catalog.apply(Op::AddPhoto { photo: Box::new(photo) }).unwrap();
             ids.push(id);
         }
-        session.selection = lightcraft_engine::Selection::single(ids[0]);
+        session.selection = snipelight_engine::Selection::single(ids[0]);
         let ctx = egui::Context::default();
         crate::theme::install_fonts(&ctx);
         crate::theme::apply(&ctx);
         ctx.enable_accesskit();
         let mut fixture = Self {
-            app: LightcraftApp::new(session, crate::Services::default()),
+            app: SnipeLightApp::new(session, crate::Services::default()),
             ctx,
             targets: targets.iter().map(|&at| ids[at]).collect(),
             ids,
@@ -60,7 +60,7 @@ impl Fixture {
     fn show(&mut self, events: Vec<Event>) {
         self.show_checked(events, 0, |_, _| {});
     }
-    fn show_checked(&mut self, events: Vec<Event>, pass: u8, mut after: impl FnMut(&egui::Ui, &LightcraftApp)) {
+    fn show_checked(&mut self, events: Vec<Event>, pass: u8, mut after: impl FnMut(&egui::Ui, &SnipeLightApp)) {
         let raw = crate::headless::HeadlessView::raw_input(
             vec2(400.0, if self.whole_panel { 1500.0 } else { 260.0 }),
             1.0,
@@ -381,7 +381,7 @@ fn info_scope_controls_target_one_then_selected_pair_then_undo_divergent_statuse
     f.unchanged_titles();
 }
 
-fn metadata_state(app: &LightcraftApp, ids: &[PhotoId]) -> serde_json::Value {
+fn metadata_state(app: &SnipeLightApp, ids: &[PhotoId]) -> serde_json::Value {
     json!({"photos":ids.iter().map(|id|app.session.catalog.photo(*id).unwrap()).collect::<Vec<_>>(),"selection":app.session.selection,"journal":app.session.journal,"undo":app.session.undo.len(),"redo":app.session.redo.len(),"revision":app.session.catalog.revision,"scope":app.ui.settings.info_selected_photos})
 }
 fn measured_opener(pass: u8) {

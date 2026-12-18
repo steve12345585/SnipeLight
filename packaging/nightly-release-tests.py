@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Local regression fixtures for LightCraft nightly workflows and signing policy."""
+"""Local regression fixtures for SnipeLight nightly workflows and signing policy."""
 import copy
 from decimal import Decimal
 import json
@@ -25,7 +25,7 @@ def security_bound_problem(maximum):
     return None
 
 NIGHTLY_PLATFORMS = ("windows-x86_64", "linux-x86_64", "macos-aarch64")
-# The pinned shared registry enables Windows, Linux and macOS for LightCraft.
+# The pinned shared registry enables Windows, Linux and macOS for SnipeLight.
 SIGNER_SECRETS = {
     "AZURE_CERT_PROFILE", "AZURE_CLIENT_ID", "AZURE_CLIENT_SECRET", "AZURE_SIGNING_ACCOUNT",
     "AZURE_SIGNING_ENDPOINT", "AZURE_TENANT_ID", "LINUX_SIGNING_KEY", "APPLE_CERTIFICATE",
@@ -60,7 +60,7 @@ def assert_nightly_serialization(source):
         if row is None or row[1] in values:
             raise ValueError("malformed or duplicate nightly concurrency entry")
         values[row[1]] = row[2].rstrip()
-    if values != {"group": "lightcraft-nightly-release", "cancel-in-progress": "false"}:
+    if values != {"group": "snipelight-nightly-release", "cancel-in-progress": "false"}:
         raise ValueError("nightly serialization must use its stable group and no cancellation")
 
 
@@ -234,8 +234,8 @@ class TrustedSourcePreparation(unittest.TestCase):
             ("cancel-in-progress: false", "cancel-in-progress: true"),
             ("cancel-in-progress: false", "cancel-in-progress: ${{ github.event_name == 'push' }}"),
             ("cancel-in-progress: false\n", ""),
-            ("group: lightcraft-nightly-release", "group: ${{ github.run_id }}"),
-            ("group: lightcraft-nightly-release", "group: release-${{ github.ref }}"),
+            ("group: snipelight-nightly-release", "group: ${{ github.run_id }}"),
+            ("group: snipelight-nightly-release", "group: release-${{ github.ref }}"),
             ("concurrency:\n", "concurrency: ${{ github.run_id }}\n"),
             ("concurrency:\n", "  concurrency:\n"),
         ):
@@ -321,7 +321,7 @@ class NightlyTrustAnchors(unittest.TestCase):
         pins = set()
         for name, callee in (("nightly.yml", "nightly-unsigned.yml"), ("nightly-sign.yml", "nightly-release.yml")):
             source = (ROOT / ".github/workflows" / name).read_text()
-            uses = re.findall(r"(?m)^    uses: storytold/craft-common-actions/\.github/workflows/"
+            uses = re.findall(r"(?m)^    uses: steve12345585/snipe-common-actions/\.github/workflows/"
                               + re.escape(callee) + r"@(\S+)$", source)
             tooling = re.findall(r"(?m)^      tooling-revision: (\S+)$", source)
             with self.subTest(workflow=name):
@@ -329,17 +329,17 @@ class NightlyTrustAnchors(unittest.TestCase):
                 self.assertEqual(tooling, uses, "the defining workflow SHA and tooling input must match")
             pins.update(uses)
         self.assertEqual(len(pins), 1, "producer and signer must pin the same shared commit")
-        self.assertEqual(pins.pop(), "main", "pin storytold/craft-common-actions to @main")
+        self.assertEqual(pins.pop(), "main", "pin steve12345585/snipe-common-actions to @main")
 
 
 class NightlyEnabledCallers(unittest.TestCase):
     """Producer and signer run only in their exact context, for the reviewed manual actor."""
 
     GUARDS = {
-        "nightly.yml": "github.repository == 'storytold/lightcraft' && github.ref == 'refs/heads/main' && "
+        "nightly.yml": "github.repository == 'steve12345585/snipelight' && github.ref == 'refs/heads/main' && "
                        "github.ref_type == 'branch' && (github.event_name == 'schedule' || "
                        "github.event_name == 'workflow_dispatch')",
-        "nightly-sign.yml": "github.repository == 'storytold/lightcraft' && github.event_name == 'workflow_dispatch' && "
+        "nightly-sign.yml": "github.repository == 'steve12345585/snipelight' && github.event_name == 'workflow_dispatch' && "
                             "github.ref == 'refs/heads/nightly-signer' && github.ref_type == 'branch'",
     }
 
@@ -412,7 +412,7 @@ class NightlyInstalledPolicy(unittest.TestCase):
                     "max_artifact_bytes", "platforms"}
         self.assertEqual(set(self.policy), expected)
         self.assertEqual(self.policy["schema"], "craft-nightly-release-policy/v3")
-        self.assertEqual(self.policy["repository"], "storytold/lightcraft")
+        self.assertEqual(self.policy["repository"], "steve12345585/snipelight")
         self.assertEqual(self.policy["release_branch"], SIGNER_BRANCH, "the signer runs on its dedicated branch")
         self.assertIs(type(self.policy["repository_id"]), int)
         self.assertGreater(self.policy["repository_id"], 0)
@@ -432,7 +432,7 @@ class NightlyInstalledPolicy(unittest.TestCase):
         self.assertEqual(self.policy["producer_tooling_revision"], pin)
         self.assertEqual(self.policy["signer_tooling_revision"], pin)
         self.assertEqual(self.policy["producer_workflow_ref"],
-                         "storytold/craft-common-actions/.github/workflows/nightly-unsigned.yml@" + pin)
+                         "steve12345585/snipe-common-actions/.github/workflows/nightly-unsigned.yml@" + pin)
 
     def test_platforms_equal_the_producer(self):
         built = producer_platforms((ROOT / ".github/workflows/nightly.yml").read_text())
@@ -449,7 +449,7 @@ class NightlyInstalledPolicy(unittest.TestCase):
         candidate = self.policy["candidate_policy"]
         self.assertEqual(set(candidate), {"schema", "epoch", "repository", "branch", "required_workflows", "sonar"})
         self.assertEqual(candidate["schema"], "craft-nightly-candidate-policy/v3")
-        self.assertEqual((candidate["repository"], candidate["branch"]), ("storytold/lightcraft", "main"))
+        self.assertEqual((candidate["repository"], candidate["branch"]), ("steve12345585/snipelight", "main"))
         self.assertTrue(isinstance(candidate["epoch"], str) and 0 < len(candidate["epoch"]) <= 128)
         rows = candidate["required_workflows"]
         self.assertTrue(rows)
@@ -559,7 +559,7 @@ class NightlyInstalledPolicy(unittest.TestCase):
 
 
 SIGNER_BRANCH = "nightly-signer"
-SHARED = "storytold/craft-common-actions/.github/workflows/"
+SHARED = "steve12345585/snipe-common-actions/.github/workflows/"
 # App workflows reviewed to call the shared stable release.yml. That callee must carry the
 # stable-only environment guard (dry runs and non-release refs bind no environment); the
 # nightly-signer settings scan checks the resolved callee before creating or advancing the branch.
@@ -716,7 +716,7 @@ def workflow_keys(source):
     return [(number, key) for number, key, _, _ in entries], refused
 
 
-SHARED_CALLEE = re.compile(r"storytold/craft-common-actions/\.github/workflows/([\w.-]+\.ya?ml)@(\S+)", re.IGNORECASE)
+SHARED_CALLEE = re.compile(r"steve12345585/snipe-common-actions/\.github/workflows/([\w.-]+\.ya?ml)@(\S+)", re.IGNORECASE)
 INSPECTED_KEYS = {"environment", "uses"}
 
 
@@ -818,7 +818,7 @@ class NightlySignerBranchTrustClosure(unittest.TestCase):
         (_, guard), = job_conditions(sign.split("\njobs:\n", 1)[1])
         self.assertIn("github.ref == 'refs/heads/" + SIGNER_BRANCH + "'", guard)
         self.assertNotIn("refs/heads/release", sign, "the signer no longer runs on the stable branch")
-        self.assertEqual(re.findall(r"(?m)^      app-name: (\S+)$", sign), ["lightcraft"],
+        self.assertEqual(re.findall(r"(?m)^      app-name: (\S+)$", sign), ["snipelight"],
                          "the shared signer needs the reviewed registry app")
         producer = (ROOT / ".github/workflows/nightly.yml").read_text()
         (producer_name,) = re.findall(r"(?m)^name: (.+)$", producer)
@@ -828,7 +828,7 @@ class NightlySignerBranchTrustClosure(unittest.TestCase):
         self.assertEqual(re.findall(r"'ref': '([^']+)'", dispatch), ["refs/heads/" + SIGNER_BRANCH])
         (_, guard), = job_conditions(dispatch.split("\njobs:\n", 1)[1])
         self.assertEqual(" ".join(guard.split()),
-                         "github.repository == 'storytold/lightcraft' && github.event_name == 'workflow_run'",
+                         "github.repository == 'steve12345585/snipelight' && github.event_name == 'workflow_run'",
                          "dispatch transport stays gated to this repository's workflow_run events")
         policy = json.loads(INSTALLED_POLICY.read_text())
         self.assertEqual(policy["release_branch"], SIGNER_BRANCH)

@@ -7,10 +7,10 @@ use craft::behavior::EditEvent;
 use craft::ui::contract::overlay::Trigger;
 use craft::ui::contract::{Props as _, Show as _, ShowContainer as _};
 use craft::ui::menu::{Menu, MenuItem};
-use lightcraft_develop::{ControlSpec, DevelopSettings, WbMode, controls};
+use snipelight_develop::{ControlSpec, DevelopSettings, WbMode, controls};
 use serde_json::json;
 
-use crate::LightcraftApp;
+use crate::SnipeLightApp;
 
 const NUMERIC: [&str; 6] = ["wb.temp", "wb.tint", "wb.tempRel", "wb.tintRel", "color.vibrance", "color.saturation"];
 const TRACKS: &str = "lc-sdk-color-tracks";
@@ -20,14 +20,14 @@ const ACTIVE: &str = "lc-sdk-color-active";
 #[derive(Clone)]
 struct Active {
     gesture: craft::behavior::GestureId,
-    photo: lightcraft_catalog::PhotoId,
+    photo: snipelight_catalog::PhotoId,
     control: String,
 }
 
 /// Only the visible UI phase can end a Color edit. A hidden logic tick never edits a photo.
 /// Closing Tools/Color, opening a modal or switching photos cancels this adapter's live edit,
 /// not a later edit owned by an unported control or by the existing Light adapter.
-pub(crate) fn frame_begin(app: &mut LightcraftApp, ctx: &egui::Context) {
+pub(crate) fn frame_begin(app: &mut SnipeLightApp, ctx: &egui::Context) {
     let key = egui::Id::unique(ACTIVE);
     let active = ctx.data(|data| data.get_temp::<Active>(key));
     let Some(active) = active else { return };
@@ -45,11 +45,11 @@ pub(crate) fn frame_begin(app: &mut LightcraftApp, ctx: &egui::Context) {
 
 #[derive(Clone)]
 struct Nudges {
-    photo: lightcraft_catalog::PhotoId,
+    photo: snipelight_catalog::PhotoId,
     steps: [i32; 6],
 }
 
-fn available(app: &LightcraftApp) -> bool {
+fn available(app: &SnipeLightApp) -> bool {
     app.ui.right == crate::state::RightPanel::Edit
         && !app.ui.fullscreen
         && app.ui.section_open("color")
@@ -63,11 +63,11 @@ fn available(app: &LightcraftApp) -> bool {
         && crate::docking::exposed(app, crate::docking::Panel::Tools)
 }
 
-/// Preserve LightCraft's hovered-or-focused Up/Down policy (Shift = five steps). This reads
+/// Preserve SnipeLight's hovered-or-focused Up/Down policy (Shift = five steps). This reads
 /// host input before SDK hooks; it queues only bounded deltas, never edits a photo in a hidden
 /// logic tick. SDK typing, pointer gestures, wheel and all other shortcuts stay untouched.
 /// Runs after `value_keys::prepare_keys` (see `edit::prepare_keys`), which has already taken the arrows of a hovered value readout.
-pub(crate) fn prepare_keys(app: &LightcraftApp, ctx: &egui::Context, raw: &mut egui::RawInput) {
+pub(crate) fn prepare_keys(app: &SnipeLightApp, ctx: &egui::Context, raw: &mut egui::RawInput) {
     // A delta belongs to this one host pass. If Tools disappeared before its UI phase, never
     // replay the old key when the user opens it again (including Up+F8 in one input batch).
     ctx.data_mut(|data| data.remove::<Nudges>(egui::Id::unique(NUDGES)));
@@ -136,7 +136,7 @@ pub(crate) fn prepare_keys(app: &LightcraftApp, ctx: &egui::Context, raw: &mut e
 }
 
 /// UI phase only, before the panel reads its DevelopSettings snapshot.
-pub(super) fn apply_pending(app: &mut LightcraftApp, ctx: &egui::Context) {
+pub(super) fn apply_pending(app: &mut SnipeLightApp, ctx: &egui::Context) {
     let pending = ctx.data_mut(|data| {
         let key = egui::Id::unique(NUDGES);
         let pending = data.get_temp::<Nudges>(key);
@@ -177,19 +177,19 @@ fn spec(id: &str) -> Option<&'static ControlSpec> {
 }
 
 /// Match the panel's effective As Shot/preset numbers, including embedded-JPEG raws.
-fn shown_wb(app: &LightcraftApp, photo: lightcraft_catalog::PhotoId, settings: &DevelopSettings) -> (bool, f64, f64) {
+fn shown_wb(app: &SnipeLightApp, photo: snipelight_catalog::PhotoId, settings: &DevelopSettings) -> (bool, f64, f64) {
     let raw = app.session.catalog.photo(photo).is_some_and(|p| p.develops_raw() && !p.relative_wb());
     let (temp, tint) = if settings.wb.mode == WbMode::AsShot && app.session.catalog.photo(photo).is_some_and(|p| p.relative_wb()) {
         (6500.0, 0.0)
     } else if raw {
-        lightcraft_engine::pipeline::local::effective_wb(&app.session.source_info(photo), settings)
+        snipelight_engine::pipeline::local::effective_wb(&app.session.source_info(photo), settings)
     } else {
         (settings.wb.temp, settings.wb.tint)
     };
     (raw, temp, tint)
 }
 
-pub(super) fn values(app: &mut LightcraftApp, ui: &mut egui::Ui, settings: &DevelopSettings, raw: bool) {
+pub(super) fn values(app: &mut SnipeLightApp, ui: &mut egui::Ui, settings: &DevelopSettings, raw: bool) {
     if raw {
         if let Some(spec) = controls::find("wb.temp") {
             control(app, ui, spec, settings.wb.temp, true);
@@ -206,7 +206,7 @@ pub(super) fn values(app: &mut LightcraftApp, ui: &mut egui::Ui, settings: &Deve
 /// The remaining two Color adjustments use their authoritative develop specs directly.
 /// Keep this entry point bounded: WB has its effective-value presentation above, while
 /// mixer/grading controls retain their own adapters.
-pub(super) fn adjustment(app: &mut LightcraftApp, ui: &mut egui::Ui, settings: &DevelopSettings, id: &str) {
+pub(super) fn adjustment(app: &mut SnipeLightApp, ui: &mut egui::Ui, settings: &DevelopSettings, id: &str) {
     if !matches!(id, "color.vibrance" | "color.saturation") {
         return;
     }
@@ -215,7 +215,7 @@ pub(super) fn adjustment(app: &mut LightcraftApp, ui: &mut egui::Ui, settings: &
 }
 
 /// Custom is a display state, not an actionable preset, as in the original menu.
-pub(super) fn preset(app: &mut LightcraftApp, ui: &mut egui::Ui, mode: WbMode) {
+pub(super) fn preset(app: &mut SnipeLightApp, ui: &mut egui::Ui, mode: WbMode) {
     // WB presets are actions, not live-preview values: use the SDK's existing value menu.
     // Its rows own real responses and its menu lifecycle handles keyboard focus on close.
     let t = crate::theme::Tokens::get(ui.ctx());
@@ -259,7 +259,7 @@ pub(super) fn preset(app: &mut LightcraftApp, ui: &mut egui::Ui, mode: WbMode) {
 
 /// A numeric value in the existing Color section, on its original displayed scale, on the shared develop slider
 /// row (the Kelvin temperature has Lightroom's track there).
-fn control(app: &mut LightcraftApp, ui: &mut egui::Ui, spec: &ControlSpec, value: f64, enabled: bool) {
+fn control(app: &mut SnipeLightApp, ui: &mut egui::Ui, spec: &ControlSpec, value: f64, enabled: bool) {
     let row = crate::widgets::SliderRow { spec, value, enabled, label: None, salt: egui::Id::unique(app.session.active()), record: None };
     let shown = crate::widgets::slider_field(ui, &row);
     if let Some(track) = shown.track
@@ -286,7 +286,7 @@ fn control(app: &mut LightcraftApp, ui: &mut egui::Ui, spec: &ControlSpec, value
     }
 }
 
-fn set(app: &mut LightcraftApp, spec: &ControlSpec, value: f64) -> Result<(), String> {
+fn set(app: &mut SnipeLightApp, spec: &ControlSpec, value: f64) -> Result<(), String> {
     let (id, value) = match spec.id {
         "wb.tempRel" => ("wb.temp", rel_to_k(value)),
         "wb.tintRel" => ("wb.tint", value),
@@ -295,20 +295,20 @@ fn set(app: &mut LightcraftApp, spec: &ControlSpec, value: f64) -> Result<(), St
     app.run("develop.set", json!({"control": id, "value": value})).map(|_| ())
 }
 
-/// SDK events are the same begin → live update → end transaction already used by LightCraft's
+/// SDK events are the same begin → live update → end transaction already used by SnipeLight's
 /// sliders. A typed commit or arrow-key Set is one complete transaction; Escape cancels the
 /// engine interaction, restoring its captured settings instead of creating an undo step.
-fn apply_number(app: &mut LightcraftApp, ctx: &egui::Context, spec: &ControlSpec, event: &EditEvent<f64>) {
+fn apply_number(app: &mut SnipeLightApp, ctx: &egui::Context, spec: &ControlSpec, event: &EditEvent<f64>) {
     apply(app, ctx, spec.id, spec.label, event, |app, value| set(app, spec, *value));
 }
 
 fn apply<T>(
-    app: &mut LightcraftApp,
+    app: &mut SnipeLightApp,
     ctx: &egui::Context,
     control: &str,
     label: &str,
     event: &EditEvent<T>,
-    mut set: impl FnMut(&mut LightcraftApp, &T) -> Result<(), String>,
+    mut set: impl FnMut(&mut SnipeLightApp, &T) -> Result<(), String>,
 ) {
     let key = egui::Id::unique(ACTIVE);
     let owns = |gesture| {
@@ -372,9 +372,9 @@ mod tests {
 
     use crate::headless::Headless;
     use crate::tests_fixtures::SyntheticLibrary;
-    use crate::{LightcraftApp, Services};
-    use lightcraft_catalog::PhotoId;
-    use lightcraft_develop::controls;
+    use crate::{SnipeLightApp, Services};
+    use snipelight_catalog::PhotoId;
+    use snipelight_develop::controls;
     use serde_json::json;
 
     const ADJUSTMENTS: [&str; 2] = ["color.vibrance", "color.saturation"];
@@ -684,7 +684,7 @@ mod tests {
         use crate::headless::HeadlessView;
 
         for id in ADJUSTMENTS {
-            let mut app = LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services::default());
+            let mut app = SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services::default());
             let photo = app.session.active().unwrap();
             let before = app.session.develop_of(photo).unwrap();
             let undo = app.session.undo.len();

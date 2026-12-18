@@ -67,8 +67,8 @@ fn key(key: Key) -> Vec<Event> {
 fn updates155_real_retry_then_local_success_and_dismissal() {
     let calls = Arc::new(AtomicUsize::new(0));
     let count = calls.clone();
-    let private = std::env::temp_dir().join(format!("lc-updates155-{}-{}", std::process::id(), lightcraft_preview::next_tick()));
-    let mut app = LightcraftApp::new(lightcraft_engine::Session::new(), Default::default());
+    let private = std::env::temp_dir().join(format!("lc-updates155-{}-{}", std::process::id(), snipelight_preview::next_tick()));
+    let mut app = SnipeLightApp::new(snipelight_engine::Session::new(), Default::default());
     app.updates_rt.updater = Updater::new(&crate::UPDATE_APP, env!("CARGO_PKG_VERSION"))
         .with_pins_path(private.join("no-pins.json"))
         .with_paths(craft_update::Paths::under(&private))
@@ -124,7 +124,7 @@ fn updates155_real_retry_then_local_success_and_dismissal() {
 
 #[test]
 fn updates155_status_visibility_keeps_offer_priority_and_notice_modeless() {
-    let mut app = LightcraftApp::new(lightcraft_engine::Session::new(), Default::default());
+    let mut app = SnipeLightApp::new(snipelight_engine::Session::new(), Default::default());
     // Static state policy also checks every status; result actions below drive the real controls.
     for status in [
         Status::Checking,
@@ -217,8 +217,8 @@ fn updates155_outside_primary_release_closes_but_notice_stays_modeless() {
 #[test]
 fn updates155_click_widget_hits_the_real_result_footer() {
     use crate::headless::Headless;
-    let private = std::env::temp_dir().join(format!("lc-updates155-hit-{}-{}", std::process::id(), lightcraft_preview::next_tick()));
-    let mut app = LightcraftApp::new(lightcraft_engine::Session::new(), Default::default());
+    let private = std::env::temp_dir().join(format!("lc-updates155-hit-{}-{}", std::process::id(), snipelight_preview::next_tick()));
+    let mut app = SnipeLightApp::new(snipelight_engine::Session::new(), Default::default());
     app.updates_rt.updater = Updater::new(&crate::UPDATE_APP, env!("CARGO_PKG_VERSION"))
         .with_pins_path(private.join("no-pins.json"))
         .with_paths(craft_update::Paths::under(&private))

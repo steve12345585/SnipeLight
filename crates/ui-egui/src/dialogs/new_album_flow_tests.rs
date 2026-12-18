@@ -2,9 +2,9 @@
 use super::*;
 use crate::{Services, headless::HeadlessView};
 use egui::{Event, Key, Modifiers, PointerButton, Pos2};
-use lightcraft_catalog::{HistoryStep, Op, Photo, PhotoId, Source, Version};
-use lightcraft_develop::DevelopSettings;
-use lightcraft_engine::{Selection, Session};
+use snipelight_catalog::{HistoryStep, Op, Photo, PhotoId, Source, Version};
+use snipelight_develop::DevelopSettings;
+use snipelight_engine::{Selection, Session};
 use serde_json::Value;
 use std::{collections::VecDeque, sync::Arc};
 const CLOCK: &str = "2026-10-01T12:00:00Z";
@@ -17,7 +17,7 @@ impl Drop for Drain {
         self.0.shapes.clear();
     }
 }
-fn model() -> LightcraftApp {
+fn model() -> SnipeLightApp {
     let mut session = Session::new();
     session.clock = Box::new(|| CLOCK.into());
     session.xmp.auto_write = false;
@@ -36,7 +36,7 @@ fn model() -> LightcraftApp {
         session.commit("Fixture", Op::AddPhoto { photo: Box::new(p) }).unwrap();
     }
     session.selection = Selection::single(PhotoId(101));
-    let mut app = LightcraftApp::new(session, Services { png: None, local_places: Some(vec![]), ..Default::default() });
+    let mut app = SnipeLightApp::new(session, Services { png: None, local_places: Some(vec![]), ..Default::default() });
     app.set_simulated_clock(Some(0.0));
     assert_eq!(app.run("album.create", json!({"name":"Parent folder","folder":true})).unwrap()["id"], 1);
     assert_eq!(app.run("album.create", json!({"name":"Unrelated album","addSelected":true})).unwrap()["id"], 2);
@@ -48,10 +48,10 @@ fn model() -> LightcraftApp {
     app.ui.settings.external_editor = "protected preference".into();
     app
 }
-fn history(entries: &[lightcraft_engine::UndoEntry]) -> Value {
+fn history(entries: &[snipelight_engine::UndoEntry]) -> Value {
     json!(entries.iter().map(|entry| json!({"label":entry.label,"op":entry.op,"folder":format!("{:?}",entry.folder)})).collect::<Vec<_>>())
 }
-fn document(app: &LightcraftApp) -> Value {
+fn document(app: &SnipeLightApp) -> Value {
     let s = &app.session;
     json!({"catalog":s.catalog,"revision":s.catalog.revision,"selection":s.selection,"previousActive":s.previous_active,
         "undo":history(&s.undo),"redo":history(&s.redo),"journal":s.journal,"commits":s.commits(),
@@ -62,8 +62,8 @@ fn document(app: &LightcraftApp) -> Value {
         "templates":s.print_templates,"effects":s.mask_effects,"keywordSets":s.keyword_sets,"keywordSet":s.keyword_set})
 }
 struct Fixture {
-    app: LightcraftApp,
-    oracle: LightcraftApp,
+    app: SnipeLightApp,
+    oracle: SnipeLightApp,
     ctx: egui::Context,
     tick: u32,
     widgets: Vec<(String, egui::Rect)>,
@@ -316,7 +316,7 @@ fn create_album_pointer_toggle_excludes_selection_and_keeps_parent_history_and_u
     let id = f.arm("Excluded", false, false);
     f.click("button:dialogOk");
     f.committed(id);
-    assert!(f.app.session.catalog.album(lightcraft_catalog::AlbumId(id)).unwrap().photos.is_empty());
+    assert!(f.app.session.catalog.album(snipelight_catalog::AlbumId(id)).unwrap().photos.is_empty());
     f.undo_redo();
 }
 #[test]
@@ -325,10 +325,10 @@ fn create_album_includes_only_selected_library_ids_and_preserves_local_and_other
     let id = f.arm("Included", false, true);
     f.key(Key::Enter);
     f.committed(id);
-    let album = f.app.session.catalog.album(lightcraft_catalog::AlbumId(id)).unwrap();
+    let album = f.app.session.catalog.album(snipelight_catalog::AlbumId(id)).unwrap();
     assert_eq!(album.photos, vec![PhotoId(101)]);
-    assert_eq!(album.parent, Some(lightcraft_catalog::AlbumId(1)));
-    assert_eq!(f.app.session.catalog.album(lightcraft_catalog::AlbumId(2)).unwrap().photos, vec![PhotoId(101)]);
+    assert_eq!(album.parent, Some(snipelight_catalog::AlbumId(1)));
+    assert_eq!(f.app.session.catalog.album(snipelight_catalog::AlbumId(2)).unwrap().photos, vec![PhotoId(101)]);
     assert!(f.app.session.catalog.photo(PhotoId(103)).unwrap().local);
     f.undo_redo();
 }
@@ -340,7 +340,7 @@ fn create_album_folder_and_empty_selection_hide_include_without_adding_photos() 
         let id = f.arm(name, folder, true);
         f.key(Key::Enter);
         f.committed(id);
-        let album = f.app.session.catalog.album(lightcraft_catalog::AlbumId(id)).unwrap();
+        let album = f.app.session.catalog.album(snipelight_catalog::AlbumId(id)).unwrap();
         assert_eq!(album.folder, folder);
         assert!(album.photos.is_empty());
         f.undo_redo();

@@ -2,14 +2,14 @@ use super::hdr_flow::{LayoutFlow, hdr_histogram_key, sdr_histogram_key};
 #[cfg(test)]
 use super::sliders::reset_tip;
 use super::{
-    Align2, Color32, Histogram, Icon, LightcraftApp, PhotoId, Rect, RichText, RightPanel, Sense, Slot, Stroke, Tokens, divider, json, paint, pos2,
+    Align2, Color32, Histogram, Icon, SnipeLightApp, PhotoId, Rect, RichText, RightPanel, Sense, Slot, Stroke, Tokens, divider, json, paint, pos2,
     register, vec2,
 };
 
 // ------------------------------------------------------------------------------ histogram
 
 /// The current photo's output histogram (separate from the Tone Curve's input).
-pub(super) fn preview_histogram(app: &LightcraftApp, id: PhotoId) -> Option<lightcraft_raster::Histogram> {
+pub(super) fn preview_histogram(app: &SnipeLightApp, id: PhotoId) -> Option<snipelight_raster::Histogram> {
     app.renderer
         .textures
         .get(&Slot::Main)
@@ -48,7 +48,7 @@ fn live_hdr_histogram(live: Option<&(PhotoId, u64, Histogram)>, id: PhotoId, dra
 
 /// Right-click menu of the histogram: one checkable row per scope, shown or hidden under the histogram. Each choice
 /// goes through the scope's toggling command and says what it did, as the menu closes away from the keyboard focus.
-fn scope_menu(app: &mut LightcraftApp, ui: &mut egui::Ui) {
+fn scope_menu(app: &mut SnipeLightApp, ui: &mut egui::Ui) {
     use craft::ui::contract::{Props as _, Show as _};
     use craft::ui::menu::MenuItem;
 
@@ -71,7 +71,7 @@ fn scope_menu(app: &mut LightcraftApp, ui: &mut egui::Ui) {
 
 /// The histogram, its clipping buttons and the EXIF strip, drawn above the Edit panel's scrolling sliders
 /// ([`crate::panels::right::show`]).
-pub(crate) fn histogram(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
+pub(crate) fn histogram(app: &mut SnipeLightApp, ui: &mut egui::Ui, id: PhotoId) {
     let t = Tokens::get(ui.ctx());
     let w = ui.available_width();
     let hdr_edit = app.session.develop_of(id).is_some_and(|d| d.hdr.enabled);
@@ -79,7 +79,7 @@ pub(crate) fn histogram(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId)
     // gives one (at its own pace: the drafts don't wait for it)
     let interacting = app.session.interaction.is_some();
     if interacting && hdr_edit {
-        let edge = lightcraft_pipeline::HDR_HISTOGRAM_DRAG_EDGE;
+        let edge = snipelight_pipeline::HDR_HISTOGRAM_DRAG_EDGE;
         if let Some(job) = app.session.render_job(id, edge, edge, false, app.ui.right != RightPanel::Crop)
             && app.renderer.live_hdr_histogram.as_ref().is_none_or(|l| l.1 != job.key)
         {
@@ -141,7 +141,7 @@ pub(crate) fn histogram(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId)
         let white = Color32::from_rgb(228, 228, 230);
         bar(plot.left(), x0 - 1.0, white);
         let stops = b.stops.round().max(1.0) as usize;
-        let bands = lightcraft_pipeline::visualize::HDR_BANDS;
+        let bands = snipelight_pipeline::visualize::HDR_BANDS;
         let colours = app.ui.hdr_visualize;
         for k in 0..stops {
             let c = if colours { bands.get(k).or(bands.last()).copied().unwrap_or([255, 255, 255]) } else { [228, 228, 230] };
@@ -266,12 +266,12 @@ pub(crate) fn histogram(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId)
 // ------------------------------------------------------------------------------ soft proofing
 
 /// The Soft Proofing strip under the histogram: proof profile, gamut warnings, Create Proof Copy.
-pub(super) fn soft_proofing(app: &mut LightcraftApp, ui: &mut egui::Ui, id: PhotoId) {
+pub(super) fn soft_proofing(app: &mut SnipeLightApp, ui: &mut egui::Ui, id: PhotoId) {
     use craft::ui::buttons::Button;
     use craft::ui::contract::{Props as _, Show as _, ShowContainer as _, Trigger};
     use craft::ui::controls::disclosure::DisclosureGlyph;
     use craft::ui::menu::{Menu, MenuItem};
-    use lightcraft_engine::pipeline::OutputSpace;
+    use snipelight_engine::pipeline::OutputSpace;
     let t = Tokens::get(ui.ctx());
     egui::Frame::NONE.inner_margin(egui::Margin { left: 24, right: 22, top: 8, bottom: 6 }).show(ui, |ui| {
         ui.horizontal(|ui| {
@@ -394,10 +394,10 @@ fn proof_button(ui: &mut egui::Ui, id: &str, label: &str, selected: bool) -> boo
 }
 
 /// Edit local proposals only; the caller retains the device-profile gate and command dispatch.
-fn proof_options(ui: &mut egui::Ui, intent: &mut lightcraft_engine::proof::ProofIntent, paper: &mut bool) {
+fn proof_options(ui: &mut egui::Ui, intent: &mut snipelight_engine::proof::ProofIntent, paper: &mut bool) {
     use craft::ui::choice::Checkbox;
     use craft::ui::contract::{Bind, Props as _, Show as _};
-    use lightcraft_engine::proof::ProofIntent;
+    use snipelight_engine::proof::ProofIntent;
     let mut proposed = *intent;
     ui.horizontal(|ui| {
         ui.label(RichText::new(crate::i18n::tr("Intent:")).color(Tokens::get(ui.ctx()).text_label));

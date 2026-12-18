@@ -6,13 +6,13 @@
 //! The map is never online in tests.
 
 use egui::{Pos2, Rect};
-use lightcraft_catalog::PhotoId;
-use lightcraft_engine::map::Viewport;
-use lightcraft_geom::{LatLon, Point};
+use snipelight_catalog::PhotoId;
+use snipelight_engine::map::Viewport;
+use snipelight_geom::{LatLon, Point};
 use serde_json::{Value, json};
 
 use crate::headless::Headless;
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 /// Paris ×3 (a few hundred metres apart), London ×2, New York ×1.
 const PLACES: [(f64, f64); 6] =
@@ -21,7 +21,7 @@ const PLACES: [(f64, f64); 6] =
 /// The demo library in the Map view at 1300 × 1000, the first six photos at [`PLACES`].
 fn demo() -> (Headless, Vec<u64>) {
     let mut h = Headless::new(
-        LightcraftApp::new(lightcraft_engine::Session::with_demo(), Services { png: None, ..Default::default() }),
+        SnipeLightApp::new(snipelight_engine::Session::with_demo(), Services { png: None, ..Default::default() }),
         [1300.0, 1000.0],
         1.0,
     );
@@ -339,7 +339,7 @@ fn the_first_showing_fits_the_photos_and_counts_those_without_gps() {
     assert!(widget(&h, "map:hoverThumb").is_some(), "a thumbnail over the hovered pin");
     assert!(state(&mut h)["hovered"].is_array());
     // an empty library: no pins, no note, nothing breaks
-    let mut e = Headless::new(LightcraftApp::new(lightcraft_engine::Session::new(), Services::default()), [900.0, 700.0], 1.0);
+    let mut e = Headless::new(SnipeLightApp::new(snipelight_engine::Session::new(), Services::default()), [900.0, 700.0], 1.0);
     e.app.run("view.map", json!({})).unwrap();
     frames(&mut e, 3);
     let s = state(&mut e);

@@ -1,4 +1,4 @@
-//! Never write over an original: exports, renders and other files LightCraft writes for the user
+//! Never write over an original: exports, renders and other files SnipeLight writes for the user
 //! must not land on a catalogued photo's own file (or its XMP sidecar), whatever the conflict
 //! setting or exact path asked for. [`OriginalGuard`] is a snapshot of the library's originals
 //! that answers "would writing here replace one?" by file identity (the same file under another
@@ -9,8 +9,8 @@ use std::path::{Path, PathBuf};
 #[cfg(not(any(unix, windows)))]
 use std::time::SystemTime;
 
-use lightcraft_catalog::safe_file::{same_file, same_file_strict};
-use lightcraft_catalog::{Catalog, Source};
+use snipelight_catalog::safe_file::{same_file, same_file_strict};
+use snipelight_catalog::{Catalog, Source};
 
 /// The directory entry a screenshot is about to write, pinned at request admission.
 ///
@@ -165,7 +165,7 @@ impl OriginalGuard {
             let same = if hard_links {
                 same_file_strict(p, target).map_err(|e| {
                     format!(
-                        "{}: LightCraft cannot tell whether this is {what} in the library ({e}) and never writes over an original (choose another folder or file name)",
+                        "{}: SnipeLight cannot tell whether this is {what} in the library ({e}) and never writes over an original (choose another folder or file name)",
                         target.display()
                     )
                 })?
@@ -174,7 +174,7 @@ impl OriginalGuard {
             };
             if same {
                 return Err(format!(
-                    "{} is {what} in the library: LightCraft never writes over an original (choose another folder or file name)",
+                    "{} is {what} in the library: SnipeLight never writes over an original (choose another folder or file name)",
                     target.display()
                 ));
             }
@@ -374,7 +374,7 @@ impl crate::Session {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use lightcraft_catalog::{Op, Photo, PhotoId};
+    use snipelight_catalog::{Op, Photo, PhotoId};
 
     #[test]
     fn originals_and_their_sidecars_are_protected_by_identity() {
@@ -416,7 +416,7 @@ mod tests {
         let made = std::os::windows::fs::symlink_file(&real, &link);
         if let Err(e) = made {
             let _ = std::fs::remove_dir_all(&d);
-            lightcraft_testkit::skip!(System, "can't create a symlink here ({e}); Windows needs Developer Mode or an admin shell");
+            snipelight_testkit::skip!(System, "can't create a symlink here ({e}); Windows needs Developer Mode or an admin shell");
             return;
         }
         let mut c = Catalog::default();
@@ -463,7 +463,7 @@ mod tests {
         let made = std::os::windows::fs::symlink_file(&real, &link);
         if let Err(e) = made {
             let _ = std::fs::remove_dir_all(&d);
-            lightcraft_testkit::skip!(System, "can't create a symlink here ({e}); Windows needs Developer Mode or an admin shell");
+            snipelight_testkit::skip!(System, "can't create a symlink here ({e}); Windows needs Developer Mode or an admin shell");
             return;
         }
         let mut g = OriginalGuard::default();
@@ -493,7 +493,7 @@ mod tests {
         let made = std::os::windows::fs::symlink_file(d.join("out/missing.jpg"), &link);
         if let Err(e) = made {
             let _ = std::fs::remove_dir_all(&d);
-            lightcraft_testkit::skip!(System, "can't create a symlink here ({e}); Windows needs Developer Mode or an admin shell");
+            snipelight_testkit::skip!(System, "can't create a symlink here ({e}); Windows needs Developer Mode or an admin shell");
             return;
         }
         let mut g = OriginalGuard::default();
@@ -562,7 +562,7 @@ mod tests {
         if std::fs::read_dir(d.join("lib")).is_ok() {
             std::fs::set_permissions(d.join("lib"), std::fs::Permissions::from_mode(0o755)).unwrap();
             let _ = std::fs::remove_dir_all(&d);
-            lightcraft_testkit::skip!(System, "a -wx folder can still be listed here (running as root?), so the per-entry fallback can't be tested");
+            snipelight_testkit::skip!(System, "a -wx folder can still be listed here (running as root?), so the per-entry fallback can't be tested");
             return;
         }
         let g = OriginalGuard::new(&c);
@@ -705,7 +705,7 @@ mod tests {
         if backup_open(&original) && backup_open(&linked) {
             assert!(refused.contains("is the original"), "{refused}");
             assert!(!refused.contains("cannot tell whether"), "{refused}");
-            lightcraft_testkit::skip!(
+            snipelight_testkit::skip!(
                 System,
                 "a backup-semantics open gets past share_mode(0) here (SeBackupPrivilege is enabled), so the \"cannot tell whether\" refusal can't be tested"
             );

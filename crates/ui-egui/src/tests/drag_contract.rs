@@ -8,7 +8,7 @@ use egui::{Pos2, Rect};
 use serde_json::json;
 
 use crate::headless::Headless;
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 const T: Duration = Duration::from_secs(20);
 const SETTLE: Duration = Duration::from_secs(120);
@@ -17,7 +17,7 @@ const SETTLE: Duration = Duration::from_secs(120);
 /// in a window tall enough for every row to be on screen.
 fn app() -> Headless {
     let services = Services { png: None, ..Default::default() };
-    let mut h = Headless::new(LightcraftApp::new(lightcraft_engine::Session::with_demo(), services), [1600.0, 2600.0], 1.0);
+    let mut h = Headless::new(SnipeLightApp::new(snipelight_engine::Session::with_demo(), services), [1600.0, 2600.0], 1.0);
     let hidden = |id: &str| json!({"id": id, "hidden": true});
     let r = h.request(
         "ui.set",
@@ -96,11 +96,11 @@ fn select(h: &mut Headless, ids: &[u64]) {
 }
 
 fn members(h: &Headless, album: u64) -> Vec<u64> {
-    h.app.session.catalog.album(lightcraft_catalog::AlbumId(album)).map(|a| a.photos.iter().map(|p| p.0).collect()).unwrap_or_default()
+    h.app.session.catalog.album(snipelight_catalog::AlbumId(album)).map(|a| a.photos.iter().map(|p| p.0).collect()).unwrap_or_default()
 }
 
 fn keywords_of(h: &Headless, id: u64) -> Vec<String> {
-    h.app.session.catalog.photo(lightcraft_catalog::PhotoId(id)).map(|p| p.meta.keywords.clone()).unwrap_or_default()
+    h.app.session.catalog.photo(snipelight_catalog::PhotoId(id)).map(|p| p.meta.keywords.clone()).unwrap_or_default()
 }
 
 /// Two photos of the grid that are not in `album`, and one that is.
@@ -346,7 +346,7 @@ fn a_drop_on_an_album_that_adds_nothing_does_nothing() {
 /// Local one stays out instead of only "Already in".
 #[test]
 fn an_album_row_explains_the_local_photos_of_a_drag_it_adds_nothing_of() {
-    use lightcraft_catalog::{Op, Photo, Source};
+    use snipelight_catalog::{Op, Photo, Source};
     let mut h = app();
     let (_, inside) = photos_around(&mut h, GARDEN);
     let id = h.app.session.catalog.alloc_photo_id();

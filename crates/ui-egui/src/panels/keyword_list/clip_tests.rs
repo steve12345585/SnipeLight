@@ -4,7 +4,7 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 use crate::headless::Headless;
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 const T: Duration = Duration::from_secs(20);
 const SETTLE: Duration = Duration::from_secs(120);
@@ -25,11 +25,11 @@ fn coords(rect: egui::Rect) -> Value {
 
 #[test]
 fn scrolled_actual_keyword_hit_map_excludes_hidden_rows_and_controls() {
-    let mut session = lightcraft_engine::Session::with_demo();
+    let mut session = snipelight_engine::Session::with_demo();
     for n in 0..50 {
         session.execute("keyword.create", &json!({"name": format!("Seam clip {n:02}")})).expect("fixture keyword");
     }
-    let app = LightcraftApp::new(session, Services { png: None, ..Default::default() });
+    let app = SnipeLightApp::new(session, Services { png: None, ..Default::default() });
     let mut h = Headless::new(app, [1400.0, 760.0], 1.0);
     // (a photo is selected: the framework's tick takes no pointer or keys while there is nothing to tick for)
     let first: Vec<u64> = h.app.session.visible_cloned().iter().take(1).map(|p| p.0).collect();

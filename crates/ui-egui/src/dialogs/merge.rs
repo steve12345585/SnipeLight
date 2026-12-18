@@ -1,11 +1,11 @@
 //! Photo Merge in the UI: the HDR / Panorama / HDR Panorama dialog (options + live preview) and
 //! the background merge jobs.
 //!
-//! Previews and the final merge run [`lightcraft_engine::merge::MergeJob`]s on worker threads with
+//! Previews and the final merge run [`snipelight_engine::merge::MergeJob`]s on worker threads with
 //! progress and cancellation; the window stays responsive. Changing an option cancels the running
 //! preview and starts a new one. The final merge keeps running after the dialog closes (progress
 //! in the activity stack); when it finishes, the result is written, imported and selected
-//! ([`lightcraft_engine::Session::finish_merge`]).
+//! ([`snipelight_engine::Session::finish_merge`]).
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, channel};
@@ -18,13 +18,13 @@ use craft::ui::display::{Shade, Text};
 use craft::ui::text::NumberField;
 use craft::ui::value_drag::Slider;
 
-use lightcraft_catalog::PhotoId;
-use lightcraft_engine::activity::{Cancel, TaskGuard, Unit};
-use lightcraft_engine::merge::{MergeJob, MergeOutput};
+use snipelight_catalog::PhotoId;
+use snipelight_engine::activity::{Cancel, TaskGuard, Unit};
+use snipelight_engine::merge::{MergeJob, MergeOutput};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::LightcraftApp;
+use crate::SnipeLightApp;
 
 /// The dialog's options (also the parameters of the `merge.*` commands).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -146,8 +146,8 @@ impl MergeState {
     }
 }
 
-fn spawn(app: &LightcraftApp, options: &MergeDialog, ids: &[PhotoId], preview: bool) -> Result<MergeTask, String> {
-    let (kind, finish) = lightcraft_engine::merge::parse(&options.command, &options.params()).map_err(|e| e.to_string())?;
+fn spawn(app: &SnipeLightApp, options: &MergeDialog, ids: &[PhotoId], preview: bool) -> Result<MergeTask, String> {
+    let (kind, finish) = snipelight_engine::merge::parse(&options.command, &options.params()).map_err(|e| e.to_string())?;
     let job = app.session.plan_merge(kind, finish, ids, preview).map_err(|e| e.to_string())?;
     let progress = Arc::new(Mutex::new((0.0, "Starting".to_string())));
     let cancel = Arc::new(AtomicBool::new(false));
@@ -176,14 +176,14 @@ fn spawn(app: &LightcraftApp, options: &MergeDialog, ids: &[PhotoId], preview: b
 /// The options of the last merge of kind `command` started (kept in the library preferences), or
 /// the defaults the first time. Fields missing from an older or hand-edited prefs.json take their
 /// defaults; options that don't parse at all fall back to the defaults.
-pub fn last_options(app: &LightcraftApp, command: &str) -> MergeDialog {
+pub fn last_options(app: &SnipeLightApp, command: &str) -> MergeDialog {
     let saved = app.session.last_merge.get(command).and_then(|v| serde_json::from_value::<MergeDialog>(v.clone()).ok());
     MergeDialog { command: command.into(), ..saved.unwrap_or_default() }
 }
 
 /// Set the photos the dialog merges. A preview of other photos is dropped and its task cancelled: the dialog compares
 /// a preview's options only, so it would go on describing the photos it was made from.
-fn set_ids(app: &mut LightcraftApp, ids: Vec<PhotoId>) {
+fn set_ids(app: &mut SnipeLightApp, ids: Vec<PhotoId>) {
     app.merge.ids = ids;
     app.merge.preview = None;
     app.merge.preview_pixels = None;
@@ -194,7 +194,7 @@ fn set_ids(app: &mut LightcraftApp, ids: Vec<PhotoId>) {
 }
 
 /// Open the merge dialog for the selection, with the options of the last merge of this kind.
-pub fn open(app: &mut LightcraftApp, command: &str) -> Result<Value, String> {
+pub fn open(app: &mut SnipeLightApp, command: &str) -> Result<Value, String> {
     let ids = app.session.selected();
     if ids.len() < 2 {
         return Err("select at least 2 photos to merge".into());
@@ -208,7 +208,7 @@ pub fn open(app: &mut LightcraftApp, command: &str) -> Result<Value, String> {
 }
 
 /// Start the full-resolution merge (the dialog's Merge button / `ui.dialog.confirm`).
-pub fn start_final(app: &mut LightcraftApp, opts: &MergeDialog) -> Result<Value, String> {
+pub fn start_final(app: &mut SnipeLightApp, opts: &MergeDialog) -> Result<Value, String> {
     if app.merge.final_task.is_some() {
         return Err("a merge is already running".into());
     }
@@ -231,7 +231,7 @@ pub fn start_final(app: &mut LightcraftApp, opts: &MergeDialog) -> Result<Value,
 
 /// Merge the selection without the dialog, with the options last used for `command` (the
 /// defaults the first time).
-pub fn start_last(app: &mut LightcraftApp, command: &str) -> Result<Value, String> {
+pub fn start_last(app: &mut SnipeLightApp, command: &str) -> Result<Value, String> {
     let ids = app.session.selected();
     if ids.len() < 2 {
         return Err("select at least 2 photos to merge".into());
@@ -243,14 +243,14 @@ pub fn start_last(app: &mut LightcraftApp, command: &str) -> Result<Value, Strin
 
 /// HDR for Each Bracket Set (`merge.hdrBatch`): merge each bracket set among the photos in the background, one after
 /// the other, with the options last used for HDR (the defaults the first time).
-pub fn start_batch(app: &mut LightcraftApp, p: &Value) -> Result<Value, String> {
+pub fn start_batch(app: &mut SnipeLightApp, p: &Value) -> Result<Value, String> {
     if app.merge.final_task.is_some() {
         return Err("a merge is already running".into());
     }
     let ids = app.session.targets(p).map_err(|e| e.to_string())?;
     let sets = app.session.catalog.bracket_sets(&ids);
     if sets.is_empty() {
-        return Err(lightcraft_engine::merge::NO_BRACKET_SETS.into());
+        return Err(snipelight_engine::merge::NO_BRACKET_SETS.into());
     }
     let n = sets.len();
     app.merge.batch = sets.into();
@@ -259,7 +259,7 @@ pub fn start_batch(app: &mut LightcraftApp, p: &Value) -> Result<Value, String> 
 }
 
 /// Start the next bracket set of a batch, if any.
-fn next_in_batch(app: &mut LightcraftApp) -> Result<(), String> {
+fn next_in_batch(app: &mut SnipeLightApp) -> Result<(), String> {
     let Some(ids) = app.merge.batch.pop_front() else { return Ok(()) };
     set_ids(app, ids);
     let opts = last_options(app, "merge.hdr");
@@ -267,7 +267,7 @@ fn next_in_batch(app: &mut LightcraftApp) -> Result<(), String> {
 }
 
 /// Per frame: keep the preview in sync with the dialog's options, collect finished jobs.
-pub fn poll(app: &mut LightcraftApp, ctx: &egui::Context) {
+pub fn poll(app: &mut SnipeLightApp, ctx: &egui::Context) {
     // a cancelled preview is done once its thread has sent its result or gone
     if let Some(t) = &app.merge.retiring {
         match t.rx.try_recv() {
@@ -349,7 +349,7 @@ pub fn poll(app: &mut LightcraftApp, ctx: &egui::Context) {
                 } else {
                     "HDR"
                 });
-                match r.map_err(lightcraft_engine::EngineError::Other).and_then(|out| app.session.finish_merge(&t.job, out)) {
+                match r.map_err(snipelight_engine::EngineError::Other).and_then(|out| app.session.finish_merge(&t.job, out)) {
                     Ok(v) => finished(app, ctx, what, v),
                     Err(_) if t.cancel.load(Ordering::Relaxed) => {
                         // cancelling one merge of a batch stops the batch
@@ -390,7 +390,7 @@ pub fn poll(app: &mut LightcraftApp, ctx: &egui::Context) {
 
 /// A merge finished and was added (`what`: "Panorama", …; `info`: its result): say so, and when it left photos out,
 /// name them in a dialog that stays until closed (shown by [`poll`] once no other dialog is open).
-pub(crate) fn finished(app: &mut LightcraftApp, ctx: &egui::Context, what: &str, info: Value) {
+pub(crate) fn finished(app: &mut SnipeLightApp, ctx: &egui::Context, what: &str, info: Value) {
     let message = added_message(what, &info);
     if let Some(dialog) = result_dialog(&message, &info) {
         app.merge.pending_result = Some(dialog);
@@ -412,7 +412,7 @@ pub fn result_body(ui: &mut egui::Ui, summary: &str, omitted: &[String]) {
     let t = crate::theme::Tokens::get(ui.ctx());
     let r = ui.add(egui::Label::new(egui::RichText::new(summary).strong().color(t.caution)).wrap());
     ui.ctx().accesskit_node_builder(r.id, |node| node.set_live(egui::accesskit::Live::Polite));
-    ui.label(crate::i18n::tr("LightCraft could not align these photos with the included set, so the panorama leaves them out."));
+    ui.label(crate::i18n::tr("SnipeLight could not align these photos with the included set, so the panorama leaves them out."));
     omitted_names(ui, omitted.iter().map(String::as_str));
 }
 
@@ -449,7 +449,7 @@ fn omitted_photos(ui: &mut egui::Ui, info: &Value) {
     let Some(omitted) = info["omitted"].as_array().filter(|v| !v.is_empty()) else { return };
     let t = crate::theme::Tokens::get(ui.ctx());
     ui.label(egui::RichText::new(inclusion_summary(info)).strong().color(t.caution));
-    ui.label(crate::i18n::tr("LightCraft could not align these photos with the included set. Review the preview before merging."));
+    ui.label(crate::i18n::tr("SnipeLight could not align these photos with the included set. Review the preview before merging."));
     omitted_names(ui, omitted.iter().filter_map(|photo| photo["path"].as_str()));
 }
 
@@ -463,7 +463,7 @@ fn omitted_names<'a>(ui: &mut egui::Ui, paths: impl Iterator<Item = &'a str>) {
     });
 }
 
-fn last_failed_matches(app: &LightcraftApp, opts: &MergeDialog) -> bool {
+fn last_failed_matches(app: &SnipeLightApp, opts: &MergeDialog) -> bool {
     app.merge.failed_options.as_ref().is_some_and(|(ids, o)| ids == &app.merge.ids && o == opts)
 }
 
@@ -492,7 +492,7 @@ fn preview_rect(area: egui::Rect, size: [usize; 2], ppp: f32, zoom: Option<(f32,
 }
 
 /// Click on the preview: zoom in on the point clicked, or back out; drag pans while zoomed in.
-fn preview_input(app: &mut LightcraftApp, ui: &egui::Ui, clicked: bool, resp: &egui::Response, img: egui::Rect) {
+fn preview_input(app: &mut SnipeLightApp, ui: &egui::Ui, clicked: bool, resp: &egui::Response, img: egui::Rect) {
     let zoomed = app.merge.zoom.is_some();
     if resp.hovered() {
         let cursor = match (zoomed, resp.dragged()) {
@@ -518,7 +518,7 @@ fn preview_input(app: &mut LightcraftApp, ui: &egui::Ui, clicked: bool, resp: &e
 }
 
 /// The dialog body (options on the left, preview on the right).
-pub fn body(app: &mut LightcraftApp, ui: &mut egui::Ui, opts: &mut MergeDialog) {
+pub fn body(app: &mut SnipeLightApp, ui: &mut egui::Ui, opts: &mut MergeDialog) {
     let t = crate::theme::Tokens::get(ui.ctx());
     ui.horizontal_top(|ui| {
         // preview
@@ -604,7 +604,7 @@ pub fn body(app: &mut LightcraftApp, ui: &mut egui::Ui, opts: &mut MergeDialog) 
 }
 
 /// What the dialog says when JPEG (or other display-encoded) brackets are merged without undoing the camera's tone
-/// curve: `code` is the merge's `linearReason` (`lightcraft_merge::response::Linear::code`).
+/// curve: `code` is the merge's `linearReason` (`snipelight_merge::response::Linear::code`).
 fn linear_notice(code: &str) -> Option<&'static str> {
     Some(crate::i18n::tr(match code {
         "noExposureTimes" => "Merged without undoing the camera's tone curve: a photo has no exposure time to measure it with.",
@@ -718,32 +718,32 @@ fn options(ui: &mut egui::Ui, opts: &mut MergeDialog, photo_count: usize) {
     }
 }
 
-const BOUNDARY_WARP: lightcraft_develop::ControlSpec = lightcraft_develop::ControlSpec {
+const BOUNDARY_WARP: snipelight_develop::ControlSpec = snipelight_develop::ControlSpec {
     id: "merge.boundaryWarp",
     label: "Boundary Warp",
-    section: lightcraft_develop::Section::Light,
+    section: snipelight_develop::Section::Light,
     min: 0.0,
     max: 100.0,
     default: 0.0,
     step: 1.0,
     decimals: 0,
-    track: lightcraft_develop::Track::Plain,
+    track: snipelight_develop::Track::Plain,
 };
-const BRACKET: lightcraft_develop::ControlSpec = lightcraft_develop::ControlSpec {
+const BRACKET: snipelight_develop::ControlSpec = snipelight_develop::ControlSpec {
     id: "merge.bracket",
     label: "Photos per bracket (0 = auto)",
-    section: lightcraft_develop::Section::Light,
+    section: snipelight_develop::Section::Light,
     min: 0.0,
     max: 9.0,
     default: 0.0,
     step: 1.0,
     decimals: 0,
-    track: lightcraft_develop::Track::Plain,
+    track: snipelight_develop::Track::Plain,
 };
 
 /// Keep the product's hover Up/Down shortcut (Shift = five steps) beside the SDK's
 /// focused slider navigation. Text editing always owns its own arrow keys.
-fn hover_keys(ui: &mut egui::Ui, spec: &lightcraft_develop::ControlSpec, row: egui::Rect, track_key: egui::Id, value: &mut f64) {
+fn hover_keys(ui: &mut egui::Ui, spec: &snipelight_develop::ControlSpec, row: egui::Rect, track_key: egui::Id, value: &mut f64) {
     if measuring(ui)
         || !ui.is_enabled()
         || !ui.rect_contains_pointer(row)
@@ -791,7 +791,7 @@ fn hover_keys(ui: &mut egui::Ui, spec: &lightcraft_develop::ControlSpec, row: eg
     }
 }
 
-fn num(ui: &mut egui::Ui, spec: &lightcraft_develop::ControlSpec, value: &mut f64) -> bool {
+fn num(ui: &mut egui::Ui, spec: &snipelight_develop::ControlSpec, value: &mut f64) -> bool {
     let before = *value;
     let mut current = before;
     let label = ui.label(crate::i18n::tr(spec.label));
@@ -820,7 +820,7 @@ fn num(ui: &mut egui::Ui, spec: &lightcraft_develop::ControlSpec, value: &mut f6
                 .id_salt(("merge-slider", spec.id))
                 .label(crate::i18n::tr(spec.label))
                 .step(spec.step)
-                // LightCraft's slider keys: Shift steps five times, as the develop sliders do (`widgets::slider`).
+                // SnipeLight's slider keys: Shift steps five times, as the develop sliders do (`widgets::slider`).
                 .key_policy(craft::ui::runtime::keys::ScalarKeyPolicy::new(spec.step).model_step(spec.step).shift_factor(5.0))
                 .show_at(ui, rect)
         });

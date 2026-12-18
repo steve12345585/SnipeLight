@@ -7,11 +7,11 @@
 //! its settings).
 //!
 //! Split like [`super::recheck`] so the app probes on a worker thread: [`missing`] lists what to probe (no
-//! file-system calls), [`probe`] reads the files without the session, [`apply`] applies the results as LightCraft's
+//! file-system calls), [`probe`] reads the files without the session, [`apply`] applies the results as SnipeLight's
 //! own bookkeeping (journaled, not an undo step). Agents and tests use `library.refreshLensProfiles`.
 
-use lightcraft_catalog::{Catalog, Op, Photo, PhotoId};
-use lightcraft_develop::LensSource;
+use snipelight_catalog::{Catalog, Op, Photo, PhotoId};
+use snipelight_develop::LensSource;
 use serde_json::{Value, json};
 
 use super::{CommandSpec, always, bad, cmd};
@@ -63,7 +63,7 @@ fn lookup_key(cat: &Catalog, p: &Photo, copies: &std::collections::HashMap<Photo
 /// Library raws with a file, no lens profile and a lens the database `db` knows by name (`ids`: only these; virtual
 /// copies follow the photo they were copied from). With `again` (the database's files were replaced, or an agent
 /// asked for every photo), also the raws whose profile came from the database (the new data may give another one, or
-/// none) and the raws whose file named no lens when they were imported (a newer LightCraft may read their lens).
+/// none) and the raws whose file named no lens when they were imported (a newer SnipeLight may read their lens).
 ///
 /// A library-wide listing (`ids` `None`, not `again`) leaves out the photos whose file was already read against
 /// this database and gave no profile ([`Photo::lens_checked`], issue #3767): knowing a lens by name here doesn't
@@ -71,7 +71,7 @@ fn lookup_key(cat: &Catalog, p: &Photo, copies: &std::collections::HashMap<Photo
 /// a shot needs a focal length, a profile a usable calibration, ...), and such a file would otherwise be read again
 /// every time a library opens. Photos asked for by id (Enable Lens Corrections ticked) are read regardless.
 /// No file-system calls.
-pub fn missing(cat: &Catalog, db: &lightcraft_lensdb::LensDb, ids: Option<&[PhotoId]>, again: bool) -> Vec<Missing> {
+pub fn missing(cat: &Catalog, db: &snipelight_lensdb::LensDb, ids: Option<&[PhotoId]>, again: bool) -> Vec<Missing> {
     missing_with(cat, ids, again, &crate::lens_profiles::stamp(db), |camera, lens| crate::lens_profiles::profile_name(db, camera, lens).is_some())
 }
 
@@ -210,7 +210,7 @@ impl NoProfile {
     pub fn message(&self) -> String {
         match self {
             NoProfile::RenderedImage => "Lens profiles apply to raw files only. Any correction the camera made is already in this image.".into(),
-            NoProfile::PreviewOnly => "Lens profiles apply to raws LightCraft develops. This one is shown from its embedded preview.".into(),
+            NoProfile::PreviewOnly => "Lens profiles apply to raws SnipeLight develops. This one is shown from its embedded preview.".into(),
             NoProfile::Video => "Lens profiles apply to photos only.".into(),
             NoProfile::NoLens => "This file names no lens.".into(),
             NoProfile::NotFound(lens) => format!("No lens profile found for {lens}."),
@@ -225,7 +225,7 @@ const RENDERED_FORMATS: &[&str] = &["JPG", "JPEG", "PNG", "TIF", "TIFF", "WEBP",
 
 /// Why a photo has no lens profile, for the Optics panel: `None` when it has one.
 pub fn no_profile_reason(p: &Photo) -> Option<NoProfile> {
-    use lightcraft_catalog::MediaKind;
+    use snipelight_catalog::MediaKind;
     if p.embedded_lens.is_some() {
         return None;
     }
@@ -273,7 +273,7 @@ fn download(s: &mut Session, _: &Value) -> Result<Value> {
 
 /// Fetch the database into `dir` and select it, so this session reads it once it is in place (a session that
 /// selected no database, e.g. a bare headless one, would otherwise download it and go on without it; the user's
-/// `LIGHTCRAFT_LENSFUN_DIR` still wins). Until the download is whole the folder has no marker and isn't read.
+/// `SNIPELIGHT_LENSFUN_DIR` still wins). Until the download is whole the folder has no marker and isn't read.
 pub fn start_download(
     s: &mut Session,
     dir: &std::path::Path,
@@ -318,7 +318,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Download the Lens Database",
             [],
             None,
-            "{} — fetch lensfun's lens database (CC BY-SA 3.0, pinned to one commit, checked file by file) into the app's data folder in the background, with an activity row, and read lens profiles from it once it is in place (unless LIGHTCRAFT_LENSFUN_DIR names another folder); the desktop app offers it on its first launch and in Settings. LIGHTCRAFT_LENSFUN_URL lists other places to fetch the same files from → {started, dir}",
+            "{} — fetch lensfun's lens database (CC BY-SA 3.0, pinned to one commit, checked file by file) into the app's data folder in the background, with an activity row, and read lens profiles from it once it is in place (unless SNIPELIGHT_LENSFUN_DIR names another folder); the desktop app offers it on its first launch and in Settings. SNIPELIGHT_LENSFUN_URL lists other places to fetch the same files from → {started, dir}",
             always,
             download
         ),

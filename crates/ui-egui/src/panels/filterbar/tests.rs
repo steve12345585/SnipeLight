@@ -1,11 +1,11 @@
 //! Pointer/filter regressions run against both pickers; keyboard activation is an SDK-port accessibility improvement.
 use std::time::Duration;
 
-use lightcraft_catalog::{MediaKind, Op, Photo, PhotoId, Source};
+use snipelight_catalog::{MediaKind, Op, Photo, PhotoId, Source};
 use serde_json::{Value, json};
 
 use crate::headless::Headless;
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 const T: Duration = Duration::from_secs(15);
 
@@ -17,14 +17,14 @@ pub(super) fn ask(h: &mut Headless, method: &str, params: Value) {
 }
 
 pub(super) fn fixture(width: f32) -> Headless {
-    let mut session = lightcraft_engine::Session::new();
+    let mut session = snipelight_engine::Session::new();
     for (id, kind, rating) in [(101, MediaKind::Image, 5), (102, MediaKind::Raw, 4), (103, MediaKind::Image, 1)] {
         let mut photo = Photo::new(PhotoId(id), Source::Demo { scene: 0 }, &format!("fixture-{id}"), "JPEG", 64, 64, "2026-11-19T00:00:00");
         photo.kind = kind;
         photo.rating = rating;
         session.commit("fixture", Op::AddPhoto { photo: Box::new(photo) }).unwrap();
     }
-    let mut app = LightcraftApp::new(session, Services { png: None, ..Default::default() });
+    let mut app = SnipeLightApp::new(session, Services { png: None, ..Default::default() });
     app.ui.view = crate::state::ViewMode::PhotoGrid;
     app.ui.filter_bar = true;
     let mut h = Headless::new(app, [width, 900.0], 1.0);

@@ -1,9 +1,9 @@
 //! Modal dialogs (new album, rename, create preset, choose settings to copy, export, about, shortcuts).
 
-use lightcraft_develop::{ControlSpec, Section, SettingsGroup, Track};
+use snipelight_develop::{ControlSpec, Section, SettingsGroup, Track};
 use serde_json::json;
 
-use crate::LightcraftApp;
+use crate::SnipeLightApp;
 use crate::state::Dialog;
 use crate::theme::Tokens;
 
@@ -72,7 +72,7 @@ pub(crate) const WELCOME_START: &str = "Get Started";
 /// not bind.
 pub(crate) const WELCOME_PAGES: [(&str, &str, &str); 6] = [
     (
-        "Welcome to LightCraft",
+        "Welcome to SnipeLight",
         "A fast, non-destructive photo library and raw developer: your originals stay untouched, and every edit can be revisited or reset.",
         "Bring photos in with File › Import Photos…",
     ),
@@ -98,8 +98,8 @@ pub(crate) const WELCOME_PAGES: [(&str, &str, &str); 6] = [
     ),
     (
         "Put agents to work",
-        "Everything in LightCraft is a command, so AI agents can drive the running app over MCP: culling, editing, exporting on your word.",
-        "Start the app with --control 7980 (or LIGHTCRAFT_CONTROL_PORT), then lightcraft-cli mcp --connect attaches one to it.",
+        "Everything in SnipeLight is a command, so AI agents can drive the running app over MCP: culling, editing, exporting on your word.",
+        "Start the app with --control 7980 (or SNIPELIGHT_CONTROL_PORT), then snipelight-cli mcp --connect attaches one to it.",
     ),
 ];
 
@@ -109,7 +109,7 @@ pub(crate) const WELCOME_PAGES: [(&str, &str, &str); 6] = [
 const WELCOME_DESKTOP_ONLY_PAGE: usize = 5;
 
 /// The tour's pages for `web_host` (the browser build) against the desktop's: the browser has no
-/// `--control` port for `lightcraft-cli` to attach to, so its tour omits [`WELCOME_DESKTOP_ONLY_PAGE`].
+/// `--control` port for `snipelight-cli` to attach to, so its tour omits [`WELCOME_DESKTOP_ONLY_PAGE`].
 /// The parameter is the pure decision; the running host passes [`welcome_pages_host`]'s answer.
 pub(crate) fn welcome_pages(web_host: bool) -> &'static [(&'static str, &'static str, &'static str)] {
     if web_host { &WELCOME_PAGES[..WELCOME_DESKTOP_ONLY_PAGE] } else { &WELCOME_PAGES }
@@ -150,7 +150,7 @@ pub(crate) fn welcome_opening(page: usize, opening: &str, keys: Option<&str>, we
 
 /// The first-run tour: one page at a time, Back / Skip / Next under it. `close` is set when the
 /// tour is finished (Next on the last page) or skipped.
-fn welcome_body(app: &LightcraftApp, ui: &mut egui::Ui, t: &Tokens, page: &mut usize, close: &mut bool) {
+fn welcome_body(app: &SnipeLightApp, ui: &mut egui::Ui, t: &Tokens, page: &mut usize, close: &mut bool) {
     let pages = welcome_pages_host();
     let last = pages.len() - 1;
     *page = (*page).min(last);
@@ -211,7 +211,7 @@ fn dialog_id(dialog: &Dialog) -> egui::Id {
         Dialog::KeywordTag { editing, parent, .. } => Some((editing.clone(), parent.clone())),
         _ => None,
     };
-    egui::Id::unique(("lightcraft.dialog", std::mem::discriminant(dialog), keyword_caller))
+    egui::Id::unique(("snipelight.dialog", std::mem::discriminant(dialog), keyword_caller))
 }
 
 /// The egui layer the framework shows the dialog `id` on: the overlay host shows a layer container's `Area` under
@@ -239,7 +239,7 @@ pub(crate) fn host_ui<R>(ctx: &egui::Context, id: egui::Id, add: impl FnOnce(&mu
 
 /// Block the underlying panels from the first frame, before the dialog's modal layer is recorded. Close background
 /// menus on entry only; popups subsequently opened inside the dialog stay usable.
-pub(crate) fn prepare(app: &LightcraftApp, ui: &mut egui::Ui) {
+pub(crate) fn prepare(app: &SnipeLightApp, ui: &mut egui::Ui) {
     let Some(dialog) = &app.ui.dialog else { return };
     ui.disable();
     // The framework owns each dialog's layer. Comparing it to egui's modal layer would close the dialog's own menus
@@ -280,16 +280,16 @@ fn dialog_width(dlg: &Dialog) -> f32 {
 /// that dismisses the prompt cannot also reach the dialog drawn after it. The blocking
 /// library-problem/launch-list window gets the same treatment while it is actually on screen over
 /// this dialog.
-pub fn show(app: &mut LightcraftApp, ctx: &egui::Context, blocked: bool) {
+pub fn show(app: &mut SnipeLightApp, ctx: &egui::Context, blocked: bool) {
     // When the pointer was last released: a dialog that a click opened waits out a double click before its title-bar
     // handle (`title_bar_handle`) takes presses.
     if ctx.input(|i| i.pointer.any_released()) {
         let now = ctx.input(|i| i.time);
-        ctx.data_mut(|d| d.insert_temp(egui::Id::unique("lightcraft.dialog.last-release"), now));
+        ctx.data_mut(|d| d.insert_temp(egui::Id::unique("snipelight.dialog.last-release"), now));
     }
     let Some(dlg) = &app.ui.dialog else {
         // the next dialog shown is a new one, whichever it is
-        ctx.data_mut(|d| d.remove::<egui::Id>(egui::Id::unique("lightcraft.dialog.shown-id")));
+        ctx.data_mut(|d| d.remove::<egui::Id>(egui::Id::unique("snipelight.dialog.shown-id")));
         return;
     };
     if save_effect::active(app, ctx) {
@@ -306,8 +306,8 @@ pub fn show(app: &mut LightcraftApp, ctx: &egui::Context, blocked: bool) {
     }
     // The framework dialog mounts its own modal layer; this area only gives it a parent `Ui` (the root `Ui` is
     // disabled under a dialog by `prepare`).
-    host_ui(ctx, egui::Id::unique("lightcraft.dialog.host"), |ui| {
-        craft::ui::runtime::overlay::stack_place(ctx, STACK_DIALOG, egui::Id::unique("lightcraft.dialog"), || shell(app, ui, blocked));
+    host_ui(ctx, egui::Id::unique("snipelight.dialog.host"), |ui| {
+        craft::ui::runtime::overlay::stack_place(ui, STACK_DIALOG, egui::Id::unique("snipelight.dialog"), egui::Id::unique("snipelight.dialog.scope"), |ui| shell(app, ui, blocked));
     });
 }
 
@@ -323,7 +323,7 @@ pub(crate) const STACK_PROMPT: usize = 2;
 /// dialog under the prompt's barrier (`show` gets whether the prompt blocks it) and the prompt above it. The caller
 /// runs `notices::filter_raw_input` on the frame's raw input first, as `raw_input_hook` does.
 #[cfg(test)]
-pub(crate) fn show_under_prompt(app: &mut LightcraftApp, ctx: &egui::Context, show: impl FnOnce(&mut LightcraftApp, bool)) {
+pub(crate) fn show_under_prompt(app: &mut SnipeLightApp, ctx: &egui::Context, show: impl FnOnce(&mut SnipeLightApp, bool)) {
     use crate::panels::notices;
     notices::begin_draw(app);
     if ctx.current_pass_index() == 0 {
@@ -427,7 +427,7 @@ struct Footer {
 
 impl Footer {
     /// Cancel (none in a dialog that only shows something) and the confirm (none when it has no label).
-    fn of(app: &LightcraftApp, dlg: &Dialog) -> Footer {
+    fn of(app: &SnipeLightApp, dlg: &Dialog) -> Footer {
         let informational = is_informational(dlg);
         let sam = SamState::of(app);
         let primary = !informational && confirm_style(dlg) == ConfirmStyle::Primary;
@@ -456,7 +456,7 @@ impl Footer {
 /// The framework dialog's padding on both sides of its body, together.
 const DIALOG_PADDING: f32 = 16.0;
 
-fn shell(app: &mut LightcraftApp, host: &mut egui::Ui, blocked: bool) {
+fn shell(app: &mut SnipeLightApp, host: &mut egui::Ui, blocked: bool) {
     use std::cell::Cell;
 
     use craft::ui::contract::{Bind, Props as _, ShowContainer as _};
@@ -467,7 +467,7 @@ fn shell(app: &mut LightcraftApp, host: &mut egui::Ui, blocked: bool) {
     // one stage a pass: the real run of the same pass shows it.
     // A press made in such a run is not the dialog's: until it is released, the dialog takes no input, so the release
     // of that press cannot click what lies under it.
-    let speculative_id = egui::Id::unique("lightcraft.dialog.speculative-press");
+    let speculative_id = egui::Id::unique("snipelight.dialog.speculative-press");
     if craft::ui::runtime::measure::active(&ctx) {
         if ctx.input(|i| i.pointer.any_pressed()) {
             ctx.data_mut(|d| d.insert_temp(speculative_id, true));
@@ -507,14 +507,14 @@ fn shell(app: &mut LightcraftApp, host: &mut egui::Ui, blocked: bool) {
             .max(DIALOG_MIN_BODY);
     // A press held from before this dialog was shown (on the dialog it replaced, or on the window under it) is not
     // this dialog's either: its release must not land on what this dialog put under the pointer.
-    let shown_id = egui::Id::unique("lightcraft.dialog.shown-id");
+    let shown_id = egui::Id::unique("snipelight.dialog.shown-id");
     let replaced = ctx.data(|d| d.get_temp::<egui::Id>(shown_id)) != Some(id);
     ctx.data_mut(|d| d.insert_temp(shown_id, id));
     let now = ctx.input(|i| i.time);
     let delay = ctx.options(|o| o.input_options.max_double_click_delay);
     if replaced {
         // opened by a click (released just now): the first half of a possible double click
-        let clicked = ctx.data(|d| d.get_temp::<f64>(egui::Id::unique("lightcraft.dialog.last-release"))).is_some_and(|at| now - at <= delay);
+        let clicked = ctx.data(|d| d.get_temp::<f64>(egui::Id::unique("snipelight.dialog.last-release"))).is_some_and(|at| now - at <= delay);
         ctx.data_mut(|d| d.insert_temp(shown_id.with("at"), if clicked { now } else { f64::NEG_INFINITY }));
     }
     // A click that opened the dialog may be the first of a double click: the bar's handle waits out that double click,
@@ -722,7 +722,7 @@ struct Closing<'a> {
 /// Applies a pass's input to the open dialog — a backdrop click, Esc, Return or the footer — and
 /// leaves `app.ui.dialog` as it ends: closed, or the draft the body wrote. A dialog opened from
 /// inside this one keeps its place.
-fn settle_dialog(app: &mut LightcraftApp, ctx: &egui::Context, mut dlg: Dialog, closing: Closing<'_>) {
+fn settle_dialog(app: &mut SnipeLightApp, ctx: &egui::Context, mut dlg: Dialog, closing: Closing<'_>) {
     use craft::ui::runtime::overlay::CloseReason;
 
     let Closing { at_start, informational, ok_at, mut confirm, mut close, raw_blocked, blocked, window, title_bar, popup_was_open, closed, picked } =
@@ -786,7 +786,7 @@ fn settle_dialog(app: &mut LightcraftApp, ctx: &egui::Context, mut dlg: Dialog, 
 /// The band of the top bar that doubles as the window's title bar, as drawn last frame: `None`
 /// without the integrated title bar (Windows, Linux, the web), in macOS full screen, and while the
 /// bar isn't on screen (the full-screen photo view).
-fn title_bar_band(app: &LightcraftApp) -> Option<egui::Rect> {
+fn title_bar_band(app: &SnipeLightApp) -> Option<egui::Rect> {
     // (the full-screen photo view draws no top bar, so the frame it is entered on still holds last frame's region)
     if !app.integrated_titlebar || app.window_is_fullscreen || app.ui.fullscreen {
         return None;
@@ -823,13 +823,13 @@ fn title_bar_handle(ctx: &egui::Context, band: egui::Rect, dialog: egui::Rect) {
         // (above the order the framework's dialogs are in: it lists its layers above every other area of their order,
         // and egui gives the layers under its modal no hits)
         egui::Area::new(egui::Id::unique("dialog-title-bar").with(i)).order(egui::Order::Tooltip).fixed_pos(part.min).show(ctx, |ui| {
-            craft_window::title_bar::empty_area(ui, part);
+            crate::title_bar::empty_area(ui, part);
         });
     }
 }
 
 /// The title of a dialog.
-fn dialog_title(app: &LightcraftApp, dlg: &Dialog) -> String {
+fn dialog_title(app: &SnipeLightApp, dlg: &Dialog) -> String {
     match dlg {
         Dialog::TextPrompt { title, .. } => title.as_str(),
         Dialog::NewAlbum { folder: true, .. } => "Create Folder",
@@ -885,14 +885,14 @@ fn dialog_title(app: &LightcraftApp, dlg: &Dialog) -> String {
         // (nothing to download from in this build: the dialog explains the manual install)
         Dialog::SamModel { .. } if sam_by_hand(&app.session.segmenter) => "Install the SAM 3 Model",
         Dialog::SamModel { .. } => "Download the SAM 3 Model?",
-        Dialog::About => "About LightCraft",
+        Dialog::About => "About SnipeLight",
         Dialog::Shortcuts => "Keyboard Shortcuts",
         Dialog::ViewOptions => "View Options",
     }
     .to_string()
 }
 
-/// Whether a dialog only shows something: a model file LightCraft cannot use has nothing to confirm, nor has a
+/// Whether a dialog only shows something: a model file SnipeLight cannot use has nothing to confirm, nor has a
 /// dialog that only shows something (one Close, no Cancel / OK).
 fn is_informational(dlg: &Dialog) -> bool {
     let unusable_model = matches!(dlg, Dialog::DenoiseModel { info, .. } | Dialog::FaceModel { info, .. } if info["kind"] == "unsupported");
@@ -909,7 +909,7 @@ struct SamState {
 }
 
 impl SamState {
-    fn of(app: &LightcraftApp) -> Self {
+    fn of(app: &SnipeLightApp) -> Self {
         let sam = &app.session.segmenter;
         SamState {
             installed: sam.installed(),
@@ -931,7 +931,7 @@ fn cancel_label(dlg: &Dialog, sam: &SamState) -> &'static str {
 }
 
 /// The label of a dialog's confirm button (empty: it has none).
-fn ok_label(app: &LightcraftApp, dlg: &Dialog, informational: bool, sam: &SamState) -> String {
+fn ok_label(app: &SnipeLightApp, dlg: &Dialog, informational: bool, sam: &SamState) -> String {
     match dlg {
         Dialog::Import { opts } => import_ok_label(opts),
         Dialog::Export { .. } => photos_ok_label("Export", app.session.selection.ids.len().max(1)),
@@ -962,7 +962,7 @@ fn import_ok_label(opts: &crate::import::ImportDialog) -> String {
 }
 
 /// The confirm labels that are one fixed phrase.
-fn fixed_ok_label(app: &LightcraftApp, dlg: &Dialog, informational: bool) -> &'static str {
+fn fixed_ok_label(app: &SnipeLightApp, dlg: &Dialog, informational: bool) -> &'static str {
     match dlg {
         // worded with a count or by the SAM state: `ok_label` builds them
         Dialog::Import { .. } | Dialog::Export { .. } | Dialog::SamModel { .. } => "",
@@ -982,7 +982,7 @@ fn fixed_ok_label(app: &LightcraftApp, dlg: &Dialog, informational: bool) -> &'s
         | Dialog::SmartRules { id: None, .. }
         | Dialog::CreatePreset { .. } => "Create",
         Dialog::SmartRules { .. } | Dialog::LabelNames { .. } => "Save",
-        Dialog::RenameKeyword { from, to } if app.session.catalog.has_keyword(to) && !lightcraft_catalog::keywords::same(from, to) => {
+        Dialog::RenameKeyword { from, to } if app.session.catalog.has_keyword(to) && !snipelight_catalog::keywords::same(from, to) => {
             "Merge Keywords"
         }
         Dialog::RenameAlbum { .. } | Dialog::Rename { .. } | Dialog::RenameKeyword { .. } => "Rename",
@@ -1035,7 +1035,7 @@ fn sam_ok_label(dlg: &Dialog, sam: &SamState) -> &'static str {
 
 /// Whether the confirm button works: installing waits for the licence to be accepted (and Synchronize waits for the
 /// scan), a rename waits for its conflicts to be settled, smart-album rules that can't mean anything wait to be fixed.
-fn can_confirm(app: &LightcraftApp, dlg: &Dialog, informational: bool) -> bool {
+fn can_confirm(app: &SnipeLightApp, dlg: &Dialog, informational: bool) -> bool {
     let rename_blocked = match dlg {
         Dialog::RenamePerson { from, to, merge } => {
             let plan = person_rename_plan(&app.session.catalog, from, to);
@@ -1048,13 +1048,13 @@ fn can_confirm(app: &LightcraftApp, dlg: &Dialog, informational: bool) -> bool {
         Dialog::DenoiseModel { accepted: false, .. } | Dialog::FaceModel { accepted: false, .. } | Dialog::SynchronizeFolder { counts: None, .. }
     );
     let bad_rules = matches!(dlg, Dialog::SmartRules { id, rules, .. }
-        if no_match_album(app, *id).is_none() && !rules.check_for(&app.session.catalog, id.map(lightcraft_catalog::AlbumId)).is_empty());
+        if no_match_album(app, *id).is_none() && !rules.check_for(&app.session.catalog, id.map(snipelight_catalog::AlbumId)).is_empty());
     !rename_blocked && (informational || (!waiting && !bad_rules))
 }
 
 /// Say where a folder made on disk is: the new folder holds no photos yet, so the Folders list may not show it.
 /// Shared by the dialog's button and `ui.dialog.confirm`.
-pub(crate) fn toast_created_folder(app: &mut LightcraftApp, ctx: &egui::Context, dlg: &Dialog, made: &serde_json::Value) {
+pub(crate) fn toast_created_folder(app: &mut SnipeLightApp, ctx: &egui::Context, dlg: &Dialog, made: &serde_json::Value) {
     if let Dialog::TextPrompt { command, params, .. } = dlg
         && command == "folder.create"
     {
@@ -1064,7 +1064,7 @@ pub(crate) fn toast_created_folder(app: &mut LightcraftApp, ctx: &egui::Context,
 }
 
 /// The dialog's confirm was pressed: do it. Whether the dialog closes.
-fn confirmed(app: &mut LightcraftApp, ctx: &egui::Context, dlg: &mut Dialog) -> bool {
+fn confirmed(app: &mut SnipeLightApp, ctx: &egui::Context, dlg: &mut Dialog) -> bool {
     let mut closed = false;
     match confirm_dialog(app, dlg) {
         // the import review stays open on an error (e.g. an unusable folder template), and so
@@ -1162,12 +1162,12 @@ fn prompt_verb(command: &str) -> &'static str {
 
 /// Whether a dialog stays open after its action succeeded (the SAM 3 dialog while the model
 /// downloads).
-pub fn keeps_open(app: &LightcraftApp, dlg: &Dialog) -> bool {
+pub fn keeps_open(app: &SnipeLightApp, dlg: &Dialog) -> bool {
     matches!(dlg, Dialog::SamModel { .. }) && !app.session.segmenter.installed()
 }
 
 /// The body of the AutoStack dialog.
-fn auto_stack_body(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, dlg: &mut Dialog) {
+fn auto_stack_body(app: &mut SnipeLightApp, ui: &mut egui::Ui, t: &Tokens, dlg: &mut Dialog) {
     let Dialog::AutoStack { gap } = dlg else { return };
     ui.label(egui::RichText::new(crate::i18n::tr("Stack photos taken within this time of each other:")).color(t.text_label));
     cull::gap_control(
@@ -1197,7 +1197,7 @@ fn auto_stack_body(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, dlg: 
 }
 
 /// The body of the Cull dialog.
-fn cull_body(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, dlg: &mut Dialog) {
+fn cull_body(app: &mut SnipeLightApp, ui: &mut egui::Ui, t: &Tokens, dlg: &mut Dialog) {
     cull::body(app, ui, t, dlg);
 }
 
@@ -1336,7 +1336,7 @@ fn markdown_span(from: &str, prev: Option<char>, depth: usize) -> (String, usize
             let marker = if bytes.get(1) == Some(&b'*') { "**" } else { "*" };
             let inner_start = marker.len();
             // Emphasis opens at the start of a word and closes at the end of one, around text
-            // that neither starts nor ends with a space: `a * b` and `lightcraft*` aren't emphasis.
+            // that neither starts nor ends with a space: `a * b` and `snipelight*` aren't emphasis.
             let opens = prev.is_none_or(|c| !c.is_alphanumeric() && c != '*')
                 && from.get(inner_start..).and_then(|s| s.chars().next()).is_some_and(|c| !c.is_whitespace() && c != '*');
             let close = from.get(inner_start..).and_then(|s| find_outside_code(s, marker)).map(|i| i + inner_start);
@@ -1486,14 +1486,14 @@ fn all_metadata_body(ui: &mut egui::Ui, t: &Tokens, dlg: &mut Dialog) {
 }
 
 /// A saved view that matches nothing regardless of its stored criteria.
-fn no_match_album(app: &LightcraftApp, id: Option<u64>) -> Option<&lightcraft_catalog::Filter> {
-    id.and_then(|id| app.session.catalog.album(lightcraft_catalog::AlbumId(id)))
+fn no_match_album(app: &SnipeLightApp, id: Option<u64>) -> Option<&snipelight_catalog::Filter> {
+    id.and_then(|id| app.session.catalog.album(snipelight_catalog::AlbumId(id)))
         .and_then(|album| album.smart.as_deref())
         .filter(|filter| filter.only_none)
 }
 
 /// The body of the SmartRules dialog.
-fn smart_rules_body(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, close: &mut bool, dlg: &mut Dialog) {
+fn smart_rules_body(app: &mut SnipeLightApp, ui: &mut egui::Ui, t: &Tokens, close: &mut bool, dlg: &mut Dialog) {
     let Dialog::SmartRules { id, name, rules, instance, allow_matching, .. } = dlg else { return };
     let real = !ui.is_sizing_pass() && !craft::ui::runtime::measure::active(ui.ctx());
     if real {
@@ -1525,7 +1525,7 @@ fn smart_rules_body(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, clos
     }
     // the folder an album made from a folder view carries is not in the editor, but it counts
     let folder = id
-        .and_then(|id| app.session.catalog.album(lightcraft_catalog::AlbumId(id)))
+        .and_then(|id| app.session.catalog.album(snipelight_catalog::AlbumId(id)))
         .and_then(|a| a.smart.as_deref().and_then(|f| f.library_folder.clone()));
     // problems, count and albums: cached until the catalog or the rules change (not per frame)
     let now = (app.session.clock)();
@@ -1544,7 +1544,7 @@ fn smart_rules_body(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, clos
 }
 
 /// The existing rules are read-only while editing a no-match album's matching behavior.
-fn smart_rules_no_match_body(app: &mut LightcraftApp, ui: &mut egui::Ui, allow_matching: &mut bool, mut saved: lightcraft_catalog::Filter) {
+fn smart_rules_no_match_body(app: &mut SnipeLightApp, ui: &mut egui::Ui, allow_matching: &mut bool, mut saved: snipelight_catalog::Filter) {
     dialog_check(ui, "field:smartAllowMatching", "Allow saved rules to match photos", allow_matching);
     let preview = if *allow_matching {
         saved.only_none = false;
@@ -1563,7 +1563,7 @@ fn smart_rules_match_text(n: usize) -> String {
     crate::i18n::tr_format!("{n} photo{} match · updates automatically as photos change", if n == 1 { "" } else { "s" }, n = n)
 }
 
-fn smart_filter_preview_count(app: &mut LightcraftApp, rules: &lightcraft_catalog::Filter) -> usize {
+fn smart_filter_preview_count(app: &mut SnipeLightApp, rules: &snipelight_catalog::Filter) -> usize {
     if rules.only_none {
         return 0;
     }
@@ -1571,13 +1571,13 @@ fn smart_filter_preview_count(app: &mut LightcraftApp, rules: &lightcraft_catalo
     let now = (app.session.clock)();
     let minute = if rules.depends_on_now() { now.get(..16).unwrap_or(&now) } else { "" };
     app.caches.dialog_count(&app.session.catalog, ("smartAlbum", format!("{rules:?}"), minute), || {
-        lightcraft_catalog::rules::set_now(Some(now.clone()));
+        snipelight_catalog::rules::set_now(Some(now.clone()));
         app.session.catalog.query(rules, &Default::default()).len()
     })
 }
 
 /// The body of the NewSmartAlbum dialog.
-fn new_smart_album_body(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, confirm: &mut bool, dlg: &mut Dialog) {
+fn new_smart_album_body(app: &mut SnipeLightApp, ui: &mut egui::Ui, t: &Tokens, confirm: &mut bool, dlg: &mut Dialog) {
     let Dialog::NewSmartAlbum { name, .. } = dlg else { return };
     if dialog_field(ui, "field:smartAlbumName", name, "Name") {
         *confirm = true;
@@ -1646,7 +1646,7 @@ fn decimal_number(ui: &mut egui::Ui, name: &str, label: &str, value: &mut f32, r
 }
 
 /// The body of the CaptureTime dialog.
-fn capture_time_body(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, dlg: &mut Dialog) {
+fn capture_time_body(app: &mut SnipeLightApp, ui: &mut egui::Ui, t: &Tokens, dlg: &mut Dialog) {
     let Dialog::CaptureTime { mode, time, days, hours, minutes, zone, each } = dlg else { return };
     let n = app.session.selected().len();
     field(ui, "Change", |ui| {
@@ -1689,18 +1689,18 @@ fn capture_time_body(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, dlg
     let active = app.session.active().and_then(|id| app.session.catalog.photo(id)).map(|p| (p.file_name.clone(), p.date().to_string()));
     if let Some((name, cur)) = active {
         let delta = match mode.as_str() {
-            "set" => lightcraft_catalog::dates::normalize_iso(time)
-                .and_then(|t| Some(lightcraft_catalog::dates::iso_seconds(&t)? - lightcraft_catalog::dates::iso_seconds(&cur)?)),
+            "set" => snipelight_catalog::dates::normalize_iso(time)
+                .and_then(|t| Some(snipelight_catalog::dates::iso_seconds(&t)? - snipelight_catalog::dates::iso_seconds(&cur)?)),
             "shift" => params["shift"].as_i64(),
             _ => Some((*zone as f64 * 3600.0).round() as i64),
         };
         // the photo's own time is the problem (a Lightroom catalog's capture time
         // is copied verbatim), not what was typed
-        let unreadable = lightcraft_catalog::dates::shift_iso(&cur, 0).is_none();
+        let unreadable = snipelight_catalog::dates::shift_iso(&cur, 0).is_none();
         let after = match (mode.as_str(), unreadable && n == 1) {
             // alone, it simply gets the time typed (photo.setCaptureTime repairs it)
-            ("set", true) => lightcraft_catalog::dates::normalize_iso(time),
-            _ => delta.and_then(|d| lightcraft_catalog::dates::shift_iso(&cur, d)),
+            ("set", true) => snipelight_catalog::dates::normalize_iso(time),
+            _ => delta.and_then(|d| snipelight_catalog::dates::shift_iso(&cur, d)),
         };
         ui.label(
             egui::RichText::new(match after {
@@ -1722,7 +1722,7 @@ fn capture_time_body(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, dlg
 }
 
 /// The body of the LabelNames dialog.
-fn label_names_body(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, dlg: &mut Dialog) -> bool {
+fn label_names_body(app: &mut SnipeLightApp, ui: &mut egui::Ui, t: &Tokens, dlg: &mut Dialog) -> bool {
     let Dialog::LabelNames { names, save_as } = dlg else {
         return false;
     };
@@ -1731,7 +1731,7 @@ fn label_names_body(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, dlg:
     let mut candidate_save_as = save_as.clone();
     candidate_names.resize(5, String::new());
     let mut escaped = false;
-    let sets = lightcraft_engine::cmd::manage::label_sets_json(&app.session);
+    let sets = snipelight_engine::cmd::manage::label_sets_json(&app.session);
     field(ui, "Set", |ui| {
         ui.spacing_mut().item_spacing.x = 4.0;
         let mut choices = |ui: &mut egui::Ui| {
@@ -1754,7 +1754,7 @@ fn label_names_body(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, dlg:
             choices(ui);
         }
     });
-    for (i, l) in lightcraft_catalog::ColorLabel::ALL.iter().enumerate() {
+    for (i, l) in snipelight_catalog::ColorLabel::ALL.iter().enumerate() {
         let colour = format!("{l:?}");
         field(ui, &colour, |ui| {
             let (r, _) = ui.allocate_exact_size(egui::vec2(14.0, 14.0), egui::Sense::hover());
@@ -1804,7 +1804,7 @@ fn label_name_field(ui: &mut egui::Ui, alias: &str, label: &str, value: &mut Str
 }
 
 /// The body of the MergeKeywords dialog.
-fn merge_keywords_body(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, confirm: &mut bool, dlg: &mut Dialog) {
+fn merge_keywords_body(app: &mut SnipeLightApp, ui: &mut egui::Ui, t: &Tokens, confirm: &mut bool, dlg: &mut Dialog) {
     let Dialog::MergeKeywords { from, into } = dlg else { return };
     ui.label(
         egui::RichText::new(crate::i18n::tr_format!("Replace {} with:", from.iter().map(|f| format!("“{f}”")).collect::<Vec<_>>().join(", ")))
@@ -1817,7 +1817,7 @@ fn merge_keywords_body(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, c
         .caches
         .suggestions(&app.session.catalog, from, into, 12)
         .iter()
-        .filter(|k| !from.iter().any(|f| lightcraft_catalog::keywords::is_under(k, f)))
+        .filter(|k| !from.iter().any(|f| snipelight_catalog::keywords::is_under(k, f)))
         .cloned()
         .collect();
     ui.horizontal_wrapped(|ui| {
@@ -1836,7 +1836,7 @@ fn merge_keywords_body(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, c
 }
 
 /// The body of the NewAlbum dialog.
-fn new_album_body(app: &mut LightcraftApp, ui: &mut egui::Ui, confirm: &mut bool, dlg: &mut Dialog) {
+fn new_album_body(app: &mut SnipeLightApp, ui: &mut egui::Ui, confirm: &mut bool, dlg: &mut Dialog) {
     use craft::ui::choice::Checkbox;
     use craft::ui::contract::{Bind, Props as _, Show as _};
     // Respect an explicit native presentation scope without changing the
@@ -1896,7 +1896,7 @@ fn new_album_name_field(ui: &mut egui::Ui, value: &mut String) -> bool {
 }
 
 /// The body of the PasteSettings dialog.
-fn paste_settings_body(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, dlg: &mut Dialog) {
+fn paste_settings_body(app: &mut SnipeLightApp, ui: &mut egui::Ui, t: &Tokens, dlg: &mut Dialog) {
     let Dialog::PasteSettings { groups } = dlg else { return };
     let n = app.session.selected().len();
     // (not selectable: a selectable label senses clicks, and the framework's measuring run lays it out once more at
@@ -1916,7 +1916,7 @@ fn paste_settings_body(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, d
 }
 
 /// The body of the ContactSheet dialog.
-fn contact_sheet_body(app: &mut LightcraftApp, ui: &mut egui::Ui, dlg: &mut Dialog) {
+fn contact_sheet_body(app: &mut SnipeLightApp, ui: &mut egui::Ui, dlg: &mut Dialog) {
     let Dialog::ContactSheet { options } = dlg else { return };
     options.columns = options.columns.clamp(1, 8);
     options.rows = options.rows.clamp(1, 10);
@@ -1962,12 +1962,12 @@ fn contact_sheet_summary(n: usize, pages: usize) -> String {
 }
 
 /// Export keeps the established dialog chrome and confirmation authority.
-fn export_body(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, dlg: &mut Dialog) {
+fn export_body(app: &mut SnipeLightApp, ui: &mut egui::Ui, t: &Tokens, dlg: &mut Dialog) {
     export::export_body(app, ui, t, dlg);
 }
 
 /// The body of the KeywordTag dialog.
-fn keyword_tag_body(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, confirm: &mut bool, dlg: &mut Dialog) {
+fn keyword_tag_body(app: &mut SnipeLightApp, ui: &mut egui::Ui, t: &Tokens, confirm: &mut bool, dlg: &mut Dialog) {
     let Dialog::KeywordTag {
         editing,
         name,
@@ -2167,9 +2167,9 @@ fn move_photos_body(ui: &mut egui::Ui, t: &Tokens, dlg: &mut Dialog) {
 }
 
 /// The body of the LightroomCatalog dialog.
-fn lightroom_catalog_body(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, dlg: &mut Dialog) {
+fn lightroom_catalog_body(app: &mut SnipeLightApp, ui: &mut egui::Ui, t: &Tokens, dlg: &mut Dialog) {
     let Dialog::LightroomCatalog { folder, catalog } = dlg else { return };
-    ui.label(crate::i18n::tr("This is a Lightroom catalog, not a LightCraft library. Import it into a LightCraft library instead?"));
+    ui.label(crate::i18n::tr("This is a Lightroom catalog, not a SnipeLight library. Import it into a SnipeLight library instead?"));
     ui.label(egui::RichText::new(catalog.as_deref().unwrap_or(folder.as_str())).color(t.text_dim));
     // (the import then asks where the catalog goes, unless Settings says to merge, #2672)
     let asks = app.ui.settings.lightroom_import == crate::state::LightroomImport::Ask && app.session.library.as_ref().is_some_and(|l| l.on_disk);
@@ -2199,7 +2199,7 @@ fn remove_folder_body(ui: &mut egui::Ui, t: &Tokens, dlg: &mut Dialog) {
 }
 
 /// About owns its SDK layer. Never put it inside the legacy modal window.
-pub(crate) fn show_root(app: &mut LightcraftApp, root: &mut egui::Ui, blocked: bool) {
+pub(crate) fn show_root(app: &mut SnipeLightApp, root: &mut egui::Ui, blocked: bool) {
     if save_effect::active(app, root.ctx()) {
         return save_effect::show_root(app, root, blocked);
     }
@@ -2218,11 +2218,11 @@ pub(crate) fn show_root(app: &mut LightcraftApp, root: &mut egui::Ui, blocked: b
         None => crate::channel::display_version(),
     };
     let info = AboutInfo::new(crate::channel::name(), crate::i18n::tr("A clean-room, pure-Rust photo library and raw developer."), version)
-        .community(AboutLink::new(crate::i18n::tr("Join the ArtCraft Discord"), crate::links::DISCORD))
+        .community(AboutLink::new(crate::i18n::tr("Join the Snipe Discord"), crate::links::DISCORD))
         .links([
-            AboutLink::new(crate::i18n::tr("LightCraft website"), crate::links::APP_PAGE),
+            AboutLink::new(crate::i18n::tr("SnipeLight website"), crate::links::APP_PAGE),
             AboutLink::new(crate::i18n::tr("Source code on GitHub"), crate::links::GITHUB),
-            AboutLink::new(crate::i18n::tr("ArtCraft — more creative apps"), crate::links::WEBSITE),
+            AboutLink::new(crate::i18n::tr("Snipe — more creative apps"), crate::links::WEBSITE),
         ])
         .built_with(crate::i18n::tr_format!(
             "MIT OR Apache-2.0. Fonts: {} (OFL). Icons: original.",
@@ -2231,7 +2231,7 @@ pub(crate) fn show_root(app: &mut LightcraftApp, root: &mut egui::Ui, blocked: b
     let dialog = AboutDialog::new(&info, credits::framework_credits());
     let ctx = root.ctx().clone();
     let (out, record) = craft::ui::runtime::inspect::record(root, egui::Id::unique("about-app-contract"), |ui| {
-        craft::ui::runtime::overlay::stack_place(&ctx, STACK_DIALOG, egui::Id::unique("lightcraft.dialog"), || dialog.show(ui))
+        craft::ui::runtime::overlay::stack_place(ui, STACK_DIALOG, egui::Id::unique("snipelight.dialog"), egui::Id::unique("snipelight.dialog.scope"), |ui| dialog.show(ui))
     });
     // The framework dialog's window and its OK under the names every dialog has, with their real responses.
     if !root.is_sizing_pass() && !craft::ui::runtime::measure::active(root.ctx()) {
@@ -2256,7 +2256,7 @@ pub(crate) fn show_root(app: &mut LightcraftApp, root: &mut egui::Ui, blocked: b
 
 /// The body of the open dialog: what each kind of dialog shows between its title and its buttons. `confirm` is set
 /// by a dialog that is confirmed from its body (a text field's Return).
-fn dialog_content(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, body_max: f32, confirm: &mut bool, close: &mut bool, dlg: &mut Dialog) {
+fn dialog_content(app: &mut SnipeLightApp, ui: &mut egui::Ui, t: &Tokens, body_max: f32, confirm: &mut bool, close: &mut bool, dlg: &mut Dialog) {
     match dlg {
         Dialog::AutoStack { .. } => auto_stack_body(app, ui, t, dlg),
         Dialog::Cull { .. } => cull_body(app, ui, t, dlg),
@@ -2400,12 +2400,12 @@ mod whats_new_tests {
         assert_eq!(plain_markdown("**View ▸ Show Focus Point** (⌥F)"), "View ▸ Show Focus Point (⌥F)");
         // In a code span, text is kept as written.
         assert_eq!(plain_markdown("matched `*.jpg` case-sensitively"), "matched *.jpg case-sensitively");
-        assert_eq!(plain_markdown("With `RUST_LOG=warn,lightcraft*=info`, the log"), "With RUST_LOG=warn,lightcraft*=info, the log");
+        assert_eq!(plain_markdown("With `RUST_LOG=warn,snipelight*=info`, the log"), "With RUST_LOG=warn,snipelight*=info, the log");
         assert_eq!(plain_markdown("Agents use `slideshow.templates.*`, and **this**"), "Agents use slideshow.templates.*, and this");
         // What would be emphasis or a link outside a code span is kept inside one.
         assert_eq!(plain_markdown("glob `*x*` and `[a](b)` and `**not bold**`"), "glob *x* and [a](b) and **not bold**");
         // An asterisk that doesn't open emphasis stays.
-        for text in ["2 * 3 = 6", "a*b*c", "lightcraft*", "* not", "**", "*x *"] {
+        for text in ["2 * 3 = 6", "a*b*c", "snipelight*", "* not", "**", "*x *"] {
             assert_eq!(plain_markdown(text), text, "{text}");
         }
         // Emphasis wrapped over two lines of the file, and a link inside emphasis.

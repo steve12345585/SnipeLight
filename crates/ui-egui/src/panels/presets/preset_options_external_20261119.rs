@@ -19,7 +19,7 @@ enum Pass {
 
 struct Frames {
     ctx: egui::Context,
-    app: LightcraftApp,
+    app: SnipeLightApp,
     time: f64,
     rects: Vec<(String, Rect)>,
     hits: Vec<(String, WidgetHit)>,
@@ -47,7 +47,7 @@ impl Frames {
             write: Some(Box::new(|_, _| panic!("cancelled chooser must never write"))),
             ..Default::default()
         };
-        let mut app = LightcraftApp::new(lightcraft_engine::Session::new(), services);
+        let mut app = SnipeLightApp::new(snipelight_engine::Session::new(), services);
         assert!(app.session.presets.iter().all(|p| p.builtin));
         if user {
             app.session.add_presets(vec![Preset {

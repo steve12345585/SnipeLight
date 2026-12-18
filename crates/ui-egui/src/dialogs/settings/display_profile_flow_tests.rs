@@ -2,8 +2,8 @@
 use super::*;
 use crate::headless::HeadlessView;
 use egui::{Event, Key, Modifiers, PointerButton, Rect};
-use lightcraft_catalog::{MemStore, Op, Photo, Source};
-use lightcraft_engine::{Session, library::LibraryStores};
+use snipelight_catalog::{MemStore, Op, Photo, Source};
+use snipelight_engine::{Session, library::LibraryStores};
 use std::collections::VecDeque;
 use std::sync::{
     Arc, Mutex,
@@ -16,7 +16,7 @@ const RESET: &str = "button:settingsDisplayProfileNone";
 const ORIGINAL: &str = "/controlled-only/original.icc";
 const CHOSEN: &str = "/controlled-only/chosen.icm";
 struct Fixture {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     files: MemStore,
     tick: u32,
@@ -59,7 +59,7 @@ impl Fixture {
         let mut develop = (*s.develop_of(id).unwrap()).clone();
         develop.light.exposure = 0.5;
         s.set_develop(id, develop, "Unrelated edit").unwrap();
-        let mut app = LightcraftApp::new(s, crate::Services { local_places: Some(vec![]), png: None, ..Default::default() });
+        let mut app = SnipeLightApp::new(s, crate::Services { local_places: Some(vec![]), png: None, ..Default::default() });
         app.ui.settings.display_profile = ORIGINAL.into();
         app.display_error = Some("Controlled diagnostic; no profile load".into());
         let ctx = egui::Context::default();

@@ -124,7 +124,7 @@ pub(crate) fn select(modules: Option<&BTreeMap<String, usize>>, shard: Shard) ->
 
 /// One libtest executable the workspace test build produced.
 pub(crate) struct TestBinary {
-    /// `<package>/<kind>/<target>`, e.g. `lightcraft-ui-egui/lib/lightcraft_ui_egui`: the map's key
+    /// `<package>/<kind>/<target>`, e.g. `snipelight-ui-egui/lib/snipelight_ui_egui`: the map's key
     pub key: String,
     pub package: String,
     pub manifest: String,
@@ -297,7 +297,7 @@ fn times_file(root: &Path) -> std::path::PathBuf {
 /// `cargo xtask shard-map [--shards N] [--fresh] | --check`.
 pub(crate) fn cmd_shard_map(args: &[&str]) -> Result<(), String> {
     let root = root();
-    let skip_log = std::env::temp_dir().join("lightcraft-shard-map-skips.jsonl");
+    let skip_log = std::env::temp_dir().join("snipelight-shard-map-skips.jsonl");
     enum Mode {
         Check,
         Write { shards: Option<usize>, fresh: bool },

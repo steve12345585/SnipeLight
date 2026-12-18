@@ -3,12 +3,12 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use egui::{Event, Key, Modifiers, PointerButton, Rect};
-use lightcraft_catalog::MemStore;
-use lightcraft_engine::{Session, library::LibraryStores};
+use snipelight_catalog::MemStore;
+use snipelight_engine::{Session, library::LibraryStores};
 use serde_json::{Value, json};
 
 use crate::headless::HeadlessView;
-use crate::{LightcraftApp, Services};
+use crate::{SnipeLightApp, Services};
 
 const CHOOSE: &str = "button:settingsAutoFolder";
 const OFF: &str = "button:settingsAutoOff";
@@ -34,7 +34,7 @@ fn release(mut output: egui::FullOutput) {
     drop(output);
 }
 struct Fixture {
-    app: LightcraftApp,
+    app: SnipeLightApp,
     ctx: egui::Context,
     files: MemStore,
     calls: Rc<Cell<usize>>,
@@ -63,7 +63,7 @@ impl Fixture {
         session.import_defaults.auto_copy = false;
         session.import_defaults.auto_album = Some("Kept album".into());
         let calls = Rc::new(Cell::new(0));
-        let app = LightcraftApp::new(session, fake_services(calls.clone(), available));
+        let app = SnipeLightApp::new(session, fake_services(calls.clone(), available));
         let ctx = egui::Context::default();
         crate::theme::install_fonts(&ctx);
         crate::theme::apply(&ctx);

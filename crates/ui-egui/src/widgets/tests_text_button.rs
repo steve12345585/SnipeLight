@@ -335,7 +335,7 @@ fn selected_face_and_raw_user_label_are_preserved_in_each_app_theme() {
 fn real_settings_tab_bar_wraps_inside_a_phone_width_without_changing_button_widths() {
     let mut frames = Frames::new();
     frames.size = vec2(390.0, 700.0);
-    let mut app = crate::LightcraftApp::new(lightcraft_engine::Session::with_demo(), crate::Services::default());
+    let mut app = crate::SnipeLightApp::new(snipelight_engine::Session::with_demo(), crate::Services::default());
     let mut tab = "general".to_owned();
     frames.settle(|ui| crate::dialogs::settings::window(&mut app, ui, &mut tab, 600.0));
     let rects: Vec<_> = crate::dialogs::settings::TABS.iter().map(|(id, _)| frames.rect(&format!("button:settingsTab-{id}"))).collect();
@@ -367,9 +367,9 @@ fn right_to_left_allocation_preserves_labels_and_hit_owners() {
 fn actual_chip_overflow_popup_opens_on_framework_release_and_escape_dismisses_it() {
     let mut frames = Frames::new();
     frames.size = vec2(520.0, 300.0);
-    let mut app = crate::LightcraftApp::new(lightcraft_engine::Session::with_demo(), crate::Services::default());
+    let mut app = crate::SnipeLightApp::new(snipelight_engine::Session::with_demo(), crate::Services::default());
     let chips: Vec<_> =
-        (0..6).map(|i| lightcraft_engine::FilterChip { label: format!("Fixture filter {i}"), clear: serde_json::json!({"text": ""}) }).collect();
+        (0..6).map(|i| snipelight_engine::FilterChip { label: format!("Fixture filter {i}"), clear: serde_json::json!({"text": ""}) }).collect();
     let mut draw = |ui: &mut Ui| crate::panels::chips::show(&mut app, ui, &chips);
     frames.settle(&mut draw);
     let at = frames.rect("button:chipsMore").center();
@@ -457,7 +457,7 @@ fn actual_masking_plus_and_minus_popups_open_on_long_release_and_escape_dismisse
     for (button, operation) in [("maskPlus", "add"), ("maskMinus", "subtract")] {
         let mut frames = Frames::new();
         frames.size = vec2(520.0, 1600.0);
-        let mut app = crate::LightcraftApp::new(lightcraft_engine::Session::with_demo(), crate::Services::default());
+        let mut app = crate::SnipeLightApp::new(snipelight_engine::Session::with_demo(), crate::Services::default());
         app.run("mask.add", serde_json::json!({"kind": "brush"})).unwrap();
         let photo = app.session.active().unwrap();
         let mask = app.session.active_mask.unwrap();

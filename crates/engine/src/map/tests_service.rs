@@ -59,7 +59,7 @@ fn key_of(url: &str) -> TileKey {
 }
 
 fn png(w: u32, h: u32) -> Vec<u8> {
-    use lightcraft_codecs::{EncodeImage, EncodeMeta, Samples, encode_png};
+    use snipelight_codecs::{EncodeImage, EncodeMeta, Samples, encode_png};
     let data: Vec<u8> = (0..w * h).flat_map(|i| [(i % 256) as u8, 100, 200, 255]).collect();
     encode_png(&EncodeImage::new(w, h, 4, Samples::U8(&data)), &EncodeMeta::default()).unwrap()
 }
@@ -77,7 +77,7 @@ fn wait_until(what: &str, secs: u64, f: impl Fn() -> bool) {
 }
 
 fn tmp(name: &str) -> PathBuf {
-    let d = std::env::temp_dir().join(format!("lightcraft-map-svc-{name}-{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("snipelight-map-svc-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&d);
     d
 }

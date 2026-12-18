@@ -1,16 +1,16 @@
-//! LightCraft's egui frontend: a Lightroom-style UI over `lightcraft-engine`.
+//! SnipeLight's egui frontend: a Lightroom-style UI over `snipelight-engine`.
 //!
-//! The UI is thin: every action goes through [`LightcraftApp::run`], which handles UI commands
+//! The UI is thin: every action goes through [`SnipeLightApp::run`], which handles UI commands
 //! (views, panels, zoom — see [`menus::ui_commands`]) and forwards everything else to the engine.
 //! The same entry point serves menus, shortcuts, buttons and the control channel ([`control`]).
 #![forbid(unsafe_code)]
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
-/// LightCraft as craft-update knows it, with its 128 px icon and accent colour: the update
+/// SnipeLight as craft-update knows it, with its 128 px icon and accent colour: the update
 /// prompt shows both, and an AppImage's menu entry gets the icon.
 #[cfg(not(target_arch = "wasm32"))]
 pub const UPDATE_APP: craft_update::app::App = craft_update::app::App {
-    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.lightcraft.png")),
+    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/com.snipebrowser.snipelight.png")),
     accent: Some([0xf2, 0xa5, 0x16]),
     ..craft_update::suite::LIGHTCRAFT
 };
@@ -26,6 +26,7 @@ pub mod destination;
 pub mod dialogs;
 pub mod docking;
 mod drop_overlay;
+pub(crate) mod title_bar;
 pub mod export_task;
 mod find_similar;
 mod focus_scan;
@@ -70,7 +71,7 @@ use tests::{fixtures as tests_fixtures, render_fixtures as tests_render_fixtures
 
 use std::sync::mpsc::{Receiver, Sender};
 
-use lightcraft_engine::{AiModel, ErrorKind, Session};
+use snipelight_engine::{AiModel, ErrorKind, Session};
 use serde_json::Value;
 
 pub use command_error::CommandError;
@@ -118,9 +119,9 @@ pub const SCREEN_PROFILE: &str = "screen";
 
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Perf {
-    /// Layout of the last frame ([`LightcraftApp::ui`], including commands run from widgets).
+    /// Layout of the last frame ([`SnipeLightApp::ui`], including commands run from widgets).
     pub frame_ms: f64,
-    /// Per-frame logic before layout ([`LightcraftApp::logic`]: control channel, shortcuts,
+    /// Per-frame logic before layout ([`SnipeLightApp::logic`]: control channel, shortcuts,
     /// render polling, pending catalog persistence).
     pub logic_ms: f64,
     /// The whole update of the last frame: logic + layout.
@@ -151,7 +152,7 @@ impl QuitPrompt {
     }
 }
 
-pub struct LightcraftApp {
+pub struct SnipeLightApp {
     /// Per-catalog-revision caches of library-wide results the panels show every frame
     /// (expensive on big libraries).
     pub caches: Caches,
@@ -180,6 +181,8 @@ pub struct LightcraftApp {
     /// Warnings to show one at a time (damaged settings files…, issue #103).
     pub notices: Vec<String>,
     pub(crate) updates_rt: updates_ui::Runtime,
+    /// The framework dialogs craft-update's prompts run on ([`updates_ui::show`]).
+    pub framework_dialogs: craft::ui::dialog::DialogHost,
     /// Quitting was stopped to ask first: changes couldn't be saved, or tasks are running.
     pub quit_prompt: Option<QuitPrompt>,
     /// Keyboard/focus/input state for the prompt above, including its one-frame creation barrier.
@@ -188,7 +191,7 @@ pub struct LightcraftApp {
     /// Quit Anyway was chosen: the window may close with unsaved changes.
     pub quit_confirmed: bool,
     control_rx: Option<Receiver<ControlRequest>>,
-    /// Agents in the open window through the ArtCraft Launcher's switch ([`agents`]).
+    /// Agents in the open window through the Snipe Hub's switch ([`agents`]).
     #[cfg(not(target_arch = "wasm32"))]
     pub agents: agents::Agents,
     pending_screenshots: Vec<PendingShot>,
@@ -212,7 +215,7 @@ pub struct LightcraftApp {
     /// The language already sent to `Context::set_language`, so a logic pass does not allocate a
     /// `String` just to compare it.
     accesskit_language: Option<String>,
-    /// The selection last seen ([`LightcraftApp::selection_changes`]) and how many times it was
+    /// The selection last seen ([`SnipeLightApp::selection_changes`]) and how many times it was
     /// seen to differ from the one before.
     selection_seen: (u64, u64),
     /// When playback was auto-paused because the window became hidden (`None`: it is running, or
@@ -327,7 +330,7 @@ pub struct LightcraftApp {
     pub brush_live: Option<brush_live::LiveStroke>,
     /// What the loupe drew last frame: photo and source ("render", "cached", "embedded", "small",
     /// "thumb", "none").
-    pub loupe_shown: Option<(lightcraft_catalog::PhotoId, &'static str)>,
+    pub loupe_shown: Option<(snipelight_catalog::PhotoId, &'static str)>,
     /// When each photo stepped to in the loupe first showed (`ui.inspect` → `perf.loupeSteps`).
     pub loupe_timing: loupe_timing::LoupeTiming,
     /// The app-wide background preparation settings were handed from the saved app settings to
@@ -346,7 +349,7 @@ pub struct LightcraftApp {
     /// The size of a slider drag's whole-frame drafts (full size where they keep up, issue #330).
     pub(crate) drag_scale: region::DragScale,
     /// (photo, look, window frame size) a window was refused for: it reads more than one render holds.
-    pub(crate) window_refused: Option<(lightcraft_catalog::PhotoId, u64, usize)>,
+    pub(crate) window_refused: Option<(snipelight_catalog::PhotoId, u64, usize)>,
     pub(crate) region_tiles: std::collections::HashMap<(bool, u64), region::RegionView>,
     /// The window render each pane of Compare / Reference asked for last (left, right), as
     /// [`Self::region_view`] is for the loupe.
@@ -369,7 +372,7 @@ pub struct LightcraftApp {
     /// Files that waited for a library and wait for the running import or Synchronize Folder too.
     pub waiting_import: panels::library_problem::WaitingImport,
     /// The folders the scan of the review on screen listed, for the import that review starts (and no other).
-    pub review_listed: Option<lightcraft_engine::import::ListedFolders>,
+    pub review_listed: Option<snipelight_engine::import::ListedFolders>,
     /// A Synchronize Folder scan in progress (feeds its dialog).
     pub sync: Option<sync::SyncTask>,
     /// `session.folder_changes` came from the Synchronize Folder dialog (and goes with it).
@@ -389,7 +392,7 @@ pub struct LightcraftApp {
     /// The import review of a finished scan, waiting for another dialog to close.
     pub(crate) review_pending: Option<state::Dialog>,
     /// The folders that review's scan listed; they become [`Self::review_listed`] when the review opens.
-    pub(crate) review_pending_listed: Option<lightcraft_engine::import::ListedFolders>,
+    pub(crate) review_pending_listed: Option<snipelight_engine::import::ListedFolders>,
     /// The library generation the window title and the recent list were last updated for.
     pub shown_library: Option<u64>,
     /// A background export in progress.
@@ -414,9 +417,9 @@ pub struct LightcraftApp {
     /// ([`panels::notices::disk_space_notice`]). The desktop app sets it; headless sessions and tests
     /// don't (their drive is whatever the machine has).
     pub disk_space_notice: bool,
-    /// The low-disk notice's text while it is queued in [`LightcraftApp::notices`]: it is shown with a
+    /// The low-disk notice's text while it is queued in [`SnipeLightApp::notices`]: it is shown with a
     /// button to Settings ▸ Performance. With the library it was raised for
-    /// ([`lightcraft_engine::Session::library_generation`]): another library open drops it.
+    /// ([`snipelight_engine::Session::library_generation`]): another library open drops it.
     pub(crate) disk_notice: Option<(u64, String)>,
     /// The memory budget setting last applied (MB, 0 = automatic).
     memory_applied: Option<u32>,
@@ -504,7 +507,7 @@ struct ShotGeometry {
     pixels_per_point: f32,
     /// The UI zoom factor.
     zoom: f32,
-    /// [`LightcraftApp::shot_geometry_epoch`] at issue.
+    /// [`SnipeLightApp::shot_geometry_epoch`] at issue.
     epoch: u64,
 }
 
@@ -550,13 +553,13 @@ struct PendingGesture {
     method: String,
     params: Value,
     reply: Sender<ControlResponse>,
-    /// [`LightcraftApp::layout_epoch`] at admission; resolution needs a later one.
+    /// [`SnipeLightApp::layout_epoch`] at admission; resolution needs a later one.
     admitted_epoch: u64,
     frame: GestureFrame,
     /// Monotonic stall deadline (milliseconds): delivery refreshes it whenever the UI consumes a
     /// batch, so a long but progressing drag is not a timeout.
     deadline_ms: f64,
-    /// [`LightcraftApp::ui_passes`] when the events were queued (`None`: not resolved yet).
+    /// [`SnipeLightApp::ui_passes`] when the events were queued (`None`: not resolved yet).
     resolved_pass: Option<u64>,
     /// Synthetic events queued for this gesture that the host has not injected yet.
     remaining_events: usize,
@@ -579,7 +582,7 @@ struct PendingGesture {
 struct PendingShot {
     token: u64,
     /// Destination identity pinned at admission (revalidated immediately before the write).
-    target: Option<lightcraft_engine::originals::WriteTarget>,
+    target: Option<snipelight_engine::originals::WriteTarget>,
     reply: Sender<ControlResponse>,
     headless: bool,
     /// Admitted UI pass count and monotonic deadlines (milliseconds).
@@ -607,11 +610,11 @@ pub struct HoverPreview {
     /// What is previewed (e.g. "Preset: Warm Glow").
     pub label: String,
     /// The photo's settings with the look applied.
-    pub settings: lightcraft_develop::DevelopSettings,
+    pub settings: snipelight_develop::DevelopSettings,
 }
 
-pub fn is_bw(d: &lightcraft_develop::DevelopSettings) -> bool {
-    d.treatment == lightcraft_develop::Treatment::Bw || d.profile.id == "lc.mono" || d.profile.id.starts_with("lc.bw.")
+pub fn is_bw(d: &snipelight_develop::DevelopSettings) -> bool {
+    d.treatment == snipelight_develop::Treatment::Bw || d.profile.id == "lc.mono" || d.profile.id.starts_with("lc.bw.")
 }
 
 /// A dropped face model file (`.onnx`).
@@ -650,7 +653,7 @@ pub fn split_presets(dropped: Vec<String>) -> (Vec<String>, Vec<String>) {
 /// Results recomputed only when the catalog (or their inputs) change.
 #[derive(Default)]
 pub struct Caches {
-    keyword_tree: Option<(u64, std::sync::Arc<Vec<lightcraft_catalog::KeywordNode>>)>,
+    keyword_tree: Option<(u64, std::sync::Arc<Vec<snipelight_catalog::KeywordNode>>)>,
     /// The Bursts panel's bursts, by the view's generation.
     bursts: Option<(u64, panels::bursts::Shown)>,
     /// Every burst of the library (pick first), by the view's generation: what a drag in the
@@ -669,17 +672,17 @@ pub struct Caches {
     /// The Keyword List's tick boxes, by library revision and selection.
     keyword_ticks: Option<(u64, u64, std::sync::Arc<panels::keyword_list::Ticks>)>,
     /// The Keyword List's keywords in order, by the keyword tree they come from.
-    keyword_flat: Option<(std::sync::Arc<Vec<lightcraft_catalog::KeywordNode>>, std::sync::Arc<panels::keyword_list::Flat>)>,
+    keyword_flat: Option<(std::sync::Arc<Vec<snipelight_catalog::KeywordNode>>, std::sync::Arc<panels::keyword_list::Flat>)>,
     /// The Keyword List's rows, by its keywords in order, the filter and the open levels.
     keyword_rows: Option<(std::sync::Arc<panels::keyword_list::Flat>, u64, std::sync::Arc<Vec<panels::keyword_list::Shown>>)>,
-    folder_tree: Option<(u64, std::sync::Arc<Vec<lightcraft_catalog::FolderNode>>)>,
-    people: Option<(u64, lightcraft_catalog::Filter, std::sync::Arc<Vec<lightcraft_catalog::Person>>)>,
+    folder_tree: Option<(u64, std::sync::Arc<Vec<snipelight_catalog::FolderNode>>)>,
+    people: Option<(u64, snipelight_catalog::Filter, std::sync::Arc<Vec<snipelight_catalog::Person>>)>,
     suggestions: Option<(u64, std::sync::Arc<Vec<String>>)>,
     /// What the Add keyword box offers for the text typed in it, by library revision, the
     /// selection's keywords and that text.
     completions: Option<(u64, std::sync::Arc<panels::keywording::Offers>)>,
     counts: Option<(u64, LibraryCounts)>,
-    date_groups: Option<(u64, std::sync::Arc<Vec<lightcraft_catalog::DateGroup>>)>,
+    date_groups: Option<(u64, std::sync::Arc<Vec<snipelight_catalog::DateGroup>>)>,
     filter_values: Option<(u64, std::sync::Arc<FilterValues>)>,
     /// The albums' counts as the sidebar shows them, with the tally that follows edits.
     album_counts: Option<AlbumCounts>,
@@ -697,7 +700,7 @@ pub struct Caches {
     dialog_count: Option<(u64, usize)>,
     pub dialog_count_scans: usize,
     /// The problems of every saved smart album that has some ([`Caches::smart_album_problems`]).
-    smart_problems: Option<(u64, std::sync::Arc<std::collections::HashMap<lightcraft_catalog::AlbumId, Vec<lightcraft_catalog::rules::Problem>>>)>,
+    smart_problems: Option<(u64, std::sync::Arc<std::collections::HashMap<snipelight_catalog::AlbumId, Vec<snipelight_catalog::rules::Problem>>>)>,
     pub smart_problem_scans: usize,
     /// AI denoise: what the pump last saw, the model list and the downloads being watched.
     pub denoise: panels::denoise::Ui,

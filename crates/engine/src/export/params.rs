@@ -390,7 +390,7 @@ impl ExportOptions {
                     }
                 }
                 "copyrightStatus" => {
-                    if v.as_str().and_then(lightcraft_catalog::CopyrightStatus::parse).is_none() {
+                    if v.as_str().and_then(snipelight_catalog::CopyrightStatus::parse).is_none() {
                         return Err(bad("`rights.copyrightStatus` must be one of unknown|copyrighted|publicDomain".into()));
                     }
                 }
@@ -511,7 +511,7 @@ impl ExportOptions {
                     RightsOverride {
                         creator: text("creator"),
                         copyright: text("copyright"),
-                        copyright_status: r.get("copyrightStatus").and_then(Value::as_str).and_then(lightcraft_catalog::CopyrightStatus::parse),
+                        copyright_status: r.get("copyrightStatus").and_then(Value::as_str).and_then(snipelight_catalog::CopyrightStatus::parse),
                         usage_terms: text("usageTerms"),
                         copyright_url: text("copyrightUrl"),
                     }
@@ -673,7 +673,7 @@ impl ExportOptions {
 
     /// Output file name for photo `p` at 1-based position `seq` in a batch (the original's
     /// extension is kept for [`ExportFormat::Original`]).
-    pub fn file_name_for(&self, p: &lightcraft_catalog::Photo, seq: usize) -> String {
+    pub fn file_name_for(&self, p: &snipelight_catalog::Photo, seq: usize) -> String {
         let base = if self.naming.trim().is_empty() { "{name}" } else { self.naming.as_str() };
         let n = seq + self.start_number.max(1) as usize - 1;
         // a creator override feeds `{creator}` too; blank leaves it empty

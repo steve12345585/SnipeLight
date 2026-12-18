@@ -14,9 +14,12 @@ pub const GITHUB: &str = "https://github.com/steve12345585/snipelight";
 /// (UI command id, menu label, URL) for each link, in Help-menu order.
 /// The user documentation (docs/ in the repository).
 pub const HELP: &str = "https://github.com/steve12345585/snipelight/tree/main/docs";
+/// SnipeLight's board on the Snipe support forums.
+pub const FORUM: &str = "https://snipesearch.proboards.com/board/17/sniplight";
 
 pub const LINKS: &[(&str, &str, &str)] = &[
     ("app.help", "SnipeLight Help", HELP),
+    ("app.support", "Support Forums…", FORUM),
     ("app.discord", "Join the Snipe Discord…", DISCORD),
     ("app.website", "SnipeLight Website", APP_PAGE),
     ("app.github", "SnipeLight on GitHub", GITHUB),
